@@ -1,10 +1,10 @@
-import { and, eq, gte, min, ne, sql } from 'drizzle-orm'
+import { and, eq, gte, min, notInArray, sql } from 'drizzle-orm'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import * as schema from '../db/schema'
 import type { HandlerResponse } from './match-handlers'
 import { isOwner, playerRef } from './telemetry'
-import { buildFriendGames, buildOwnerView, RANGE_MS, type EventRow, type Lens, type OwnerViewBody, type Range } from './telemetry-stats'
+import { buildFriendGames, buildOwnerView, buildSources, RANGE_MS, type EventRow, type Lens, type OwnerViewBody, type Range } from './telemetry-stats'
 import { classCte, zoneFor } from './traffic-sql'
 
 type Db = PgDatabase<any, typeof schema>
@@ -19,6 +19,9 @@ export interface OwnerParams {
   /** Which traffic the panels show: humans by default. */
   who: Lens
 }
+
+/** Events that are not a step of a counted match: they are read apart and never enter the match numbers, players or classes. */
+const NOT_MATCH_KINDS: schema.TelemetryKind[] = ['friend_match_finished', 'site_visit']
 
 const NOT_FOUND: HandlerResponse<{ error: string }> = { status: 404, body: { error: 'not found' } }
 /** Most events one view reads; a bigger audience needs a SQL rollup, which this page does not do yet. */
@@ -48,7 +51,7 @@ export async function ownerViewHandler(
   const { zone, zoneFallback } = await zoneFor(db, q.tz)
   // One extra day: a daily range opens at local midnight, which can be up to a day and an hour before now - range, and the comparison period sits before that.
   const from = new Date(now.getTime() - 2 * RANGE_MS[p.range] - 86_400_000)
-  const rows = await db.select().from(schema.telemetryEvent).where(and(gte(schema.telemetryEvent.at, from), ne(schema.telemetryEvent.kind, 'friend_match_finished'))).orderBy(sql`${schema.telemetryEvent.at} desc`).limit(EVENT_CAP)
+  const rows = await db.select().from(schema.telemetryEvent).where(and(gte(schema.telemetryEvent.at, from), notInArray(schema.telemetryEvent.kind, NOT_MATCH_KINDS))).orderBy(sql`${schema.telemetryEvent.at} desc`).limit(EVENT_CAP)
   const events: EventRow[] = rows.map((r) => ({
     at: r.at, kind: r.kind, matchId: r.matchId, game: r.game, level: r.level, persona: r.persona, device: r.device, durationMs: r.durationMs,
     outcome: r.outcome, reason: r.reason, optedOut: r.optedOut, playerRef: r.playerRef, playerKind: r.playerKind,
@@ -64,10 +67,18 @@ export async function ownerViewHandler(
     events: friendRows.map((r) => ({ at: r.at, kind: 'friend_match_finished' as const, matchId: r.matchId, game: r.game, level: 'friend', persona: 'friend', device: 'unknown', durationMs: null, outcome: null, reason: null, optedOut: true, playerRef: 'friend', playerKind: 'friend' })),
     now, zone, range: p.range, game: p.game,
   })
+  // Visits are counts with no player: where arrivals came from, apart from everything else.
+  const visitRows = await db
+    .select({ at: schema.telemetryEvent.at, source: schema.telemetryEvent.level, campaign: schema.telemetryEvent.persona, path: schema.telemetryEvent.reason, device: schema.telemetryEvent.device })
+    .from(schema.telemetryEvent)
+    .where(and(gte(schema.telemetryEvent.at, from), eq(schema.telemetryEvent.kind, 'site_visit')))
+    .orderBy(sql`${schema.telemetryEvent.at} desc`)
+    .limit(EVENT_CAP)
+  const sources = buildSources({ visits: visitRows, now, zone, range: p.range })
   const firstRows = await db
     .select({ ref: schema.telemetryEvent.playerRef, first: min(schema.telemetryEvent.at) })
     .from(schema.telemetryEvent)
-    .where(ne(schema.telemetryEvent.kind, 'friend_match_finished'))
+    .where(notInArray(schema.telemetryEvent.kind, NOT_MATCH_KINDS))
     .groupBy(schema.telemetryEvent.playerRef)
   const firstSeen = new Map(firstRows.flatMap((r) => (r.first ? [[r.ref, new Date(r.first)] as const] : [])))
   const providers = new Map<string, string>()
@@ -95,7 +106,7 @@ export async function ownerViewHandler(
   const owner = by('owner')
   const test = by('test')
   const lens = p.who === 'human' ? human : p.who === 'owner' ? owner : p.who === 'test' ? test : total
-  return { status: 200, body: { ...lens, zone, zoneFallback, zoneAsked: q.tz !== undefined, lastEventAt: total.lastEventAt, who: p.who, kpisBy: { human: human.kpis, owner: owner.kpis, test: test.kpis, total: total.kpis }, friends } }
+  return { status: 200, body: { ...lens, zone, zoneFallback, zoneAsked: q.tz !== undefined, lastEventAt: total.lastEventAt, who: p.who, kpisBy: { human: human.kpis, owner: owner.kpis, test: test.kpis, total: total.kpis }, friends, sources } }
 }
 
 /**

@@ -161,7 +161,7 @@ export const trainingRun = pgTable('training_run', {
 })
 
 /** Telemetry event kinds, one row per lifecycle step of a counted match. */
-export type TelemetryKind = 'match_started' | 'match_finished' | 'match_abandoned' | 'match_resigned' | 'friend_match_finished'
+export type TelemetryKind = 'match_started' | 'match_finished' | 'match_abandoned' | 'match_resigned' | 'friend_match_finished' | 'site_visit'
 
 /**
  * Privacy-safe server events for the owner dashboard. No user id, email, IP address or raw browser

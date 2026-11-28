@@ -148,3 +148,31 @@ describe('friend games are counted apart from rated matches', () => {
     for (const who of ['human', 'owner', 'test', 'all']) expect((await get({ range: '7d', who })).friends.value).toBe(2)
   })
 })
+
+describe('visits are counted apart, by source', () => {
+  const get = async (q: Record<string, unknown> = { range: '7d' }) => (await ownerViewHandler(db, OWNER, ENV, q, () => null, NOW)).body as import('./telemetry-stats').OwnerViewBody
+  const visit = (minutesAgo: number, source: string, campaign = '', path = '/') => ({
+    id: crypto.randomUUID(), at: new Date(NOW.getTime() - minutesAgo * 60_000), kind: 'site_visit' as const, matchId: `visit:${crypto.randomUUID()}`, game: 'site', level: source,
+    persona: campaign, device: 'phone', reason: path, trainingBasis: 'legitimate-interest', optedOut: true, playerRef: 'visit', playerKind: 'visit',
+  })
+  test('a site_visit never reaches the match numbers, players, friend games or last event', async () => {
+    const { sources: _a, ...before } = await get()
+    await db.insert(schema.telemetryEvent).values([visit(5, 'pinterest'), visit(6, 'direct')])
+    const { sources, ...after } = await get()
+    expect(JSON.stringify(after)).toBe(JSON.stringify(before))
+    expect(sources.total).toBe(2)
+  })
+  test('visits are grouped by source with link tags, the top first page and the period before', async () => {
+    await db.insert(schema.telemetryEvent).values([
+      visit(5, 'pinterest', 'clip-1', '/play/glasscut'), visit(6, 'pinterest', 'clip-1', '/play/glasscut'), visit(7, 'pinterest', 'clip-2', '/'),
+      visit(8, 'google', '', '/play/chess'), visit(9, 'friend-sam', 'glasscut', '/play/glasscut'), visit(8 * 24 * 60, 'pinterest'),
+    ])
+    const s = (await get()).sources
+    expect(s.total).toBe(5)
+    expect(s.previous).toBe(1)
+    expect(s.rows.map((r) => [r.source, r.visits, r.previous])).toEqual([['pinterest', 3, 1], ['friend-sam', 1, 0], ['google', 1, 0]])
+    expect(s.rows[0]!.campaigns).toEqual([{ campaign: 'clip-1', visits: 2 }, { campaign: 'clip-2', visits: 1 }])
+    expect(s.rows[0]!.topPage).toBe('/play/glasscut')
+    expect(s.series.reduce((a, b) => a + b, 0)).toBe(5)
+  })
+})

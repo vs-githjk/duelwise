@@ -8,7 +8,7 @@ import { personaFor } from '../../personas'
 import { timeIn, zoneLabel } from '../../server/owner-zone'
 import { ago, recentCsv } from './format'
 import { ZoneProvider } from './zone'
-import { DevicesPanel, DriftPanel, GamesPlayedPanel, KpiRow, LengthPanel, PerGamePanel, WinsPanel } from './Panels'
+import { DevicesPanel, DriftPanel, GamesPlayedPanel, KpiRow, SourcesPanel, LengthPanel, PerGamePanel, WinsPanel } from './Panels'
 import { RecentPanel, WhoPlayedPanel } from './Tables'
 import { AdminSection } from './Admin'
 import { Card } from './Card'
@@ -182,6 +182,7 @@ function OwnerDashboardBody({ v, filters, onFilters, onRefresh }: DashboardProps
 
       <ActiveCards zone={v.zone} />
       <GamesPlayedPanel v={v} level={filters.level} />
+      <SourcesPanel v={v} />
       <KpiRow v={v} />
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Traffic shown in the panels below" data-testid="owner-lens">
         <span className="text-sm text-muted">Panels below show</span>

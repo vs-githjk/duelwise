@@ -177,6 +177,8 @@ export interface OwnerViewBody extends OwnerView {
   kpisBy: Record<'human' | 'owner' | 'test' | 'total', Kpis>
   /** Finished friend games, apart from the match numbers (every class: friend events carry no player). */
   friends: FriendGames
+  /** Where visits came from in the period (count-only, no player). */
+  sources: Sources
 }
 
 const share = (a: number, b: number): number | null => (b > 0 ? a / b : null)
@@ -283,6 +285,40 @@ export function buildFriendGames(input: { events: EventRow[]; now: Date; zone?: 
     series,
     byGame: GAMES.map((game) => ({ game, count: cur.filter((e) => e.game === game).length })).filter((g) => g.count > 0).sort((a, b) => b.count - a.count),
   }
+}
+
+/** Visits by source in the period: arrivals from a search engine, a site, a tagged link or none (direct). Bots and tests are never stored. */
+export interface Sources {
+  total: number
+  previous: number
+  series: number[]
+  rows: Array<{ source: string; visits: number; previous: number; campaigns: Array<{ campaign: string; visits: number }>; topPage: string | null }>
+}
+
+export function buildSources(input: { visits: Array<{ at: Date; source: string; campaign: string; path: string | null }>; now: Date; zone?: string; range: Range }): Sources {
+  const { since, prevSince, prevEnd, count, bucketOf } = periodOf(input.now, input.range, input.zone ?? 'UTC')
+  const cur = input.visits.filter((v) => v.at.getTime() >= since && v.at.getTime() <= input.now.getTime())
+  const prev = input.visits.filter((v) => v.at.getTime() >= prevSince && v.at.getTime() < prevEnd)
+  const series = Array.from({ length: count }, () => 0)
+  for (const v of cur) {
+    const i = bucketOf(v.at)
+    if (i !== undefined) series[i]!++
+  }
+  const tally = <T,>(xs: T[], key: (x: T) => string) => {
+    const m = new Map<string, number>()
+    for (const x of xs) m.set(key(x), (m.get(key(x)) ?? 0) + 1)
+    return m
+  }
+  const prevBy = tally(prev, (v) => v.source)
+  const rows = [...tally(cur, (v) => v.source).entries()]
+    .map(([source, visits]) => {
+      const mine = cur.filter((v) => v.source === source)
+      const campaigns = [...tally(mine.filter((v) => v.campaign), (v) => v.campaign).entries()].map(([campaign, n]) => ({ campaign, visits: n })).sort((a, b) => b.visits - a.visits)
+      const pages = [...tally(mine.filter((v) => v.path), (v) => v.path!).entries()].sort((a, b) => b[1] - a[1])
+      return { source, visits, previous: prevBy.get(source) ?? 0, campaigns, topPage: pages[0]?.[0] ?? null }
+    })
+    .sort((a, b) => b.visits - a.visits || a.source.localeCompare(b.source))
+  return { total: cur.length, previous: prev.length, series, rows }
 }
 
 export function buildOwnerView(input: OwnerViewInput): OwnerView {

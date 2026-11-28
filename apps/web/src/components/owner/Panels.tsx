@@ -297,3 +297,66 @@ export function GamesPlayedPanel({ v, level }: { v: OwnerViewBody; level: Level 
     </Card>
   )
 }
+
+const SOURCE_NAME: Record<string, string> = {
+  direct: 'Direct (typed, bookmarked or an app)',
+  google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', yahoo: 'Yahoo', pinterest: 'Pinterest', reddit: 'Reddit', x: 'X', facebook: 'Facebook',
+  instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube', discord: 'Discord', chatgpt: 'ChatGPT', perplexity: 'Perplexity',
+}
+const SEARCH = new Set(['google', 'bing', 'duckduckgo', 'yahoo'])
+
+/**
+ * Where visits came from: one count per tab session, by the link's tag when it has one (utm_source, so each friend's link shows on
+ * its own row), else the site that sent it, else Direct. Counts only: a visit carries no player, so this card cannot say who played.
+ */
+export function SourcesPanel({ v }: { v: OwnerViewBody }) {
+  const s = v.sources
+  const days = v.range === '24h' ? 'the last 24 hours' : `${v.bucketLabels[0]} to ${v.bucketLabels[v.bucketLabels.length - 1]}`
+  const delta = s.previous > 0 ? Math.round(((s.total - s.previous) / s.previous) * 100) : null
+  const search = s.rows.filter((r) => SEARCH.has(r.source)).reduce((a, r) => a + r.visits, 0)
+  return (
+    <Card title="Where visitors come from" note={`${days}; one count per visit, no player`} testId="owner-sources">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+        <div>
+          <p className="text-sm text-muted">Visits</p>
+          <p className="font-display text-display-md tabular" data-testid="sources-total">{s.total}</p>
+          <p className="text-sm text-muted">{delta === null ? 'nothing in the period before to compare' : `${signed(delta)}% vs the period before`}</p>
+        </div>
+        <div>
+          <p className="text-sm text-muted">From search</p>
+          <p className="font-display text-display-sm tabular" data-testid="sources-search">{search}</p>
+        </div>
+        <div className="min-w-40 flex-1"><Sparkline values={s.series} /></div>
+      </div>
+      {s.rows.length === 0 ? (
+        <p className="text-sm text-muted" data-testid="sources-empty">No visits recorded in this period yet. Counting started when this card shipped.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="sources-table">
+            <thead>
+              <tr className="text-left text-muted">
+                <th className="py-1.5 pr-3 font-normal">Source</th>
+                <th className="py-1.5 pr-3 text-right font-normal">Visits</th>
+                <th className="py-1.5 pr-3 text-right font-normal">Before</th>
+                <th className="py-1.5 pr-3 font-normal">Link tags</th>
+                <th className="py-1.5 font-normal">Top first page</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.rows.map((r) => (
+                <tr key={r.source} className="border-t border-line" data-testid={`source-${r.source}`}>
+                  <td className="py-1.5 pr-3 font-semibold text-ink">{SOURCE_NAME[r.source] ?? r.source}</td>
+                  <td className="py-1.5 pr-3 text-right tabular">{r.visits}</td>
+                  <td className="py-1.5 pr-3 text-right tabular text-muted">{r.previous}</td>
+                  <td className="py-1.5 pr-3 text-muted">{r.campaigns.length ? r.campaigns.map((c) => `${c.campaign} ${c.visits}`).join(' · ') : '-'}</td>
+                  <td className="py-1.5 font-mono text-xs text-muted">{r.topPage ?? '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-muted">A tagged link (utm_source) is shown under its own name, so a friend's link counts as theirs even when it was opened from Pinterest. Your own visits are included. Bots, link previews and our automated tests are never counted.</p>
+    </Card>
+  )
+}

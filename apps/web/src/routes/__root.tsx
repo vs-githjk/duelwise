@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { useEffect, type ReactNode } from 'react'
+import { sendVisitOnce } from '../lib/visit'
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { PRODUCT } from '@duelwise/core/src/product'
 import appCss from '../styles/app.css?url'
@@ -54,6 +55,8 @@ export const Route = createRootRoute({
 function RootPage() {
   // After a new deploy an open tab can ask for a script that is gone; one fresh load fixes it (guarded, see lib/stale-chunk.ts).
   useEffect(() => installStaleChunkGuard(), [])
+  // Where this visit came from, counted once per tab session (lib/visit.ts); nothing about the person is sent.
+  useEffect(() => sendVisitOnce(), [])
   return (
     <ErrorBoundary>
       <UploadQueue />

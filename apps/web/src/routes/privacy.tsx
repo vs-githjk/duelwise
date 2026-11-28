@@ -25,6 +25,7 @@ function Page() {
           <li>If you play as a guest: a random identifier in a cookie that keeps your matches together. It is not linked to your name.</li>
           <li>Each match as a replayable record: the game, the level, the moves or inputs with their timing, and the result.</li>
           <li>A usage event for each step of a counted match (started, finished, resigned, abandoned) with the game, level, opponent name, how long it took, the result, whether you opted out of training, and a device class (phone, tablet or desktop). Each event carries an opaque player code, not your name, email or account id. These events feed a private page only the site owner can open, and they are deleted with your account.</li>
+          <li>One count for each visit (once per browser tab): the site or tagged link it came from (for example a search engine, Pinterest or a shared link), the first page opened, and a device class. A visit carries no player code, cookie, IP address or browser string, so it cannot be tied to you or to your matches. Bots and link previews are not counted.</li>
           <li>Your rating in each game. Once you have played the minimum number of rated games in a game, your first name (never your email) and rating are listed on that game's public leaderboard. The "Show me on the leaderboard" switch on the settings page turns that off.</li>
           <li>
             Your choice about training use (the switch on the{' '}
