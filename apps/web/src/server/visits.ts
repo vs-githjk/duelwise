@@ -14,13 +14,16 @@ type Db = PgDatabase<any, typeof schema>
 /** Hosts the site itself is served from; a referrer from one of these is a page change, not an arrival. */
 const OWN_HOSTS = /(^|\.)duelwise\.app$|^localhost$|^127\.0\.0\.1$/
 
+/** A country or generic ending: .com, .de, .co.uk, .com.au. Strict, so mail.google.com or google.example.org never match. */
+const TLD = '(com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})'
+
 /** Known referrer hosts, folded to one source name each. Anything else keeps its host (www. dropped). */
 const HOST_SOURCES: Array<[RegExp, string]> = [
-  [/(^|\.)google\.[a-z.]+$/, 'google'],
+  [new RegExp(`^(www\\.)?google\\.${TLD}$`), 'google'],
   [/(^|\.)bing\.com$/, 'bing'],
   [/(^|\.)duckduckgo\.com$/, 'duckduckgo'],
   [/(^|\.)search\.yahoo\.com$|(^|\.)yahoo\.com$/, 'yahoo'],
-  [/(^|\.)pinterest\.[a-z.]+$|^pin\.it$/, 'pinterest'],
+  [new RegExp(`^([a-z]{2}\\.|www\\.)?pinterest\\.${TLD}$|^pin\\.it$`), 'pinterest'],
   [/(^|\.)reddit\.com$/, 'reddit'],
   [/^t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, 'x'],
   [/(^|\.)facebook\.com$|^fb\.me$/, 'facebook'],
@@ -34,9 +37,11 @@ const HOST_SOURCES: Array<[RegExp, string]> = [
 
 /** A tag from a link: lower case, letters, digits, dot, dash and underscore only, at most 40 characters. Anything else is dropped. */
 export function cleanTag(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
+  if (typeof raw !== 'string' || raw.length > 60) return null
   const t = raw.trim().toLowerCase().replace(/\s+/g, '-')
   if (!t || t.length > 40 || !/^[a-z0-9._-]+$/.test(t)) return null
+  // A player code in a link (pl_ and 8 hex digits) would tie a visit to a player, so it is never kept.
+  if (/pl_[0-9a-f]{8}/.test(t)) return null
   return t
 }
 
@@ -51,12 +56,20 @@ function hostOf(referrer: unknown): string | null {
   }
 }
 
-/** A path on this site, cut to its first two parts (/play/glasscut), or null when it is not one. */
+/** Game slugs, the only second part of a path that is kept. */
+const SLUGS = new Set(Object.values(PRODUCT.games).map((g) => g.slug))
+/** First parts of a path whose second part is a game slug. Every other path keeps its first part only, so a report id or an invite code is never stored. */
+const BY_GAME = new Set(['play', 'leaderboard', 'agents'])
+
+/** The first page of a visit, reduced to what cannot name anyone: /play/glasscut, /report (never the report's id), or / . Null when it is not a site path. */
 export function cleanPath(raw: unknown): string | null {
   if (typeof raw !== 'string' || !raw.startsWith('/') || raw.length > 300) return null
-  const parts = raw.split(/[?#]/)[0]!.split('/').filter(Boolean).slice(0, 2)
-  if (parts.some((p) => !/^[a-z0-9._-]{1,40}$/i.test(p))) return null
-  return '/' + parts.join('/')
+  const parts = raw.split(/[?#]/)[0]!.split('/').filter(Boolean)
+  const first = parts[0]?.toLowerCase()
+  if (!first) return '/'
+  if (!/^[a-z0-9-]{1,30}$/.test(first)) return null
+  const second = parts[1]?.toLowerCase()
+  return BY_GAME.has(first) && second && SLUGS.has(second) ? `/${first}/${second}` : `/${first}`
 }
 
 export interface VisitSource {
@@ -78,7 +91,9 @@ export function sourceOf(input: { referrer?: unknown; utmSource?: unknown; utmCa
   if (host && OWN_HOSTS.test(host)) return null
   if (!host) return { source: 'direct', campaign }
   const known = HOST_SOURCES.find(([re]) => re.test(host))
-  return { source: known ? known[1] : (cleanTag(host.replace(/^www\./, '')) ?? 'other'), campaign }
+  // An address with no name (an IP) is never stored as written.
+  const named = /^[\d.]+$/.test(host) || host.includes(':') ? null : cleanTag(host.replace(/^www\./, ''))
+  return { source: known ? known[1] : (named ?? 'other'), campaign }
 }
 
 /** Crawlers, link previews and headless browsers are not visitors. */

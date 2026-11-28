@@ -304,19 +304,25 @@ export function buildSources(input: { visits: Array<{ at: Date; source: string; 
     const i = bucketOf(v.at)
     if (i !== undefined) series[i]!++
   }
-  const tally = <T,>(xs: T[], key: (x: T) => string) => {
-    const m = new Map<string, number>()
-    for (const x of xs) m.set(key(x), (m.get(key(x)) ?? 0) + 1)
-    return m
+  // One pass over the visits, so many distinct sources cost no more than one.
+  const prevBy = new Map<string, number>()
+  for (const v of prev) prevBy.set(v.source, (prevBy.get(v.source) ?? 0) + 1)
+  const groups = new Map<string, { visits: number; campaigns: Map<string, number>; pages: Map<string, number> }>()
+  for (const v of cur) {
+    const g = groups.get(v.source) ?? { visits: 0, campaigns: new Map(), pages: new Map() }
+    g.visits++
+    if (v.campaign) g.campaigns.set(v.campaign, (g.campaigns.get(v.campaign) ?? 0) + 1)
+    if (v.path) g.pages.set(v.path, (g.pages.get(v.path) ?? 0) + 1)
+    groups.set(v.source, g)
   }
-  const prevBy = tally(prev, (v) => v.source)
-  const rows = [...tally(cur, (v) => v.source).entries()]
-    .map(([source, visits]) => {
-      const mine = cur.filter((v) => v.source === source)
-      const campaigns = [...tally(mine.filter((v) => v.campaign), (v) => v.campaign).entries()].map(([campaign, n]) => ({ campaign, visits: n })).sort((a, b) => b.visits - a.visits)
-      const pages = [...tally(mine.filter((v) => v.path), (v) => v.path!).entries()].sort((a, b) => b[1] - a[1])
-      return { source, visits, previous: prevBy.get(source) ?? 0, campaigns, topPage: pages[0]?.[0] ?? null }
-    })
+  const rows = [...groups.entries()]
+    .map(([source, g]) => ({
+      source,
+      visits: g.visits,
+      previous: prevBy.get(source) ?? 0,
+      campaigns: [...g.campaigns.entries()].map(([campaign, n]) => ({ campaign, visits: n })).sort((a, b) => b.visits - a.visits || a.campaign.localeCompare(b.campaign)),
+      topPage: [...g.pages.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null,
+    }))
     .sort((a, b) => b.visits - a.visits || a.source.localeCompare(b.source))
   return { total: cur.length, previous: prev.length, series, rows }
 }

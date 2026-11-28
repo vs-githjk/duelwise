@@ -30,12 +30,32 @@ describe('sourceOf', () => {
   })
 })
 
-test('cleanPath keeps the first two parts of a site path and refuses anything else', () => {
+test('cleanPath keeps a game page and only the first part of anything else, so no report id or invite code is ever stored', () => {
   expect(cleanPath('/play/glasscut?utm_source=x#y')).toBe('/play/glasscut')
-  expect(cleanPath('/report/abc/def')).toBe('/report/abc')
+  expect(cleanPath('/leaderboard/chess')).toBe('/leaderboard/chess')
+  expect(cleanPath('/report/0b9c6a1e-3f2d-4c55-9a1b-2b7d8e9f0a11')).toBe('/report')
+  expect(cleanPath('/f/ABCDEF')).toBe('/f')
+  expect(cleanPath('/play/not-a-game')).toBe('/play')
   expect(cleanPath('/')).toBe('/')
   expect(cleanPath('https://evil.example/')).toBeNull()
   expect(cleanPath('/<b>')).toBeNull()
+})
+
+test('nothing that can name a person is kept: IP referrers, player codes in tags, oversized tags', () => {
+  expect(sourceOf({ referrer: 'http://192.168.1.20/page' })?.source).toBe('other')
+  expect(sourceOf({ referrer: 'http://[2001:db8::1]/' })?.source).toBe('other')
+  expect(sourceOf({ utmSource: 'pl_0a1b2c3d' })?.source).toBe('direct')
+  expect(sourceOf({ utmSource: 'pinterest', utmCampaign: 'for-pl_0a1b2c3d' })).toEqual({ source: 'pinterest', campaign: null })
+  expect(sourceOf({ utmSource: ' '.repeat(100000) + 'a' })?.source).toBe('direct')
+})
+
+test('search engines match on their own hosts only: Gmail and look-alike sites are not search', () => {
+  expect(sourceOf({ referrer: 'https://mail.google.com/' })?.source).toBe('mail.google.com')
+  expect(sourceOf({ referrer: 'https://google.example.org/' })?.source).toBe('google.example.org')
+  expect(sourceOf({ referrer: 'https://www.google.com/' })?.source).toBe('google')
+  expect(sourceOf({ referrer: 'https://www.google.com.au/' })?.source).toBe('google')
+  expect(sourceOf({ referrer: 'https://pinterest.evil.example/' })?.source).toBe('pinterest.evil.example')
+  expect(sourceOf({ referrer: 'https://uk.pinterest.co.uk/' })?.source).toBe('pinterest')
 })
 
 test('isBot catches crawlers, previews and headless browsers, not real phones or desktops', () => {
@@ -60,6 +80,10 @@ describe('recordVisit', () => {
   test('one visit is one count-only row: source, tag, first page and device class, no player', async () => {
     expect(await recordVisit(db, { referrer: 'https://www.pinterest.com/', path: '/play/glasscut', utmCampaign: 'clip-1' }, { userAgent: IPHONE, isTest: false })).toBe(true)
     expect(await rows()).toEqual([{ kind: 'site_visit', level: 'pinterest', persona: 'clip-1', reason: '/play/glasscut', device: 'phone', player_ref: 'visit', opted_out: true }])
+  })
+  test('a crafted source name is stored as plain text and read back as plain text', async () => {
+    expect(await recordVisit(db, { utmSource: '__proto__', path: '/' }, { userAgent: CHROME, isTest: false })).toBe(true)
+    expect((await rows())[0]!.level).toBe('__proto__')
   })
   test('bots, automated tests, page changes inside the site and bad paths write nothing', async () => {
     expect(await recordVisit(db, { path: '/' }, { userAgent: 'Googlebot/2.1', isTest: false })).toBe(false)

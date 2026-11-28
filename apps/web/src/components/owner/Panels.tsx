@@ -345,7 +345,7 @@ export function SourcesPanel({ v }: { v: OwnerViewBody }) {
             <tbody>
               {s.rows.map((r) => (
                 <tr key={r.source} className="border-t border-line" data-testid={`source-${r.source}`}>
-                  <td className="py-1.5 pr-3 font-semibold text-ink">{SOURCE_NAME[r.source] ?? r.source}</td>
+                  <td className="py-1.5 pr-3 font-semibold text-ink">{Object.hasOwn(SOURCE_NAME, r.source) ? SOURCE_NAME[r.source] : r.source}</td>
                   <td className="py-1.5 pr-3 text-right tabular">{r.visits}</td>
                   <td className="py-1.5 pr-3 text-right tabular text-muted">{r.previous}</td>
                   <td className="py-1.5 pr-3 text-muted">{r.campaigns.length ? r.campaigns.map((c) => `${c.campaign} ${c.visits}`).join(' · ') : '-'}</td>
