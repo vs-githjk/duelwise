@@ -14,7 +14,17 @@ export function sendVisitOnce(): void {
     return
   }
   const q = new URLSearchParams(window.location.search)
-  const data = { referrer: document.referrer || undefined, utmSource: q.get('utm_source') ?? undefined, utmCampaign: q.get('utm_campaign') ?? undefined, path: window.location.pathname }
+  // Only the referring site's origin and the first two parts of the path leave the browser; the server keeps less still (visits.ts).
+  let referrer: string | undefined
+  try {
+    referrer = document.referrer ? new URL(document.referrer).origin : undefined
+  } catch {
+    referrer = undefined
+  }
+  // A game page keeps its game (/play/glasscut); any other page sends its first part only, so a report id or an invite code never leaves.
+  const parts = window.location.pathname.split('/').filter(Boolean)
+  const path = '/' + (['play', 'leaderboard', 'agents'].includes(parts[0] ?? '') ? parts.slice(0, 2) : parts.slice(0, 1)).join('/')
+  const data = { referrer, utmSource: q.get('utm_source') ?? undefined, utmCampaign: q.get('utm_campaign') ?? undefined, path }
   const go = () => void import('../server/visit-fns').then(({ sendVisit }) => sendVisit({ data })).catch(() => {})
   const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback
   if (idle) idle(go, { timeout: 4000 })

@@ -15,7 +15,7 @@ type Db = PgDatabase<any, typeof schema>
 const OWN_HOSTS = /(^|\.)duelwise\.app$|^localhost$|^127\.0\.0\.1$/
 
 /** A country or generic ending: .com, .de, .co.uk, .com.au. Strict, so mail.google.com or google.example.org never match. */
-const TLD = '(com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})'
+const TLD = '(com|[a-z]{2,3}|co\\.[a-z]{2}|com\\.[a-z]{2})'
 
 /** Known referrer hosts, folded to one source name each. Anything else keeps its host (www. dropped). */
 const HOST_SOURCES: Array<[RegExp, string]> = [
@@ -50,7 +50,7 @@ function hostOf(referrer: unknown): string | null {
   try {
     const u = new URL(referrer)
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-    return u.hostname.toLowerCase()
+    return u.hostname.toLowerCase().replace(/\.$/, '')
   } catch {
     return null
   }

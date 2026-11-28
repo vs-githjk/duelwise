@@ -56,6 +56,9 @@ test('search engines match on their own hosts only: Gmail and look-alike sites a
   expect(sourceOf({ referrer: 'https://www.google.com.au/' })?.source).toBe('google')
   expect(sourceOf({ referrer: 'https://pinterest.evil.example/' })?.source).toBe('pinterest.evil.example')
   expect(sourceOf({ referrer: 'https://uk.pinterest.co.uk/' })?.source).toBe('pinterest')
+  expect(sourceOf({ referrer: 'https://www.google.cat/' })?.source).toBe('google')
+  expect(sourceOf({ referrer: 'https://www.google.com./' })?.source).toBe('google')
+  expect(sourceOf({ referrer: 'https://duelwise.app./play' })).toBeNull()
 })
 
 test('isBot catches crawlers, previews and headless browsers, not real phones or desktops', () => {
