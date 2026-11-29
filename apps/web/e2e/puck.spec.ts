@@ -51,8 +51,8 @@ for (const sz of SIZES) {
       await page.waitForFunction(() => window.__puck?.ready === true)
       await expect(page.getByTestId('puck-score')).toBeVisible()
       await expect(page.getByTestId('puck-clock')).toHaveText('6:00')
-      // Marlow is published (A9), so the tag drops "in training"; Glasscut matches stay Practice.
-      await expect(page.getByTestId('puck-tag')).toHaveText('Practice')
+      // Marlow is published (A9), so the tag drops "in training". A start without the Practice switch is a counted (Rated) match, signed in or not; a guest's is saved but gets no rating.
+      await expect(page.getByTestId('puck-tag')).toHaveText('Rated')
       await page.waitForTimeout(500)
       const info = await page.evaluate(() => ({ vw: innerWidth, vh: innerHeight, sx: document.documentElement.scrollWidth, sy: document.documentElement.scrollHeight, scrollY, ov: getComputedStyle(document.documentElement).overflow }))
       expect(info.ov).toBe('hidden')
@@ -100,7 +100,8 @@ for (const sz of SIZES) {
         expect(b!.y).toBeGreaterThanOrEqual(0)
         expect(b!.y + b!.height).toBeLessThanOrEqual(sz.h)
       }
-      await expect(page.getByTestId('result-practice')).toBeVisible()
+      // A fixed ?seed is a test match: no server start, so nothing counts.
+      await expect(page.getByTestId('result-unrated')).toContainText('not counted')
       await expect(page.getByTestId('match-stats')).toContainText('shots on target')
       expect(await page.evaluate(() => scrollY)).toBe(0)
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/result-${sz.name}.png` })
@@ -261,4 +262,27 @@ test.describe('capture browser records for the server check', () => {
       writeFileSync(join(CAPTURE!, `${browserName}-${level}-${seed}.json`), `${JSON.stringify(record)}\n`)
     }
   })
+})
+
+// Plan risk 3: the opponent's network now runs on the main thread inside the sim tick. Mean sim cost per tick (a decision lands every other tick)
+// and the frame rate at 390 px, for Pip (no network) and Sable (the largest decision), as the page's own counters report them. Logged for the report.
+test.describe('frame time of the synchronous opponent, 390 px', () => {
+  test.use({ ...phone(devices['iPhone 13']), viewport: { width: 390, height: 844 } })
+
+  for (const level of ['easy', 'champion'] as const) {
+    test(`${level}: sim ms per tick and fps while the match runs`, async ({ page, browserName }) => {
+      await openMatch(page, `seed=5&level=${level}`)
+      await page.waitForTimeout(1500)
+      const samples: { sim: number; fps: number; draw: number }[] = []
+      for (let i = 0; i < 12; i++) {
+        await page.waitForTimeout(500)
+        samples.push(await page.evaluate(() => ({ sim: window.__puck!.simMs, fps: window.__puck!.fps, draw: window.__puck!.drawMs })))
+      }
+      const mean = (f: (s: (typeof samples)[number]) => number) => samples.reduce((a, s) => a + f(s), 0) / samples.length
+      const sims = samples.map((s) => s.sim)
+      console.log(`puck frame time ${browserName} 390px ${level}: sim ${mean((s) => s.sim).toFixed(3)} ms/tick mean, ${Math.max(...sims).toFixed(3)} ms worst 500 ms window, draw ${mean((s) => s.draw).toFixed(2)} ms, ${mean((s) => s.fps).toFixed(1)} fps`)
+      // A 60 Hz frame is 16.7 ms: the sim must leave most of it to drawing and the browser.
+      expect(Math.max(...sims)).toBeLessThan(8)
+    })
+  }
 })

@@ -87,8 +87,12 @@ test.describe('counted matches, ratings and the leaderboard', () => {
     await expect(page.getByTestId('leaderboard-empty')).toBeVisible()
   })
 
-  test('real-time games have no leaderboard and say why (S1)', async ({ page }) => {
-    for (const g of ['fighter', 'arena', 'puck'] as const) {
+  test('Tinderbox and Coldstore have no leaderboard and say why (S1); Glasscut is rated and has one', async ({ page }) => {
+    await page.goto(`/leaderboard/${PRODUCT.games.puck.slug}`)
+    await expect(page.getByTestId('leaderboard-unranked')).toHaveCount(0)
+    await expect(page.getByTestId('leaderboard-empty')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    for (const g of ['fighter', 'arena'] as const) {
       await page.goto(`/leaderboard/${PRODUCT.games[g].slug}`)
       await expect(page.getByTestId('leaderboard-unranked')).toContainText('do not change a rating yet')
       await expect(page.getByTestId('leaderboard-empty')).toHaveCount(0)
