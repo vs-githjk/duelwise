@@ -33,7 +33,7 @@ export const Route = createRootRoute({
     }
   },
   head: () => ({
-    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }, { title: PRODUCT.name }, { name: 'theme-color', content: '#2b6fe6' }, { name: 'apple-mobile-web-app-capable', content: 'yes' }, { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }, { name: 'apple-mobile-web-app-title', content: 'Duelwise' }, ...shareMeta()],
+    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }, { title: PRODUCT.name }, { name: 'theme-color', content: '#2b6fe6' }, { name: 'apple-mobile-web-app-capable', content: 'yes' }, { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }, { name: 'apple-mobile-web-app-title', content: 'Duelwise' }, { name: 'p:domain_verify', content: '5e50f81f7e61b65eec1fff841bf53198' }, ...shareMeta()],
     links: [
       { rel: 'stylesheet', href: appCss },
       { rel: 'manifest', href: '/manifest.webmanifest' },
