@@ -107,15 +107,53 @@ export function ResultPanel({ result, humanSeat, onRematch, onChangeLevel, elo: 
     const block = window.innerWidth < 1024 ? 'start' : 'nearest'
     // The panel's arrival changes the page height above and below the board, and WebKit cancels a smooth scroll that starts in the same frame.
     // So the scroll waits two frames, and a late check puts the verdict on screen if anything moved it since.
-    let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => ref.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block }))
-    })
-    const check = setTimeout(() => {
+    // Where the page should stop. The panel's top by default; but a panel taller than the screen (a near-miss block above the buttons) would leave its last button
+    // under the fold, so on a phone the page goes just far enough to bring the way back up, never so far that the verdict leaves the top.
+    const target = (): number | null => {
       const r = ref.current?.getBoundingClientRect()
-      if (r && (r.top < 0 || r.top > window.innerHeight * 0.6)) ref.current?.scrollIntoView({ behavior: 'auto', block })
-    }, 1000)
+      if (!r) return null
+      let top = window.scrollY + r.top
+      if (block === 'start') {
+        const head = headline.current?.getBoundingClientRect()
+        const back = ref.current?.querySelector('[data-testid="result-back"]')?.getBoundingClientRect()
+        if (head && back) {
+          const needed = window.scrollY + back.bottom - (window.innerHeight - 4)
+          const limit = window.scrollY + head.top - 4
+          top = Math.max(top, Math.min(needed, limit))
+        }
+      }
+      return top
+    }
+    const go = (behavior: ScrollBehavior) => {
+      if (block !== 'start') return void ref.current?.scrollIntoView({ behavior, block })
+      const top = target()
+      if (top !== null) window.scrollTo({ top, left: 0, behavior })
+    }
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => go(reduce ? 'auto' : 'smooth'))
+    })
+    // A tall page (the About text sits under the board) can leave a smooth scroll short of its end, so a check runs twice later and puts the verdict and buttons on screen
+    // if the page stopped more than a few pixels from where it should be.
+    const fix = () => {
+      const r = ref.current?.getBoundingClientRect()
+      if (!r) return
+      const vh = window.innerHeight
+      const top = target()
+      const off = block === 'start' && top !== null ? Math.abs(top - window.scrollY) > 6 : r.top < 0 || r.top > vh * 0.6
+      if (off) go('auto')
+    }
+    const check = setTimeout(fix, 1000)
+    const check2 = setTimeout(fix, 2200)
+    // Parts of the panel arrive after the verdict (the near-miss block), which pushes the buttons down: follow the panel's size for the first seconds.
+    let watch: ResizeObserver | null = null
+    let settle: ReturnType<typeof setTimeout> | undefined
+    if (ref.current && typeof ResizeObserver !== 'undefined') {
+      watch = new ResizeObserver(() => fix())
+      watch.observe(ref.current)
+      settle = setTimeout(() => watch?.disconnect(), 4000)
+    }
     // The correction is for a page that moved on its own; the moment the player scrolls, types or taps it is theirs to keep.
-    const giveUp = () => { cancelAnimationFrame(raf); clearTimeout(check) }
+    const giveUp = () => { cancelAnimationFrame(raf); clearTimeout(check); clearTimeout(check2); clearTimeout(settle); watch?.disconnect() }
     const events = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
     for (const e of events) window.addEventListener(e, giveUp, { passive: true, once: true })
     return () => { giveUp(); for (const e of events) window.removeEventListener(e, giveUp) }
