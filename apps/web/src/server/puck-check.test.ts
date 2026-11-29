@@ -104,6 +104,26 @@ describe('tamper', () => {
     expect((await checkPuckMoves(sealed, opts)).kind).toBe('forged')
   })
 
+  test('(j) a real code put on a tick where the opponent holds is forged at that exact tick, mid-match and in the last ticks', async () => {
+    // The opponent decides on every other tick and holds between; a check that compared only decision ticks (or only skipped NO_INPUT entries) would let the AI mallet be moved on a hold tick.
+    const { record, ticks } = await playRecord('champion', 11)
+    const holds = record.actions.map((a, i) => ({ a, i })).filter(({ a }) => a[1] === 1 && a[2] === NO_INPUT)
+    expect(holds.length).toBeGreaterThan(1000)
+    const code = decisions(record).find(({ a }) => a[0] > 2000)!.a[2]
+    const late = holds.filter(({ a }) => a[0] >= ticks - 10).pop()!
+    const picks = [holds[Math.floor(holds.length / 2)]!, late]
+    expect(late.a[0]).toBeGreaterThanOrEqual(ticks - 10)
+    for (const pick of picks) {
+      const bad = clone(record)
+      bad.actions[pick.i]![2] = code
+      const sealed = resealed(bad)
+      expect(replay(sealed).ok).toBe(true)
+      const out = await checkPuckMoves(sealed, opts)
+      expect(out.kind).toBe('forged')
+      expect(tickOf((out as { reason: string }).reason)).toBe(pick.a[0])
+    }
+  }, 60_000)
+
   test('(e) an edited score is refused by replay(), so it never reaches the check', async () => {
     const { record } = await playRecord('hard', 7)
     const bad = { ...record, result: { ...record.result, score: [7, 0] as [number, number], winner: 0 as const } }
