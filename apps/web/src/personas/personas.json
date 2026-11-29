@@ -55,7 +55,7 @@
         "fighter": "Reacts quicker and is allowed far more presses a minute.",
         "arena": "Reacts quickly, with steadier aim and far more presses a minute allowed.",
         "fleet": "Hunts where ships fit best, then works around a hit.",
-        "slack": "Looks a move further than Marlow and weighs how many moves you will have.",
+        "slack": "Looks a move further ahead than the level below and weighs how many moves you will have.",
         "penalty": "Reads your last few kicks, and leans towards swapping corners, loosely enough that its next kick is hard to name.",
         "puck": "A trained agent that plays behind a human reaction delay and a capped mallet."
       }

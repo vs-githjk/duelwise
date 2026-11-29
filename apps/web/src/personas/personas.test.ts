@@ -190,7 +190,7 @@ test('Glasscut style lines are honest about who is hand-written and who has thei
 test('Crosscurrent has a true style line for each level and its Sable is a search program, not a human-like player', () => {
   expect(styleLine('easy', 'slack')).toBe('Favours big flips and corners, with an occasional random move.')
   expect(styleLine('medium', 'slack')).toBe('Looks a few moves ahead.')
-  expect(styleLine('hard', 'slack')).toBe('Looks a move further than Marlow and weighs how many moves you will have.')
+  expect(styleLine('hard', 'slack')).toBe('Looks a move further ahead than the level below and weighs how many moves you will have.')
   expect(styleLine('champion', 'slack')).toMatch(/endgame/)
   expect(styleLine('easy', 'penalty')).toMatch(/favourite corner/)
   expect(styleLine('champion', 'penalty')).toMatch(/habits/)

@@ -376,7 +376,7 @@ test.describe('Crosscurrent on a phone', () => {
     await expect(page.locator('[data-mode-option="rated"] input')).toBeChecked()
     await expect(page.locator('[data-mode-option="rated"]')).not.toContainText('Not open yet')
     // The four levels are the four personas, each with its own line, and each is published with the registry's own site Elo.
-    for (const [level, name, line] of [['easy', 'Pip', /most discs it can/], ['medium', 'Marlow', /squares matter/], ['hard', 'Vesper', /few moves ahead/], ['champion', 'Sable', /endgame/]] as const) {
+    for (const [level, name, line] of [['easy', 'Pip', /big flips and corners/], ['medium', 'Marlow', /few moves ahead/], ['hard', 'Vesper', /move further ahead/], ['champion', 'Sable', /endgame/]] as const) {
       const row = page.locator(`[data-persona="${level}"]`)
       await expect(row).toContainText(name)
       await expect(row).toContainText(line)
