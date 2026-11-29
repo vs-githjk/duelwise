@@ -26,6 +26,7 @@ import { FLEET_SPEC, sealedTurnHandler, type SealedSpec, type SealedTurnBody } f
 import { issueTicketsHandler, type Ticket } from './ticket-issue'
 import { listTrainingMatches } from './training-export'
 import { wordMarksHandler, type WordMarksBody } from './word-marks'
+import { loadFromPublic, playRecord } from './puck-check-play'
 import { recordFromLists, shotCode } from '../games/fleet/useFleetMatch'
 
 type Db = PgliteDatabase<typeof schema>
@@ -182,6 +183,31 @@ describe('a record that contradicts its match is charged as a loss, like a resig
     expect(r.body).toMatchObject({ valid: false, provisional: true })
     expect((await ratingOf('four'))?.elo).toBeLessThan(1000)
   })
+})
+
+// Glasscut (puck) ships under the repo's existing rule, as chess does: a record the engine check refuses as "unverified" (a seat 1 code the server opponent would not
+// play, a mismatch in the first week) is not charged, because it does not contradict its match row. It is not a loss-dodge guard: a refused record can skip a loss.
+// This pins today's behaviour so any change (revisit after 2026-12-06, see verify-agent.ts) is deliberate.
+describe('Glasscut: an engine-mismatch record is refused and not charged (pinned launch rule)', () => {
+  const PUCK_CHECKED: FinishOptions = {
+    verifyAgent: (rec) => checkAgentMoves(rec, { makeAgent: async () => { throw new Error('no turn agent for a real-time game') }, puck: { loadModel: loadFromPublic, mismatchAs: 'unverified', onMismatch: () => {} } }),
+    siteElo, now: () => Date.now() + 3_600_000,
+  }
+  test('the refused record changes no rating, where a resignation of the same match would cost rating', async () => {
+    const resigned = await begin('puck', CONTROL, 17, { level: 'easy', puckSync: 1 })
+    expect((await resignMatchHandler(db, { matchId: resigned.matchId, tick: 3 }, CONTROL, PUCK_CHECKED)).status).toBe(200)
+    expect((await ratingOf('puck', CONTROL.userId))!.elo).toBeLessThan(1000)
+
+    const m = await begin('puck', USER, 17, { level: 'easy', puckSync: 1 })
+    const { record } = await playRecord('easy', m.seed, undefined, 'v1', m.matchId)
+    const i = record.actions.findIndex((a) => a[1] === 1 && a[2] !== 1024 * 1024)
+    const bad = { ...record, actions: record.actions.map((a, j) => (j === i ? ([a[0], a[1], (a[2] + 9) % (1024 * 1024)] as typeof a) : a)) }
+    const r = await finishMatchHandler(db, encodeRecord(bad), USER, PUCK_CHECKED)
+    expect(r.body).toMatchObject({ valid: false })
+    expect((r.body as { elo?: unknown }).elo).toBeUndefined()
+    expect(await ratingOf('puck')).toBeUndefined()
+    expect(await rowOf(m.matchId)).toMatchObject({ status: 'finished', recordValid: false })
+  }, 60_000)
 })
 
 describe('a seat flip costs the loss: the server holds the player to seat 0', () => {
