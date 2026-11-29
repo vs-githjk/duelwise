@@ -7,6 +7,10 @@ test.describe('search basics in the served page', () => {
   test('every game page has one H1 and an About section below the game, before and after the game loads', async ({ page }) => {
     for (const g of GAMES) {
       await page.goto(`/play/${g.slug}`)
+      // Wait for the real game (its shell and level picker) so the checks below also cover the page after the game has taken over from the server's start screen.
+      await expect(page.getByTestId('game-shell')).toBeVisible()
+      await expect(page.getByTestId('level-picker')).toBeVisible()
+      await expect(page.getByTestId('game-start')).toHaveCount(0)
       const about = page.getByTestId('game-about')
       await expect(about).toBeVisible()
       await expect(about.getByRole('heading', { name: `About ${g.displayName}` })).toBeVisible()
