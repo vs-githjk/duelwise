@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { devices, expect, test, type CDPSession, type Page } from '@playwright/test'
 
 // P8: Glasscut's play page (/play/glasscut) on a phone in portrait and landscape and on a desktop. A fixed ?seed makes an
@@ -193,3 +194,71 @@ for (const sz of [{ name: 'portrait-360x780', w: 360, h: 780 }, { name: 'portrai
     })
   })
 }
+
+// Task 7: the rated flow with the REAL server check. The dev e2e server runs with DUELWISE_AGENT_CHECK=off for the other games, but
+// verify-agent.ts does not honour it for Glasscut, so the finish below goes through checkPuckMoves on a record this browser made.
+async function devSignIn(page: Page, name: string) {
+  await page.goto('/signin')
+  await page.waitForLoadState('networkidle')
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('button', { name: 'Dev sign in' }).click()
+  await expect(page).toHaveURL(/\/play$/)
+  await expect(page.getByTestId('user-menu')).toContainText(name)
+}
+
+test.describe('rated Glasscut, real server check', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('a signed-in dev user plays a rated match: the tag reads Rated, the server verifies and counts it, quitting a second match costs one loss, and /leaderboard/glasscut renders', async ({ page }) => {
+    test.setTimeout(420_000)
+    const errors = watch(page)
+    await devSignIn(page, 'gwen')
+
+    // Match 1: nobody moves the mallet, so Pip wins on the clock of a real match. No ?seed: the seed comes from the server, so it is rated.
+    await page.goto('/play/glasscut?level=easy')
+    await page.getByTestId('puck-start').click()
+    await expect(page.getByTestId('puck-stage')).toBeVisible()
+    await page.waitForFunction(() => window.__puck?.ready === true)
+    await expect(page.getByTestId('puck-tag')).toHaveText('Rated')
+    await expect(page.getByTestId('puck-result')).toBeVisible({ timeout: 360_000 })
+    await expect(page.getByTestId('puck-stage')).toHaveAttribute('data-record-ok', 'true')
+    // Counted means the real check said verified: an unverified or forged record would show no rating line.
+    await expect(page.getByTestId('result-elo')).toContainText(/Rating 1000 to \d+/)
+    await expect(page.getByTestId('result-unrated')).toHaveCount(0)
+
+    // Match 2: leave it from the pause card; the server takes the loss once, at once.
+    await page.getByTestId('rematch').click()
+    await page.waitForFunction(() => window.__puck?.ready === true)
+    await expect(page.getByTestId('puck-tag')).toHaveText('Rated')
+    await page.getByTestId('puck-pause').click()
+    await page.getByRole('button', { name: 'Change level' }).click()
+    await expect(page.getByTestId('puck-start')).toBeVisible()
+
+    await page.goto('/leaderboard/glasscut')
+    await expect(page.getByTestId('board-title')).toHaveText('Glasscut board, last 30 days')
+    await expect(page.getByTestId('leaderboard-unranked')).toHaveCount(0)
+    await expect(page.getByTestId('leaderboard-me')).toContainText('after 2 counted matches')
+    expect(errors).toEqual([])
+  })
+})
+
+// PUCK_CAPTURE=<absolute dir> plays two fixed-seed autoplay matches in this engine and writes each finished record there, so the server
+// check can be run on records a real browser made (apps/web/src/server/puck-check-fixtures/, verified by puck-check-fixtures.test.ts).
+// The scripted hand is the striker bot: no person is in these records.
+const CAPTURE = process.env.PUCK_CAPTURE
+test.describe('capture browser records for the server check', () => {
+  test.skip(!CAPTURE, 'set PUCK_CAPTURE=<dir> to write the fixtures')
+  test('plays two fixed-seed matches and writes the records', async ({ page, browserName }) => {
+    test.setTimeout(240_000)
+    mkdirSync(CAPTURE!, { recursive: true })
+    const plan = browserName === 'webkit' ? ([['hard', 51], ['champion', 52]] as const) : ([['medium', 41], ['champion', 42]] as const)
+    for (const [level, seed] of plan) {
+      await openMatch(page, `seed=${seed}&autoplay=1&ff=30&level=${level}`)
+      await expect(page.getByTestId('puck-result')).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('puck-stage')).toHaveAttribute('data-record-ok', 'true')
+      const record = await page.evaluate(() => window.__puck!.record)
+      expect(record).not.toBeNull()
+      writeFileSync(join(CAPTURE!, `${browserName}-${level}-${seed}.json`), `${JSON.stringify(record)}\n`)
+    }
+  })
+})
