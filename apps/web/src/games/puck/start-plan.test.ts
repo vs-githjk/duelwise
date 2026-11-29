@@ -36,6 +36,30 @@ describe('opening a match', () => {
     const order: string[] = []
     const out = await openPuckMatch(async () => { order.push('begin'); return rated }, 'easy', undefined, async () => { order.push('load'); return undefined })
     expect(order).toEqual(['load', 'begin'])
+    if (out === 'stale') throw new Error('unexpected stale')
     expect(out.session).toBe(rated)
+  })
+})
+
+describe('a page that moved on while the match opened', () => {
+  const ratedRow = { rated: true, matchId: 'm1' } as Session
+  test('not current after the load: begin is never called', async () => {
+    let began = 0
+    const out = await openPuckMatch(async () => { began++; return ratedRow }, 'easy', undefined, async () => undefined, () => false)
+    expect(out).toBe('stale')
+    expect(began).toBe(0)
+  })
+  test('not current after begin: the rated row is given up exactly once', async () => {
+    const gaveUp: string[] = []
+    let current = true
+    const out = await openPuckMatch(async () => { current = false; return ratedRow }, 'easy', undefined, async () => undefined, () => current, (id) => gaveUp.push(id))
+    expect(out).toBe('stale')
+    expect(gaveUp).toEqual(['m1'])
+  })
+  test('still current: the session and policy come back and nothing is given up', async () => {
+    const gaveUp: string[] = []
+    const out = await openPuckMatch(async () => ratedRow, 'easy', undefined, async () => undefined, () => true, (id) => gaveUp.push(id))
+    expect(out).not.toBe('stale')
+    expect(gaveUp).toEqual([])
   })
 })

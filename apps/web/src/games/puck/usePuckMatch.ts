@@ -217,14 +217,14 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       // A counted match takes its seed from the server; the Practice switch makes a Practice match, and a fixed ?seed makes an unrated one.
       let opened: Awaited<ReturnType<typeof openPuckMatch>>
       try {
-        opened = await openPuckMatch((lv, sd) => recRef.current.begin(lv, sd), o.level, o.seed)
+        opened = await openPuckMatch((lv, sd) => recRef.current.begin(lv, sd), o.level, o.seed, undefined, () => !stale())
       } catch (e) {
         if (stale()) return
         setFailure(e instanceof Error ? e.message : 'The opponent could not start.')
         setPhase('setup')
         return
       }
-      if (stale()) return
+      if (opened === 'stale') return
       const { session, policy } = opened
       const seed = session.seed
       const rated = session.rated && !session.offline && !session.practice

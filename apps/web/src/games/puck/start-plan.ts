@@ -2,6 +2,7 @@ import type { Level } from '@duelwise/core/src/product'
 import { parsePolicy, type PuckPolicy } from '@duelwise/agents/src/puck/policy-js'
 import { puckModelPath } from '@duelwise/agents/src/puck/brain'
 import type { Session } from '../../lib/match-recorder'
+import { openMatch } from '../../lib/open-match'
 
 /** What the URL switches may do to one match. */
 export interface Switches {
@@ -31,15 +32,24 @@ export async function loadPolicy(level: Level, fetcher: (url: string) => Promise
 
 /**
  * Loads the opponent first and opens the server match second, so a failed load leaves no row behind that the abandon sweep would charge as a loss
- * (the turn games build their agent before begin for the same reason).
+ * (the turn games build their agent before begin for the same reason). Goes through openMatch, so a page that was left or restarted during the
+ * load opens no row ('stale'), and one left during the row round trip gives the new row up at once.
  */
 export async function openPuckMatch(
   begin: (level: Level, seed?: number) => Promise<Session>,
   level: Level,
   seed: number | undefined,
   load: () => Promise<PuckPolicy | undefined> = () => loadPolicy(level),
-): Promise<{ session: Session; policy: PuckPolicy | undefined }> {
-  const policy = await load()
-  const session = await begin(level, seed)
-  return { session, policy }
+  isCurrent: () => boolean = () => true,
+  giveUp?: (matchId: string) => void,
+): Promise<{ session: Session; policy: PuckPolicy | undefined } | 'stale'> {
+  const out = await openMatch({
+    create: async () => ({ policy: await load(), dispose: () => {} }),
+    begin: () => begin(level, seed),
+    isCurrent,
+    giveUp,
+  })
+  if (out.kind === 'stale') return 'stale'
+  if (out.kind === 'agent-failed') throw out.error
+  return { session: out.session, policy: out.agent.policy }
 }
