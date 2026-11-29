@@ -10,6 +10,6 @@ import { requestWaitUntil, type WaitUntil } from './wait-until'
  * check finish after the answer. Server only: matches.ts loads it inside its handler, so the
  * agent code and node:fs it reaches never enter the browser bundle.
  */
-export function serverFinishOptions(env: Record<string, string | undefined> = process.env, waitUntil: WaitUntil | undefined = requestWaitUntil()): FinishOptions {
-  return { siteElo: siteEloFor, recordsTrainable: gameRecordsTrainable, verifyAgent: serverVerifyAgent(env), deferCheck: waitUntil, currentAgentVersion: agentVersionFor }
+export function serverFinishOptions(env: Record<string, string | undefined> = process.env, waitUntil: WaitUntil | undefined = requestWaitUntil(), userAgent?: string | null): FinishOptions {
+  return { siteElo: siteEloFor, recordsTrainable: gameRecordsTrainable, verifyAgent: serverVerifyAgent(env, userAgent), deferCheck: waitUntil, currentAgentVersion: agentVersionFor }
 }

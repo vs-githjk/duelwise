@@ -75,7 +75,7 @@ export const finishMatch = createServerFn({ method: 'POST' })
     await sweepAbandoned(db)
     // Loaded here, not at the top: the check reaches the agent code and node:fs, which the browser bundle of this file must not contain.
     const { serverFinishOptions } = await import('./finish-options')
-    const r = await finishMatchFromUpload(db, data, getRequestHeader('content-length'), who, serverFinishOptions())
+    const r = await finishMatchFromUpload(db, data, getRequestHeader('content-length'), who, serverFinishOptions(undefined, undefined, getRequestHeader('user-agent')))
     setResponseStatus(r.status)
     return r.body
   })

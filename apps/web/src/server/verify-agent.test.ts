@@ -36,10 +36,30 @@ describe('serverVerifyAgent: what production passes to the finish handler', () =
       expect(line).toContain('browser=phone/touch')
       expect(line).toContain(`core=${record.coreVersion}`)
       expect(line).toContain(`agent=${record.agent.version}`)
+      expect(line).toContain(`match=${record.matchId}`)
+      expect(line).toContain('engine=unknown')
     } finally {
       warn.mockRestore()
     }
     expect((await serverVerifyAgent({ NODE_ENV: 'production' })(record)).kind).toBe('verified')
+  }, 60_000)
+
+  test('Glasscut mismatch log: carries the match id and an engine class from the finish request, never the browser string', async () => {
+    const { record } = await playRecord('champion', 12)
+    const i = record.actions.findIndex((a) => a[1] === 1 && a[2] !== NO_INPUT)
+    const bad = { ...record, actions: record.actions.map((a, j) => (j === i ? ([a[0], a[1], (a[2] + 1031) % NO_INPUT] as typeof a) : a)) }
+    const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      expect((await serverVerifyAgent({ NODE_ENV: 'production' }, ua)(bad)).kind).toBe('unverified')
+      const line = warn.mock.calls.map((c) => String(c[0])).find((l) => l.includes('puck mismatch'))!
+      expect(line).toContain(`match=${record.matchId}`)
+      expect(line).toContain('engine=webkit')
+      expect(line).not.toContain('iPhone OS')
+      expect(line).not.toContain('Mozilla')
+    } finally {
+      warn.mockRestore()
+    }
   }, 60_000)
 
   test('Glasscut ignores the DUELWISE_AGENT_CHECK=off dev switch, so the e2e server runs the real puck check while every other game stays off', async () => {
@@ -58,7 +78,7 @@ describe('serverVerifyAgent: what production passes to the finish handler', () =
 
   test('both entry points that finish a match use it (the server function and the /api/finish beacon route)', () => {
     expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toContain("await import('./finish-options')")
-    expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toContain('serverFinishOptions()')
-    expect(readFileSync(new URL('./finish-route.ts', import.meta.url), 'utf8')).toContain('serverFinishOptions()')
+    expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toMatch(/serverFinishOptions\(.*user-agent/)
+    expect(readFileSync(new URL('./finish-route.ts', import.meta.url), 'utf8')).toMatch(/serverFinishOptions\(.*user-agent/)
   })
 })
