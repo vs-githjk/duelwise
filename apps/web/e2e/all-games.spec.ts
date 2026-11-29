@@ -311,7 +311,7 @@ test.describe(`${GAMES.length} games, end to end`, () => {
     await expectStatsPage(page, 'penalty')
   })
 
-  test('puck: a fast-forwarded Practice match against Pip is played to the end on the real page, its record is valid and nothing is rated, then its stats page renders', async ({ page, baseURL }) => {
+  test('puck: a fast-forwarded fixed-seed match against Pip is played to the end on the real page, its record is valid and it is not counted, then its stats page renders', async ({ page, baseURL }) => {
     test.setTimeout(180_000)
     test.skip(!PLAYABLE.includes('puck'), `puck has no page: ${missingReason('puck')}`)
     const seen = watchRequests(page)
@@ -324,7 +324,8 @@ test.describe(`${GAMES.length} games, end to end`, () => {
     await expect(page.getByTestId('puck-tag')).toHaveText(publishedLevels('puck').includes('easy') ? /.*/ : 'Practice, in training')
     await expect(page.getByTestId('puck-result')).toBeVisible({ timeout: 120_000 })
     await expect(page.getByTestId('puck-stage')).toHaveAttribute('data-record-ok', 'true')
-    await expect(page.getByTestId('result-practice')).toBeVisible()
+    // Glasscut is rated now, so a fixed-seed test match reads as not counted (not Practice).
+    await expect(page.getByTestId('result-unrated')).toContainText('not counted')
     await expect(page.getByTestId('result-elo')).toHaveCount(0)
     expectNoInferenceTraffic(seen, new URL(baseURL!).origin)
     expect(errors).toEqual([])
