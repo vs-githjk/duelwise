@@ -23,3 +23,8 @@ test('only page loads move: API calls, files and non-GET requests stay put', () 
   expect(canonicalRedirect({ ...url('duelwise.vercel.app', '/play'), method: 'POST' })).toBeNull()
   expect(canonicalRedirect({ ...url('duelwise.vercel.app', '/play'), method: 'HEAD' })).toBe('https://duelwise.app/play')
 })
+
+test('path exclusions ignore case, as the router does', () => {
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/API/ping'))).toBeNull()
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/Assets/x'))).toBeNull()
+})

@@ -19,8 +19,9 @@ export function canonicalRedirect(req: { host: string | null; url: string; metho
   } catch {
     return null
   }
-  const last = u.pathname.split('/').pop() ?? ''
-  if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/_') || u.pathname.startsWith('/assets/') || last.includes('.')) return null
+  const path = u.pathname.toLowerCase()
+  const last = path.split('/').pop() ?? ''
+  if (path.startsWith('/api/') || path.startsWith('/_') || path.startsWith('/assets/') || last.includes('.')) return null
   return `${SITE_ORIGIN}${u.pathname}${u.search}`
 }
 
