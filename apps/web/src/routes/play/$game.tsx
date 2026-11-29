@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { extraFolders, gameBySlug, isPlayable, loadGame } from '../../games/registry'
 import { GameAbout } from '../../components/GameAbout'
+import { isMatchActive, subscribeMatchActive } from '../../lib/match-active'
 import { gameSeo } from '../../lib/seo-game'
 
 function resolve(slug: string): { folder: string; title: string } | null {
@@ -25,11 +26,13 @@ export const Route = createFileRoute('/play/$game')({
   component: PlayGame,
 })
 
-/** What shows until the game mounts: the page's one H1, in the same place the game's own heading takes over. */
+/** What shows until the game mounts: the page's one H1, laid out like the game's own header so the heading barely moves when the game takes over. */
 function GameStart({ id, title }: { id: GameId | null; title: string }) {
   return (
-    <div className="py-10" data-testid="game-start">
-      <h1 className="font-display text-display-md">{id ? gameSeo(id).h1 : title}</h1>
+    <div className="mx-auto w-full max-w-[1100px] py-4" data-testid="game-start">
+      <header className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="font-display text-display-md">{id ? gameSeo(id).h1 : title}</h1>
+      </header>
       <p className="mt-2 text-muted">Loading the game.</p>
     </div>
   )
@@ -44,6 +47,8 @@ function PlayGame() {
   // The server and the first browser render show the same start screen; the game mounts after that.
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
+  // The About text is for the page at rest (setup and result). While a match runs it steps aside, so the match screen is as tall as it always was and a start or a finish never leaves the page scrolled somewhere odd.
+  const matchRunning = useSyncExternalStore(subscribeMatchActive, isMatchActive, () => false)
   if (!Page) {
     return (
       <>
@@ -67,7 +72,7 @@ function PlayGame() {
       ) : (
         <GameStart id={id} title={target.title} />
       )}
-      {id && <GameAbout game={id} />}
+      {id && !matchRunning && <GameAbout game={id} />}
     </>
   )
 }

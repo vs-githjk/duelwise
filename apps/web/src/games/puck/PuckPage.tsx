@@ -80,6 +80,8 @@ export default function PuckPage() {
     setPractice(true)
     setLeaving(false)
     flushSync(() => setScreen('match'))
+    // A match opens at the top of the page, whatever the setup page was scrolled to (the page is long now: the About text sits under the game). Instant, so nothing is seen to move.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     await match.start({ level, stage: stage.current!, canvas: canvas.current!, seed })
   }
 

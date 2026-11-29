@@ -666,6 +666,8 @@ test.describe('Crosscurrent on a phone', () => {
       tick()
     })
     // The page's own title does not change size or place when the match starts (the dev page shrank its heading, which moved everything below it).
+    // The game takes over from the server's start screen after the page loads, so wait for it before measuring the title.
+    await expect(page.getByTestId('game-shell')).toBeVisible()
     const title = page.getByRole('heading', { level: 1 })
     // Measured on the page, not the screen: on a short phone the page may scroll to bring the Place bar up, which is not the title moving.
     const docBox = () => title.evaluate((el) => { const r = el.getBoundingClientRect(); return { y: r.top + window.scrollY, height: r.height } })
