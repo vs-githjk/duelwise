@@ -1,6 +1,7 @@
 import { Suspense, lazy, useMemo, type ComponentType } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { NotFound } from '../../components/NotFound'
+import { noindexHead } from '../../lib/site-meta'
 
 // Dev views are for local work only. In a production build the condition is false, the glob is dead
 // code and no view is bundled; the route then shows not-found.
@@ -8,6 +9,7 @@ const views: Record<string, () => Promise<{ default: ComponentType }>> = import.
 
 export const Route = createFileRoute('/dev/$view')({
   ssr: false,
+  head: () => noindexHead('Dev view'),
   component: DevView,
 })
 

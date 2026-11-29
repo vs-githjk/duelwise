@@ -13,6 +13,8 @@ import { personaFor } from '../../personas'
 import { registryFor } from '../../lib/registries'
 import { orUnavailable } from '../../lib/unavailable'
 import { looksOffline } from '../../components/ErrorBoundary'
+import { pageHead } from '../../lib/site-meta'
+import { seoFor } from '../../lib/seo-copy'
 
 export const Route = createFileRoute('/leaderboard/$game')({
   beforeLoad: ({ params }) => {
@@ -26,8 +28,8 @@ export const Route = createFileRoute('/leaderboard/$game')({
     }, looksOffline)
   },
   head: ({ params }) => {
-    const id = gameBySlug(params.game)
-    return { meta: [{ title: `${id ? PRODUCT.games[id].displayName : 'Game'} leaderboard | ${PRODUCT.name}` }] }
+    const seo = seoFor(`/leaderboard/${params.game}`)
+    return seo ? pageHead({ path: `/leaderboard/${params.game}`, ...seo }) : { meta: [{ title: `Leaderboard | ${PRODUCT.name}` }] }
   },
   component: Leaderboard,
 })

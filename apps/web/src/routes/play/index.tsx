@@ -10,6 +10,8 @@ import { getDashboardData } from '../../server/landing-fns'
 import type { MyRecord } from '../../server/landing'
 import { lastMatchesLabel } from '../../lib/copy'
 import { dayLabel, localDays, type LocalDay } from '../../lib/local-days'
+import { pageHead } from '../../lib/site-meta'
+import { PAGE_SEO } from '../../lib/seo-copy'
 
 export const Route = createFileRoute('/play/')({
   loader: async () => {
@@ -21,7 +23,7 @@ export const Route = createFileRoute('/play/')({
     )
     return { extras, dash: await getDashboardData() }
   },
-  head: () => ({ meta: [{ title: `Games | ${PRODUCT.name}` }] }),
+  head: () => pageHead({ path: '/play', ...PAGE_SEO.play }),
   component: PlayIndex,
 })
 

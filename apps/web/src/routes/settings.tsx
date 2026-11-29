@@ -15,9 +15,10 @@ import { getVolume, isMuted, subscribeAudio } from '../lib/audio'
 import { SoundSwitches } from '../components/SoundSwitches'
 import { forgetLocal } from '../lib/progress'
 import { readVoicePref, speechSupported, writeVoicePref } from '../lib/speech'
+import { noindexHead } from '../lib/site-meta'
 
 export const Route = createFileRoute('/settings')({
-  head: () => ({ meta: [{ title: `Settings | ${PRODUCT.name}` }] }),
+  head: () => noindexHead(`Settings | ${PRODUCT.name}`),
   component: Page,
 })
 

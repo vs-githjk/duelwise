@@ -13,6 +13,8 @@ import { funnelNotes, learnsNote, trainingStripLabel } from '../../lib/honest-co
 import { EloExplainer } from '../../components/SiteElo'
 import { LearnGraph } from '../../components/LearnGraph'
 import { getLearnView, type LearnView } from '../../server/learn-fns'
+import { pageHead } from '../../lib/site-meta'
+import { seoFor } from '../../lib/seo-copy'
 
 export const Route = createFileRoute('/agents/$game')({
   beforeLoad: ({ params }) => {
@@ -24,8 +26,8 @@ export const Route = createFileRoute('/agents/$game')({
     return { ...view, learn }
   },
   head: ({ params }) => {
-    const id = gameBySlug(params.game)
-    return { meta: [{ title: `${id ? PRODUCT.games[id].displayName + ' AI' : 'The AI'} | ${PRODUCT.name}` }] }
+    const seo = seoFor(`/agents/${params.game}`)
+    return seo ? pageHead({ path: `/agents/${params.game}`, ...seo }) : { meta: [{ title: `The AI | ${PRODUCT.name}` }] }
   },
   component: AgentStats,
 })

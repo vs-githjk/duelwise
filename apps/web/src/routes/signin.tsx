@@ -7,10 +7,11 @@ import { isInAppBrowser } from '../lib/in-app-browser'
 import { LEVELS } from '../lib/level-info'
 import { Avatar } from '../personas/Avatar'
 import { getAuthConfig } from '../server/profile-fns'
+import { noindexHead } from '../lib/site-meta'
 
 export const Route = createFileRoute('/signin')({
   loader: () => getAuthConfig(),
-  head: () => ({ meta: [{ title: `Sign in | ${PRODUCT.name}` }] }),
+  head: () => noindexHead(`Sign in | ${PRODUCT.name}`),
   component: Page,
 })
 

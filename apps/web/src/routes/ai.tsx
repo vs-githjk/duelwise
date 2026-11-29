@@ -9,6 +9,8 @@ import { personaFor, styleLine } from '../personas'
 import { cn } from '../lib/cn'
 import { EloExplainer } from '../components/SiteElo'
 import { visibleRegistry, verifiedStrength } from '../lib/strength-gates'
+import { pageHead } from '../lib/site-meta'
+import { PAGE_SEO } from '../lib/seo-copy'
 
 // Registry JSON ships inside the bundle, the same way the stats page reads it.
 const FILES = import.meta.glob('../../../../packages/agents/registry/*.json', { eager: true, import: 'default' }) as Record<string, unknown>
@@ -23,7 +25,7 @@ function registries(): Partial<Record<GameId, Registry | null>> {
 }
 
 export const Route = createFileRoute('/ai')({
-  head: () => ({ meta: [{ title: `The AI | ${PRODUCT.name}` }] }),
+  head: () => pageHead({ path: '/ai', ...PAGE_SEO.ai }),
   component: TheAI,
 })
 

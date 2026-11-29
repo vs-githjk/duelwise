@@ -47,7 +47,7 @@ test.describe('landing', () => {
   test('the hero is the fight card: the challenge, four opponents with real records, one Step in to the game picker', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Can you beat my agents?')
-    await expect(page).toHaveTitle('Duelwise: Can you beat my agents?')
+    await expect(page).toHaveTitle('Duelwise: Free 1v1 Games vs AI, Chess, Poker, Four in a Row')
     for (const level of LEVELS) {
       const card = page.getByTestId(`fighter-${level}`)
       await expect(card).toBeVisible()
@@ -297,7 +297,7 @@ test.describe('link preview tags', () => {
     expect(await content('meta[property="og:image"]')).toBe('https://duelwise.app/og/duelwise-og.png?v=5')
     expect(await content('meta[property="og:image:width"]')).toBe('1200')
     expect(await content('meta[property="og:image:height"]')).toBe('630')
-    expect(await content('meta[property="og:title"]')).toBe('Duelwise: Can you beat my agents?')
+    expect(await content('meta[property="og:title"]')).toBe('Duelwise: Free 1v1 Games vs AI, Chess, Poker, Four in a Row')
     expect(await content('meta[name="twitter:card"]')).toBe('summary_large_image')
     expect(await content('meta[name="description"]')).toBe(await content('meta[property="og:description"]'))
     expect(await page.content()).not.toMatch(/learns from every match/i)

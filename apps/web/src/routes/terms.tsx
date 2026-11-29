@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { PRODUCT } from '@duelwise/core/src/product'
+import { pageHead } from '../lib/site-meta'
+import { PAGE_SEO } from '../lib/seo-copy'
 
 export const Route = createFileRoute('/terms')({
-  head: () => ({ meta: [{ title: `Terms | ${PRODUCT.name}` }] }),
+  head: () => pageHead({ path: '/terms', ...PAGE_SEO.terms }),
   component: Page,
 })
 
