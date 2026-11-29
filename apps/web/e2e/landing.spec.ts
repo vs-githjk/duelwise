@@ -196,7 +196,9 @@ test.describe('welcome: the name is asked once, at the first Step in', () => {
     await expect(page.getByTestId('welcome')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible()
     await expect(page.getByTestId('name-field')).toBeVisible()
-    await expect(page.getByTestId('game-card-chess')).toHaveCount(0)
+    // The picker stays underneath for crawlers, but the welcome covers it and it is out of reach: no game link a person or a screen reader can use.
+    await expect(page.getByRole('link', { name: 'Play Chess' })).toHaveCount(0)
+    await expect(page.getByTestId('welcome-cover')).toBeVisible()
     await page.getByTestId('welcome-skip').click()
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible()
     await expect(page.getByTestId('welcome')).toHaveCount(0)
