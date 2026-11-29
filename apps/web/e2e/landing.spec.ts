@@ -78,8 +78,9 @@ test.describe('landing', () => {
       await expect(info.locator('a, button')).toHaveCount(0)
       await expect(page.getByTestId(`game-card-${game}`)).toHaveCount(0)
     }
-    // No anchor anywhere on the landing goes to a game page, a shared-card link or the stand-alone training link.
-    const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((a) => a.getAttribute('href') ?? ''))
+    // No anchor in the page body goes to a game page, a shared-card link or the stand-alone training link. The footer's Games row (on every page, so search engines find the game pages) is the one exception.
+    await expect(page.getByTestId('footer-games').locator('a')).toHaveCount(Object.keys(PRODUCT.games).length)
+    const hrefs = await page.locator('main a[href], header a[href]').evaluateAll((els) => els.map((a) => a.getAttribute('href') ?? ''))
     expect(hrefs.filter((h) => /^\/play\/.+/.test(h) || h.startsWith('/c/')), 'links into a game').toEqual([])
     // The four opponents, the path, the leaderboard and the learning each have their place.
     await expect(page.getByTestId('landing-path')).toBeVisible()

@@ -10,7 +10,7 @@ import { cn } from '../lib/cn'
 import { EloExplainer } from '../components/SiteElo'
 import { visibleRegistry, verifiedStrength } from '../lib/strength-gates'
 import { pageHead } from '../lib/site-meta'
-import { PAGE_SEO } from '../lib/seo-copy'
+import { PAGE_SEO } from '../lib/seo-pages'
 
 // Registry JSON ships inside the bundle, the same way the stats page reads it.
 const FILES = import.meta.glob('../../../../packages/agents/registry/*.json', { eager: true, import: 'default' }) as Record<string, unknown>

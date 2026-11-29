@@ -11,7 +11,7 @@ import type { MyRecord } from '../../server/landing'
 import { lastMatchesLabel } from '../../lib/copy'
 import { dayLabel, localDays, type LocalDay } from '../../lib/local-days'
 import { pageHead } from '../../lib/site-meta'
-import { PAGE_SEO } from '../../lib/seo-copy'
+import { PAGE_SEO } from '../../lib/seo-pages'
 
 export const Route = createFileRoute('/play/')({
   loader: async () => {

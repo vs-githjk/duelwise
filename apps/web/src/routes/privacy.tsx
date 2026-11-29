@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { PRODUCT } from '@duelwise/core/src/product'
 import { getNotTrainedSentence } from '../server/stats-fns'
 import { pageHead } from '../lib/site-meta'
-import { PAGE_SEO } from '../lib/seo-copy'
+import { PAGE_SEO } from '../lib/seo-pages'
 
 export const Route = createFileRoute('/privacy')({
   head: () => pageHead({ path: '/privacy', ...PAGE_SEO.privacy }),

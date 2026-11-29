@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { breadcrumbJsonLd, jsonLdScript, homeJsonLd, videoGameJsonLd } from './structured-data'
+import { jsonLdScript, homeJsonLd } from './structured-data'
+import { breadcrumbJsonLd, videoGameJsonLd } from './structured-data-game'
 import { gameSeo } from './seo-copy'
 
 const IDS = Object.keys(PRODUCT.games) as GameId[]

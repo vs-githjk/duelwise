@@ -5,7 +5,8 @@ import { extraFolders, gameBySlug, isPlayable, loadGame } from '../../games/regi
 import { GameAbout } from '../../components/GameAbout'
 import { gameSeo } from '../../lib/seo-copy'
 import { pageHead } from '../../lib/site-meta'
-import { breadcrumbJsonLd, jsonLdScript, videoGameJsonLd } from '../../lib/structured-data'
+import { jsonLdScript } from '../../lib/structured-data'
+import { breadcrumbJsonLd, videoGameJsonLd } from '../../lib/structured-data-game'
 
 function resolve(slug: string): { folder: string; title: string } | null {
   const id = gameBySlug(slug)

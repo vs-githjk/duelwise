@@ -6,7 +6,7 @@ import { LEVELS } from '../lib/level-info'
 import { personaFor } from '../personas'
 import { HowItLearns } from '../components/HowItLearns'
 import { pageHead } from '../lib/site-meta'
-import { PAGE_SEO } from '../lib/seo-copy'
+import { PAGE_SEO } from '../lib/seo-pages'
 import { homeJsonLd, jsonLdScript } from '../lib/structured-data'
 import { getLandingData } from '../server/landing-fns'
 

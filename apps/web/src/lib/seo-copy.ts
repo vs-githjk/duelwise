@@ -1,15 +1,13 @@
-import { PRODUCT, gameCountWord, type GameId } from '@duelwise/core/src/product'
+import { PRODUCT, type GameId } from '@duelwise/core/src/product'
+import { PAGE_SEO, type PageSeo } from './seo-pages'
+
+export { PAGE_SEO, type PageSeo }
 
 /**
  * One map for every public page's search title and description, and for the plain-English words that
  * describe each game (the invented names say nothing on their own). Titles stay at 60 characters or
  * fewer and descriptions at 120 to 155; seo-copy.test.ts holds both limits and uniqueness.
  */
-export interface PageSeo {
-  title: string
-  description: string
-}
-
 export interface GameSeo extends PageSeo {
   /** The plain words for what the game is, e.g. "air hockey". */
   descriptor: string
@@ -115,30 +113,6 @@ export const GAME_SEO: Record<GameId, GameSeo> = {
 export function gameSeo(id: GameId): GameSeo {
   return GAME_SEO[id]
 }
-
-/** The non-game pages. */
-export const PAGE_SEO = {
-  home: {
-    title: `${BRAND}: Free 1v1 Games vs AI, Chess, Poker, Four in a Row`,
-    description: `${gameCountWord()} games against four AI opponents, from easy Pip to champion Sable. Free chess, poker, air hockey and more, no account needed.`,
-  },
-  play: {
-    title: `All ${gameCountWord()} Games vs AI, Free | ${BRAND}`,
-    description: 'Pick a game and play it against an AI: chess, four in a row, poker, air hockey, a sea battle, a fighting game and more. Free, no sign up required.',
-  },
-  ai: {
-    title: `How the AI Opponents Learn and Play | ${BRAND}`,
-    description: 'How the four Duelwise opponents are built and tested: what each one learns from, how its strength is measured, and what it can and cannot do.',
-  },
-  privacy: {
-    title: `Privacy Policy | ${BRAND}`,
-    description: 'What Duelwise stores when you play, what it never collects, how match data helps train the AI opponents, and how to ask for your data to be removed.',
-  },
-  terms: {
-    title: `Terms of Use | ${BRAND}`,
-    description: 'The short terms for playing Duelwise: play chips have no cash value, how matches and ratings are kept, and what we ask of players.',
-  },
-} satisfies Record<string, PageSeo>
 
 const AGENT_QUESTION: Record<GameId, string> = {
   chess: 'How strong is the Chess AI?',
