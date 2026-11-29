@@ -14,7 +14,8 @@ import { EloExplainer } from '../../components/SiteElo'
 import { LearnGraph } from '../../components/LearnGraph'
 import { getLearnView, type LearnView } from '../../server/learn-fns'
 import { pageHead } from '../../lib/site-meta'
-import { seoFor } from '../../lib/seo-copy'
+import { agentQuestion, seoFor } from '../../lib/seo-copy'
+import { agentAnswer } from '../../lib/agent-answer'
 
 export const Route = createFileRoute('/agents/$game')({
   beforeLoad: ({ params }) => {
@@ -370,7 +371,16 @@ function AgentStats() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 py-8" data-testid="agent-stats">
       <header className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
         <div className="grid max-w-3xl gap-2">
-          <h1 className="font-display text-display-md md:text-display-lg">The AI, measured</h1>
+          <h1 className="font-display text-display-md md:text-display-lg">{agentQuestion(view.game)}</h1>
+          <p className="text-lg" data-testid="agent-answer">
+            {agentAnswer({
+              name: PRODUCT.games[view.game].displayName,
+              realtime: PRODUCT.games[view.game].kind === 'realtime',
+              measuredCount: view.registry.publishedCount,
+              champion: view.registry.levels.find((l) => l.level === 'champion')!,
+              vsHard: view.stats.vsHard.last7,
+            })}
+          </p>
           <p className="text-muted">
             One opponent per game. Strength numbers come from tests or counted matches; an unmeasured level is in training.
           </p>
