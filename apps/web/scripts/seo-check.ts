@@ -1,5 +1,5 @@
 // Crawls a running Duelwise server the way a search engine would (no JavaScript) and checks every sitemap page.
-// Usage: bun scripts/seo-check.ts [baseUrl]   (default http://localhost:<this worktree's port>)
+// Usage: bun scripts/seo-check.ts [baseUrl] [--prod]   (--prod: the server is a production build, so the duplicate-host redirect must work)   (default http://localhost:<this worktree's port>)
 // Checks per page: 200, exactly one H1, a unique title and description, one clean self-referencing canonical,
 // JSON-LD that parses (WebSite and Organization on home, VideoGame on a game page), no noindex, a Games link
 // row to all ten game pages in the footer, and 150 or more words on every game page. Then: private pages are
@@ -7,7 +7,9 @@
 import { PRODUCT } from '@duelwise/core/src/product'
 import { webPort } from '../port.ts'
 
-const base = (process.argv[2] ?? `http://localhost:${webPort()}`).replace(/\/$/, '')
+const args = process.argv.slice(2)
+const PROD = args.includes('--prod')
+const base = (args.find((a) => !a.startsWith('--')) ?? `http://localhost:${webPort()}`).replace(/\/$/, '')
 const ORIGIN = 'https://duelwise.app'
 const HEADERS = { 'x-dw-test': '1' }
 const slugs = Object.values(PRODUCT.games).map((g) => g.slug)
@@ -81,12 +83,15 @@ for (const path of paths) {
 console.log(rows.join('\n'))
 
 // Private pages: noindex when they answer with a page.
-const PRIVATE = ['/signin', '/settings', '/friends', '/f', '/f/ABCD', '/c/chess/easy', '/owner']
+const PRIVATE = ['/signin', '/settings', '/friends', '/f', '/f/ABCDEF', '/c/chess/easy'] // /owner answers 404 to a guest by design, so it is not listed
 for (const p of PRIVATE) {
   const res = await get(p)
   const html = await res.text()
   if (res.status >= 300 && res.status < 400) continue
-  if (res.status === 404) continue
+  if (res.status === 404) {
+    fail(p, 'status 404: a private page that should answer must carry noindex in its HTML')
+    continue
+  }
   if (!/<meta name="robots" content="noindex/.test(html)) fail(p, `status ${res.status} and no noindex`)
   else console.log(`ok   ${p.padEnd(32)} noindex`)
 }
@@ -108,7 +113,8 @@ const dup = await get('/play/glasscut?ref=x', { headers: { host: 'duelwise.verce
 if (dup.status === 301) {
   if (dup.headers.get('location') !== `${ORIGIN}/play/glasscut?ref=x`) fail('duplicate host', `location ${dup.headers.get('location')}`)
   else console.log('ok   duplicate host            301 to the public address')
-} else console.log(`note duplicate host            status ${dup.status} (not a production build?)`)
+} else if (PROD) fail('duplicate host', `status ${dup.status}, wanted 301`)
+else console.log(`note duplicate host            status ${dup.status} (skipped: not run with --prod)`)
 
 console.log(failures === 0 ? `\nSEO CHECK PASSED (${paths.length} pages)` : `\nSEO CHECK FAILED (${failures} problems)`)
 process.exit(failures === 0 ? 0 : 1)
