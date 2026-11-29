@@ -1,9 +1,8 @@
-import { Suspense, lazy, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { extraFolders, gameBySlug, isPlayable, loadGame } from '../../games/registry'
 import { GameAbout } from '../../components/GameAbout'
-import { isMatchActive, subscribeMatchActive } from '../../lib/match-active'
 import { gameSeo } from '../../lib/seo-game'
 
 function resolve(slug: string): { folder: string; title: string } | null {
@@ -47,8 +46,6 @@ function PlayGame() {
   // The server and the first browser render show the same start screen; the game mounts after that.
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  // The About text is for the page at rest (setup and result). While a match runs it steps aside, so the match screen is as tall as it always was and a start or a finish never leaves the page scrolled somewhere odd.
-  const matchRunning = useSyncExternalStore(subscribeMatchActive, isMatchActive, () => false)
   if (!Page) {
     return (
       <>
@@ -72,7 +69,7 @@ function PlayGame() {
       ) : (
         <GameStart id={id} title={target.title} />
       )}
-      {id && !matchRunning && <GameAbout game={id} />}
+      {id && <GameAbout game={id} />}
     </>
   )
 }
