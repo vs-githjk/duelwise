@@ -108,8 +108,10 @@ for (const p of ['/play/chess?utm_source=x&ref=y', '/?utm_campaign=z', '/ai?ref=
 const robots = await (await get('/robots.txt')).text()
 if (!robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) fail('/robots.txt', 'does not point at the sitemap')
 
-// The duplicate host forwards page loads to the public address (the server must be a production build: Vite's dev server refuses unknown hosts).
-const dup = await get('/play/glasscut?ref=x', { headers: { host: 'duelwise.vercel.app' } })
+// The duplicate host forwards page loads to the public address. Against production, ask the real duplicate host (Vercel's edge answers 421 to a faked Host header); locally, fake the Host header (the server must be a production build: Vite's dev server refuses unknown hosts).
+const dup = PROD
+  ? await fetch('https://duelwise.vercel.app/play/glasscut?ref=x', { headers: HEADERS, redirect: 'manual' })
+  : await get('/play/glasscut?ref=x', { headers: { host: 'duelwise.vercel.app' } })
 if (dup.status === 301) {
   if (dup.headers.get('location') !== `${ORIGIN}/play/glasscut?ref=x`) fail('duplicate host', `location ${dup.headers.get('location')}`)
   else console.log('ok   duplicate host            301 to the public address')
