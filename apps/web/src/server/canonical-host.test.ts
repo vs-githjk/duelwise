@@ -30,8 +30,8 @@ test('path exclusions ignore case, as the router does', () => {
 })
 
 test('a trailing slash on a page path answers with a permanent redirect to the bare path, keeping the query', () => {
-  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/?ref=x', method: 'GET' })).toBe('https://duelwise.app/play?ref=x')
-  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/glasscut/', method: 'HEAD' })).toBe('https://duelwise.app/play/glasscut')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/?ref=x', method: 'GET' })).toBe('/play?ref=x')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/glasscut/', method: 'HEAD' })).toBe('/play/glasscut')
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/', method: 'GET' })).toBeNull()
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/play', method: 'GET' })).toBeNull()
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/', method: 'POST' })).toBeNull()
@@ -44,8 +44,21 @@ test('the trailing slash redirect is always an absolute same-origin address, nev
   expect(to('/\\evil.com/')).toBeNull()
   expect(to('///')).toBeNull()
   expect(to('///?a=1')).toBeNull()
-  expect(to('/play//')).toBe('https://duelwise.app/play')
-  expect(to('/play/?ref=x')).toBe('https://duelwise.app/play?ref=x')
+  expect(to('/play//')).toBe('/play')
+  expect(to('/play/?ref=x')).toBe('/play?ref=x')
   expect(to('/icons/icon-512.png/')).toBeNull()
-  for (const p of ['/play//', '/a/b/']) expect(new URL(to(p)!).origin).toBe('https://duelwise.app')
+  for (const p of ['/play//', '/a/b/']) expect(to(p)).toMatch(/^\/[^/\\]/)
+})
+
+test('the Location is relative: a forwarded or untrusted host never reaches a cacheable redirect', () => {
+  expect(trailingSlashRedirect({ url: 'https://attacker.example/play/?x=1', method: 'GET' })).toBe('/play?x=1')
+})
+
+test('a percent-encoded dot counts as a dot, and trailing slashes are trimmed before the file check, in both helpers', () => {
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/icons/icon-512%2Epng/', method: 'GET' })).toBeNull()
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/icons/icon-512%2epng/', method: 'GET' })).toBeNull()
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/icons/icon-512.png/'))).toBeNull()
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/icons/icon-512%2Epng'))).toBeNull()
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/icons/icon-512%2epng/'))).toBeNull()
+  expect(canonicalRedirect(url('duelwise.vercel.app', '/play/glasscut/'))).toBe('https://duelwise.app/play/glasscut/')
 })

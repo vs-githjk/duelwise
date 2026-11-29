@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { LEVELS, LEVEL_LABEL } from '../lib/level-info'
-import { WHY_PLAY, gameSeo } from '../lib/seo-game'
+import { gameSeo, whyPlay } from '../lib/seo-game'
 import { personaFor, styleLine } from '../personas'
 import { guides } from './how-to-play-data'
 
@@ -66,7 +66,7 @@ export function GameAbout({ game }: { game: GameId }) {
 
       <div className="grid gap-2">
         <h3 className="font-display text-display-sm">Why play {cfg.displayName} on {PRODUCT.name}</h3>
-        <p className="text-sm text-muted">{WHY_PLAY}</p>
+        <p className="text-sm text-muted">{whyPlay(game)}</p>
       </div>
 
       <p className="flex flex-wrap gap-x-2 text-sm text-muted">

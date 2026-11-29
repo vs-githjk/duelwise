@@ -5,6 +5,6 @@ import { PRODUCT } from '@duelwise/core/src/product'
 export const Route = createFileRoute('/leaderboard/')({
   beforeLoad: () => {
     const first = Object.values(PRODUCT.games)[0]!
-    throw redirect({ to: '/leaderboard/$game', params: { game: first.slug }, replace: true })
+    throw redirect({ to: '/leaderboard/$game', params: { game: first.slug }, replace: true, statusCode: 308 })
   },
 })

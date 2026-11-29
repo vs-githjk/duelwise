@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { gameSeo, WHY_PLAY } from './seo-game'
+import { gameSeo, whyPlay } from './seo-game'
 import { PAGE_SEO, seoFor, indexablePaths, NOINDEX_PREFIXES, isNoindexPath } from './seo-copy'
 
 const GAME_IDS = Object.keys(PRODUCT.games) as GameId[]
@@ -63,10 +63,10 @@ test('every game page carries 150 to 300 more words: how each level plays, strat
   for (const id of GAME_IDS) {
     const s = gameSeo(id)
     expect(s.strategy.length, `${id} strategy notes`).toBeGreaterThanOrEqual(2)
-    const n = words(s.levels) + s.strategy.reduce((a, t) => a + words(t), 0) + words(WHY_PLAY)
+    const n = words(s.levels) + s.strategy.reduce((a, t) => a + words(t), 0) + words(whyPlay(id))
     expect(n, `${id} extra words`).toBeGreaterThanOrEqual(150)
     expect(n, `${id} extra words`).toBeLessThanOrEqual(300)
     for (const name of ['Pip', 'Marlow', 'Vesper', 'Sable']) expect(s.levels, `${id} names ${name}`).toContain(name)
-    expect(JSON.stringify([s.levels, s.strategy, WHY_PLAY])).not.toMatch(/\u2013|\u2014|desktop only/)
+    expect(JSON.stringify([s.levels, s.strategy, whyPlay(id)])).not.toMatch(/\u2013|\u2014|desktop only/)
   }
 })
