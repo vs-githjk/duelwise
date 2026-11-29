@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNull, or, sql } from 'drizzle-orm'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import * as schema from '../db/schema'
 import { defaultTrainingAllowed, guestOptedOut } from './profile'
 import type { Caller } from './match-handlers'
@@ -34,9 +35,9 @@ export async function getLeaderboard(db: Db, game: GameId, limit = 50): Promise<
   return rows.map((r, i) => ({ rank: i + 1, name: r.name.trim().split(/\s+/)[0] || 'Player', elo: r.elo, games: r.games }))
 }
 
-/** False for the real-time games: their matches change no rating and they have no leaderboard yet. */
+/** False for the real-time games not in RATED_REALTIME (Glasscut is): their matches change no rating and they have no leaderboard yet. */
 export function ranksPlayers(game: GameId): boolean {
-  return PRODUCT.games[game].kind !== 'realtime'
+  return PRODUCT.games[game].kind !== 'realtime' || RATED_REALTIME.includes(game)
 }
 
 /** The caller's own rating for a game, whether or not they are on the board yet. */

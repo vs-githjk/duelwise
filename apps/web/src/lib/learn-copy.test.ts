@@ -46,10 +46,9 @@ test('a gate with its own summary shows it whole; without one the old first clau
   expect(gateLine(null)).toBeNull()
 })
 
-test('Glasscut matches are Practice: the learn copy never says a match is recorded for the report or the board', () => {
+test('Glasscut left RATED_NOT_OPEN (Task 4): the learn copy no longer says every match is Practice and counts nowhere', () => {
   for (const learns of [false, true]) {
     const c = learnCopy({ game: 'puck', learns, champion: null, sinceCount: 3, sinceEligible: 0 })
-    expect(`${c.title} ${c.body}`).not.toMatch(/for your report and the board/i)
-    expect(c.body).toMatch(/Practice/)
+    expect(`${c.title} ${c.body}`).not.toMatch(/every Glasscut match is Practice|counts nowhere/i)
   }
 })

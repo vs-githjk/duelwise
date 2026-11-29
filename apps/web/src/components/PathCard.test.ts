@@ -12,9 +12,10 @@ describe('pathNote', () => {
   test('practice opens every opponent, so the card does not promise a lock', () => {
     expect(pathNote('chess', true)).toBe('Practice opens every opponent. Only rated wins clear a stop.')
   })
-  test('a game with no rated matches yet (RATED_NOT_OPEN) says so, in practice or not', () => {
+  test('Glasscut left RATED_NOT_OPEN (Task 4): its card reads like any rated path, never "no rated matches yet"', () => {
     for (const practice of [true, false]) {
-      expect(pathNote('puck', practice)).toBe('Glasscut has no rated matches yet, so every opponent is open as practice.')
+      expect(pathNote('puck', practice)).toBe(pathNote('chess', practice))
+      expect(pathNote('puck', practice)).not.toMatch(/no rated matches/)
     }
   })
 })

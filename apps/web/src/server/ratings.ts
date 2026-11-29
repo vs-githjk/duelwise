@@ -3,6 +3,7 @@ import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { expected, kFor } from '@duelwise/core/src/elo'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import type { Result, Seat } from '@duelwise/core/src/types'
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import * as schema from '../db/schema'
 
 type Db = PgDatabase<any, typeof schema>
@@ -66,9 +67,9 @@ export async function applyRating(db: Db, input: RatingInput): Promise<RatingCha
 /**
  * applyRating for a game whose matches may move a rating. Real-time games (the fighter and the arena shooter) return null:
  * their agent's inputs are not re-run on the server yet, so a forged record could raise a rating. Their matches stay
- * out of ratings and the leaderboard until that check exists.
+ * out of ratings and the leaderboard until that check exists. Glasscut (RATED_REALTIME) has it, so it rates.
  */
 export async function applyRatingIfRanked(db: Db, input: RatingInput): Promise<RatingChange | null> {
-  if (PRODUCT.games[input.game].kind === 'realtime') return null
+  if (PRODUCT.games[input.game].kind === 'realtime' && !RATED_REALTIME.includes(input.game)) return null
   return applyRating(db, input)
 }

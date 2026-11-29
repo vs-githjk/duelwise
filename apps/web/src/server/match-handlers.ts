@@ -13,7 +13,7 @@ import type { Result, Seat } from '@duelwise/core/src/types'
 import * as schema from '../db/schema'
 import { defaultTrainingAllowed, guestOptedOut } from './profile'
 import { sweepOpenOverCap } from './abandon'
-import { RATED_NOT_OPEN } from '@duelwise/core/src/rated-path'
+import { RATED_NOT_OPEN, RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import { type AgentCheck, CHECK_CLAIM_MS, SERVER_CHECKED } from './agent-check'
 import { applyRatingIfRanked } from './ratings'
 import { saveRatingChange } from './report-store'
@@ -220,9 +220,10 @@ export async function startMatchHandler(
   // Practice is chosen here, once, and stored with the match; the finish step reads the stored flag and never anything the upload says.
   if (practice !== undefined && typeof practice !== 'boolean') return err(400, 'practice must be true or false')
   // A game whose opponent the server cannot check yet has no rated path: its matches are Practice whatever the request says.
-  const isPracticeMatch = practice === true || RATED_NOT_OPEN.includes(game as GameId)
   // A Glasscut page that plays the opponent on the tick it decides says so with `puckSync: 1` (as `sides: 1` does); only such a record can be checked bit for bit.
   const puckSync = game === 'puck' && (input as { puckSync?: unknown }).puckSync === 1
+  // A Glasscut start without the marker is a cached old page (its opponent answers a tick late): Practice, so it keeps working and counts nowhere.
+  const isPracticeMatch = practice === true || RATED_NOT_OPEN.includes(game as GameId) || (game === 'puck' && !puckSync)
 
   // Hold'em's match length is chosen here and stored with the match, so the finish step can reject a record that claims another.
   let chosen: MatchOptions | undefined
@@ -504,7 +505,7 @@ export async function finishMatchHandler(
   }
   // Read from the row the server wrote at the start, never from the upload.
   if (isPractice(row.filterFlags)) return { status: 200, body: { valid, result, unranked: true, practice: true } }
-  if (PRODUCT.games[row.game as GameId].kind === 'realtime') return { status: 200, body: { valid, result, unranked: true } }
+  if (PRODUCT.games[row.game as GameId].kind === 'realtime' && !RATED_REALTIME.includes(row.game as GameId)) return { status: 200, body: { valid, result, unranked: true } }
   if (!row.userId || !result) return { status: 200, body: { valid, result } }
   const siteElo = opts.siteElo?.(row.game as GameId, row.level as Level, row.agentVersion) ?? null
   // A match the player left before its chosen end is valid and may be trained on, but never moves a rating: nobody can farm Elo by leaving when ahead.

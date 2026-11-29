@@ -2,6 +2,7 @@ import type { MatchRecordV1 } from '@duelwise/core/src/match-record'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { getCore } from '@duelwise/core/src/games/index'
 import { isLegal } from '@duelwise/core/src/games/holdem/match'
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import { hasRandomSide } from '@duelwise/core/src/sides'
 import type { Seat } from '@duelwise/core/src/types'
 import { checkPuckMoves, PUCK_CHECK_BUDGET_MS, type PuckCheckOptions } from './puck-check'
@@ -136,5 +137,5 @@ function holdemPlayed(s: unknown, raw: number): number {
 
 /** True for games whose matches may move a rating: the turn games the server checks, and Word Duel (the server plays its agent). */
 export function mayRate(game: GameId): boolean {
-  return PRODUCT.games[game].kind !== 'realtime'
+  return PRODUCT.games[game].kind !== 'realtime' || RATED_REALTIME.includes(game)
 }

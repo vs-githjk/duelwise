@@ -4,6 +4,7 @@ import { notTestMatch } from './public-traffic'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 import { decodeRecord } from '@duelwise/core/src/match-record'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import * as schema from '../db/schema'
 import type { Tally } from './stats'
 import { recordLen, seatCols, seatsFor, winnerCol, type SeatInfo } from './record-seats'
@@ -262,7 +263,7 @@ export async function getMyRecord(
   const latestGame = valid[0]?.game
   const latestStats = perGame.find((g) => g.game === latestGame)
   return {
-    ratings: ratings.filter((x) => isGame(x.game) && PRODUCT.games[x.game as GameId].kind !== 'realtime').map((x) => ({ game: x.game as GameId, elo: x.elo, games: x.games })),
+    ratings: ratings.filter((x) => isGame(x.game) && (PRODUCT.games[x.game as GameId].kind !== 'realtime' || RATED_REALTIME.includes(x.game as GameId))).map((x) => ({ game: x.game as GameId, elo: x.elo, games: x.games })),
     recent: mine.slice(0, limit),
     perGame,
     activity,
