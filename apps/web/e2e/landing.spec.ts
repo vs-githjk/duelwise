@@ -189,6 +189,21 @@ test.describe('welcome: the name is asked once, at the first Step in', () => {
     },
   })
 
+  test('at phone width the welcome holds focus: tabbing from the name field only reaches the cover, and nothing stays inert after Skip', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/play')
+    await expect(page.getByTestId('welcome-cover')).toBeVisible()
+    await expect(page.getByTestId('name-field')).toBeFocused()
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      // Past the last control focus leaves the page (to the browser's own bars), which shows as the body; it never lands on a header or footer link.
+      expect(await page.evaluate(() => { const a = document.activeElement; return a === document.body || a?.closest('[data-testid="welcome-cover"]') !== null }), `tab ${i + 1} stays in the cover`).toBe(true)
+    }
+    await page.getByTestId('welcome-skip').click()
+    await expect(page.getByTestId('welcome-cover')).toHaveCount(0)
+    expect(await page.evaluate(() => document.querySelectorAll('[inert], [aria-hidden="true"]:not(svg):not(img)').length)).toBe(0)
+  })
+
   test('first Step in shows the welcome, skipping goes to the picker, the second Step in goes straight to the picker', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('step-in').click()

@@ -131,6 +131,13 @@ function PlayIndex() {
   // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
   // A first-time visitor gets the welcome as a cover over the picker, not instead of it: the server's picker never visibly swaps for another page, and its links stay for crawlers.
   const welcome = gate === 'welcome'
+  // While the cover is up nothing behind it can take focus: the site header, footer and skip link go inert with the picker, and come back the moment it closes.
+  useEffect(() => {
+    if (!welcome) return
+    const outside = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="skip-link"], body > div > header, body > div > footer'))
+    for (const el of outside) el.inert = true
+    return () => { for (const el of outside) el.inert = false }
+  }, [welcome])
   return (
     <>
     <section className="grid gap-6 py-6" aria-hidden={welcome || undefined} inert={welcome || undefined}>
