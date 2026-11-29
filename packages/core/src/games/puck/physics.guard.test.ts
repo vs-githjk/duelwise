@@ -2,12 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// The determinism rule: only + - * / sqrt abs min max floor round, no trig, no clocks, no ambient randomness,
+// The determinism rule: only + - * / sqrt abs min max floor round fround, no trig, no clocks, no ambient randomness,
 // no Map or Set iteration. This test reads the source of games/puck (and agents/src/puck when it exists).
 
 const here = import.meta.dir
 const roots = [here, join(here, '../../../../agents/src/puck')]
-const ALLOWED = new Set(['sqrt', 'abs', 'min', 'max', 'floor', 'round'])
+// fround is allowed: ECMAScript defines it as exact IEEE 754 round-to-nearest to float32, so every engine returns the same bits
+// (the policy in agents/src/puck/policy-js.ts uses it; e2e/puck-vectors.spec.ts checks those bits in Chromium and WebKit).
+const ALLOWED = new Set(['sqrt', 'abs', 'min', 'max', 'floor', 'round', 'fround'])
 
 function sources(dir: string): string[] {
   if (!existsSync(dir)) return []
