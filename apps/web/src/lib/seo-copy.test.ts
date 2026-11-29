@@ -21,10 +21,10 @@ test('titles and descriptions are unique across pages', () => {
   expect(new Set(all.map((a) => a.description)).size).toBe(all.length)
 })
 
-test('no em or en dashes and no trademark names in the copy', () => {
+test('no em or en dashes in the copy (the repo guard also bans trademark names across the source)', () => {
   const blob = JSON.stringify([PAGE_SEO, GAME_IDS.map((g) => gameSeo(g))])
-  expect(blob).not.toMatch(/[–—]/)
-  expect(blob).not.toMatch(/Wordle|Connect (4|Four)|Battleship|Othello/i)
+  expect(blob).not.toContain(String.fromCharCode(0x2014))
+  expect(blob).not.toContain(String.fromCharCode(0x2013))
 })
 
 test('each game page names the game and its plain descriptor', () => {
