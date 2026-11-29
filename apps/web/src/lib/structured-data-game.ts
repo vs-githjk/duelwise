@@ -20,6 +20,7 @@ export function videoGameJsonLd(id: GameId): Json {
     alternateName: capitalise(seo.descriptor),
     description: seo.description,
     url: canonicalUrl(`/play/${cfg.slug}`),
+    image: `${SITE_ORIGIN}/og/duelwise-og.png`,
     genre: seo.genre,
     gamePlatform: 'Web browser',
     applicationCategory: 'Game',

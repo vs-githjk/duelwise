@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { gameSeo } from './seo-game'
+import { gameSeo, WHY_PLAY } from './seo-game'
 import { PAGE_SEO, seoFor, indexablePaths, NOINDEX_PREFIXES, isNoindexPath } from './seo-copy'
 
 const GAME_IDS = Object.keys(PRODUCT.games) as GameId[]
@@ -56,4 +56,17 @@ test('Tinderbox and Coldstore both play on a phone, so no copy calls them deskto
   const blob = JSON.stringify([gameSeo('fighter'), gameSeo('arena')])
   expect(blob).not.toMatch(/desktop only|only on desktop|built for desktop/i)
   for (const id of ['fighter', 'arena'] as const) expect(gameSeo(id).description).toMatch(/phone or desktop/i)
+})
+
+test('every game page carries 150 to 300 more words: how each level plays, strategy notes, and why play here', () => {
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).length
+  for (const id of GAME_IDS) {
+    const s = gameSeo(id)
+    expect(s.strategy.length, `${id} strategy notes`).toBeGreaterThanOrEqual(2)
+    const n = words(s.levels) + s.strategy.reduce((a, t) => a + words(t), 0) + words(WHY_PLAY)
+    expect(n, `${id} extra words`).toBeGreaterThanOrEqual(150)
+    expect(n, `${id} extra words`).toBeLessThanOrEqual(300)
+    for (const name of ['Pip', 'Marlow', 'Vesper', 'Sable']) expect(s.levels, `${id} names ${name}`).toContain(name)
+    expect(JSON.stringify([s.levels, s.strategy, WHY_PLAY])).not.toMatch(/\u2013|\u2014|desktop only/)
+  }
 })

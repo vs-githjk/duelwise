@@ -377,6 +377,9 @@ function AgentStats() {
               vsHard: view.stats.vsHard.last7,
             })}
           </p>
+          <Link to="/play/$game" params={{ game: PRODUCT.games[view.game].slug }} className="inline-flex min-h-11 w-fit items-center rounded-control bg-action px-5 font-semibold text-action-ink" data-testid="agents-play-link">
+            Play {PRODUCT.games[view.game].displayName}
+          </Link>
           <p className="text-muted">
             One opponent per game. Strength numbers come from tests or counted matches; an unmeasured level is in training.
           </p>

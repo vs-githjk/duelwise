@@ -72,6 +72,9 @@ function Leaderboard() {
           ))}
         </nav>
       </div>
+      <Link to="/play/$game" params={{ game: PRODUCT.games[id].slug }} className="inline-flex min-h-11 w-fit items-center rounded-control bg-action px-5 font-semibold text-action-ink" data-testid="board-play-link">
+        Play {PRODUCT.games[id].displayName}
+      </Link>
       <LevelColumns board={board} id={id} />
       <section className="grid max-w-3xl gap-4" aria-labelledby="ratings-h" data-testid="ratings-section">
       <h2 id="ratings-h" className="font-display text-display-sm">Ratings</h2>

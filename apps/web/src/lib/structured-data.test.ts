@@ -11,6 +11,8 @@ test('home carries a WebSite and an Organization that agree on name and address'
   expect(site).toMatchObject({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Duelwise', url: 'https://duelwise.app' })
   expect(org).toMatchObject({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Duelwise', url: 'https://duelwise.app' })
   expect(String(org!.logo)).toStartWith('https://duelwise.app/')
+  // Only profiles that really are Duelwise's: the public repository for the site.
+  expect(org!.sameAs).toEqual(['https://github.com/vs-githjk/duelwise'])
 })
 
 test('every game page has a VideoGame with the required shape and no ratings', () => {
@@ -22,6 +24,7 @@ test('every game page has a VideoGame with the required shape and no ratings', (
     expect(g.url).toBe(`https://duelwise.app/play/${cfg.slug}`)
     expect(String(g.alternateName).toLowerCase()).toBe(HEAD[id].descriptor.toLowerCase())
     expect(g.description).toBe(HEAD[id].description)
+    expect(g.image).toBe('https://duelwise.app/og/duelwise-og.png')
     expect(g.gamePlatform).toBe('Web browser')
     expect(g.applicationCategory).toBe('Game')
     expect(g.operatingSystem).toBe('Any')

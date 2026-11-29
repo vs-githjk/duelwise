@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { canonicalRedirect } from './canonical-host'
+import { canonicalRedirect, trailingSlashRedirect } from './canonical-host'
 
 const url = (host: string, path = '/') => ({ host, url: `https://${host}${path}`, method: 'GET' })
 
@@ -27,4 +27,13 @@ test('only page loads move: API calls, files and non-GET requests stay put', () 
 test('path exclusions ignore case, as the router does', () => {
   expect(canonicalRedirect(url('duelwise.vercel.app', '/API/ping'))).toBeNull()
   expect(canonicalRedirect(url('duelwise.vercel.app', '/Assets/x'))).toBeNull()
+})
+
+test('a trailing slash on a page path answers with a permanent redirect to the bare path, keeping the query', () => {
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/?ref=x', method: 'GET' })).toBe('/play?ref=x')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/glasscut/', method: 'HEAD' })).toBe('/play/glasscut')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/', method: 'GET' })).toBeNull()
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play', method: 'GET' })).toBeNull()
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/', method: 'POST' })).toBeNull()
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/api/finish/', method: 'GET' })).toBeNull()
 })

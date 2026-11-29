@@ -25,9 +25,28 @@ export function canonicalRedirect(req: { host: string | null; url: string; metho
   return `${SITE_ORIGIN}${u.pathname}${u.search}`
 }
 
+/**
+ * Where a page path with a trailing slash should go (the same path without it, query kept), or null. The router would answer these with a temporary 307;
+ * a permanent 308 tells search engines the bare path is the page. API calls, server functions and files are left to the router.
+ */
+export function trailingSlashRedirect(req: { url: string; method: string }): string | null {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null
+  let u: URL
+  try {
+    u = new URL(req.url)
+  } catch {
+    return null
+  }
+  const path = u.pathname.toLowerCase()
+  if (path.length < 2 || !path.endsWith('/') || path.startsWith('/api/') || path.startsWith('/_') || path.startsWith('/assets/')) return null
+  return `${u.pathname.replace(/\/+$/, '')}${u.search}`
+}
+
 /** Registered in start.ts: a permanent redirect for the duplicate host, before any page work. */
 export const canonicalHostMiddleware = /* @__PURE__ */ createMiddleware({ type: 'request' }).server(({ request, next }) => {
   const to = canonicalRedirect({ host: request.headers.get('x-forwarded-host') ?? request.headers.get('host'), url: request.url, method: request.method })
   if (to) return new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=3600' } })
+  const bare = trailingSlashRedirect({ url: request.url, method: request.method })
+  if (bare) return new Response(null, { status: 308, headers: { location: bare, 'cache-control': 'public, max-age=3600' } })
   return next()
 })

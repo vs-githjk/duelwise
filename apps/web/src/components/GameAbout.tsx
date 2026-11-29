@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { LEVELS, LEVEL_LABEL } from '../lib/level-info'
-import { gameSeo } from '../lib/seo-game'
+import { WHY_PLAY, gameSeo } from '../lib/seo-game'
 import { personaFor, styleLine } from '../personas'
 import { guides } from './how-to-play-data'
 
@@ -22,7 +22,7 @@ export function GameAbout({ game }: { game: GameId }) {
       </div>
 
       <div className="grid gap-3">
-        <h3 className="font-display text-display-sm">The four opponents</h3>
+        <h3 className="font-display text-display-sm">The four opponents and how they play</h3>
         <ul className="grid gap-2 text-sm sm:grid-cols-2" data-testid="about-opponents">
           {LEVELS.map((level) => (
             <li key={level} className="grid content-start gap-1 rounded-card border border-line bg-surface p-4 shadow-card">
@@ -34,6 +34,7 @@ export function GameAbout({ game }: { game: GameId }) {
             </li>
           ))}
         </ul>
+        <p className="text-muted" data-testid="about-levels">{seo.levels}</p>
       </div>
 
       <div className="grid gap-3">
@@ -52,6 +53,20 @@ export function GameAbout({ game }: { game: GameId }) {
           <span className="font-semibold">Tip. </span>
           <span className="text-muted">{guide.tip}</span>
         </p>
+      </div>
+
+      <div className="grid gap-3">
+        <h3 className="font-display text-display-sm">Strategy notes</h3>
+        <ul className="grid list-disc gap-2 pl-5 text-sm text-muted" data-testid="about-strategy">
+          {seo.strategy.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid gap-2">
+        <h3 className="font-display text-display-sm">Why play {cfg.displayName} on {PRODUCT.name}</h3>
+        <p className="text-sm text-muted">{WHY_PLAY}</p>
       </div>
 
       <p className="flex flex-wrap gap-x-2 text-sm text-muted">
