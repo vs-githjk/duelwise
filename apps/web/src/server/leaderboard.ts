@@ -21,7 +21,7 @@ export interface LeaderboardRow {
 }
 
 export async function getLeaderboard(db: Db, game: GameId, limit = 50): Promise<LeaderboardRow[]> {
-  // Real-time games are unranked until their agent's inputs are re-run on the server (S1); ratings an earlier build wrote never show.
+  // Real-time games outside RATED_REALTIME (Tinderbox, Coldstore) are unranked until their agent's inputs are re-run on the server (S1); ratings an earlier build wrote never show.
   if (!ranksPlayers(game)) return []
   const rows = await db
     .select({ name: schema.user.name, elo: schema.rating.elo, games: schema.rating.games })

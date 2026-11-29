@@ -1,3 +1,4 @@
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import type { Result, Seat } from '@duelwise/core/src/types'
 import type { Level } from '@duelwise/core/src/product'
@@ -160,4 +161,10 @@ export function feedLine(r: { game: GameId; level: Level; outcome: 'human' | 'ai
   if (r.outcome === 'human') return `A player beat ${p} (${LEVEL_LABEL[r.level]}) at ${game}`
   if (r.outcome === 'ai') return `${p} beat a player at ${game}`
   return `A player drew ${p} (${LEVEL_LABEL[r.level]}) at ${game}`
+}
+
+/** The line for a real-time game whose matches change no rating (Tinderbox, Coldstore); null for one with a rated path (Glasscut), which uses the normal rated lines. */
+export function unratedRealtimeLine(game: GameId | null | undefined): string | null {
+  if (!game || PRODUCT.games[game]?.kind !== 'realtime' || RATED_REALTIME.includes(game)) return null
+  return 'Real-time matches do not change a rating or appear on a leaderboard yet.'
 }

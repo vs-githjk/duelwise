@@ -1,5 +1,8 @@
 import { NO_INPUT } from '@duelwise/core/src/games/puck/constants'
 
+// NOT used by solo play any more: solo Glasscut runs its opponent synchronously on the tick (PuckMatch, sync-opponent.test.ts), the same way the server
+// replays it. This worker link is kept with its own test only; nothing but that test imports it. Delete both together if no use returns.
+//
 // How the page feeds a browser agent (Marlow, Vesper, Sable) into the sim, through the dispatch in packages/agents.
 //
 // The page calls the agent on EVERY tick with the live table as seat 1 sees it (liveObs(state, 1)); the agent records the frames it

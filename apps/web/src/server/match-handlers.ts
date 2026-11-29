@@ -222,7 +222,7 @@ export async function startMatchHandler(
   // A game whose opponent the server cannot check yet has no rated path: its matches are Practice whatever the request says.
   // A Glasscut page that plays the opponent on the tick it decides says so with `puckSync: 1` (as `sides: 1` does); only such a record can be checked bit for bit.
   const puckSync = game === 'puck' && (input as { puckSync?: unknown }).puckSync === 1
-  // A Glasscut start without the marker is a cached old page (its opponent answers a tick late): Practice, so it keeps working and counts nowhere.
+  // A Glasscut start without the marker is a cached old page (its opponent answers a tick late): Practice, so it keeps working and changes no rating.
   const isPracticeMatch = practice === true || RATED_NOT_OPEN.includes(game as GameId) || (game === 'puck' && !puckSync)
 
   // Hold'em's match length is chosen here and stored with the match, so the finish step can reject a record that claims another.

@@ -8,7 +8,7 @@ import { bioFor, personaFor, styleLine } from '../personas'
 import { RECORD_WINDOW, type ReportView } from '../server/report'
 import type { ReportPage as Page } from '../server/report-fns'
 import { saveReportSettings } from '../server/report-fns'
-import { matchesWindow, provisionalNote } from '../lib/copy'
+import { matchesWindow, provisionalNote, unratedRealtimeLine } from '../lib/copy'
 import { reportLearnsCard } from '../lib/honest-copy'
 import { registryFor } from '../lib/registries'
 import { verifiedStrength } from '../lib/strength-gates'
@@ -228,9 +228,9 @@ function OwnerSide({ view, delta, link }: { view: ReportView; delta: number | nu
             {owner.rating.provisional ? `. ${provisionalNote(view.game).replace(/^provisional(, |: )/, 'Provisional: ')}.` : ''}
           </p>
         </Card>
-      ) : PRODUCT.games[view.game].kind === 'realtime' ? (
+      ) : unratedRealtimeLine(view.game) ? (
         <Card title="Rating" testId="report-unranked">
-          <p className="text-base text-muted">Real-time matches do not change a rating or appear on a leaderboard yet. This report is still yours to read and share.</p>
+          <p className="text-base text-muted">{unratedRealtimeLine(view.game)} This report is still yours to read and share.</p>
         </Card>
       ) : !owner.signedIn ? (
         <Card title="Guest result" testId="report-guest">

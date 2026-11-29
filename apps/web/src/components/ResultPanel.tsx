@@ -6,7 +6,7 @@ import { LEVELS, LEVEL_LABEL, type LevelInfo } from '../lib/level-info'
 import { Avatar } from '../personas/Avatar'
 import { useOpponent } from '../personas/context'
 import { personaFor } from '../personas'
-import { provisionalNote, resultSentence } from '../lib/copy'
+import { provisionalNote, resultSentence, unratedRealtimeLine } from '../lib/copy'
 import type { Upload } from '../lib/match-recorder'
 import { calledFor, keepCall, noteCleared, readPath, usePath } from '../lib/progress'
 import { sayLine } from '../lib/says'
@@ -244,7 +244,7 @@ export function ResultPanel({ result, humanSeat, onRematch, onChangeLevel, elo: 
     : upload?.status === 'counted' && upload.unplayed ? <p className="text-xs text-muted" data-testid="result-upload">No shot was fired, so this match does not count.</p>
     : practice && (upload?.status === 'uploading' || upload?.status === 'counted' || upload?.status === 'synced' || upload?.status === 'queued') ? <p className="text-xs text-muted" role="status" data-testid="result-upload">{upload.status === 'uploading' ? 'Saving this practice match' : 'Saved to your history. It changes no rating, path or leaderboard.'}</p>
     : upload?.status === 'uploading' ? <p className="text-xs text-muted" role="status" data-testid="result-upload">{game && SERVER_CHECKED_GAMES.includes(game) ? 'Saving and checking this match. Rating pending for signed-in players.' : 'Saving this match'}</p>
-    : upload?.status === 'counted' && !elo ? <p className="text-xs text-muted" data-testid="result-upload">{game && PRODUCT.games[game].kind === 'realtime' ? 'Saved for your report. Real-time matches do not change a rating or appear on a leaderboard yet.' : 'Saved. Sign in to get a rating.'}</p>
+    : upload?.status === 'counted' && !elo ? <p className="text-xs text-muted" data-testid="result-upload">{unratedRealtimeLine(game) ? `Saved for your report. ${unratedRealtimeLine(game)}` : 'Saved. Sign in to get a rating.'}</p>
     : upload?.status === 'queued' ? <p className="text-xs text-muted" role="status" data-testid="result-upload">Saved on this device. It will be sent and counted when you are back online.</p>
     : upload?.status === 'synced' ? <p className="text-xs text-muted" role="status" data-testid="result-upload">Sent. This match now counts.</p>
     : upload?.status === 'not-counted' ? <p className={warn} role="status" data-testid="result-upload">This offline match could not be counted: {upload.reason}.</p>
