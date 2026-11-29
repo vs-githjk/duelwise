@@ -47,13 +47,13 @@ export const GAME_HEAD: Record<GameId, GameHead> = {
   fighter: {
     descriptor: 'fighting game vs AI',
     title: `Tinderbox: 1v1 Fighting Game vs CPU | ${BRAND}`,
-    description: 'Tinderbox is a free 1v1 fighting game in your browser. Win a best of three against a CPU fighter, from easy Pip to champion Sable. Desktop and touch.',
+    description: 'Tinderbox is a free 1v1 fighting game in your browser. Beat a CPU fighter in a best of three, from easy Pip to champion Sable. Phone or desktop.',
     genre: 'Fighting game',
   },
   arena: {
     descriptor: '1v1 shooter vs bots',
     title: `Coldstore: 1v1 Shooter vs Bots in Browser | ${BRAND}`,
-    description: 'Coldstore is a free 1v1 first-person shooter in your browser. Buy gear each round and outshoot an AI bot, from easy Pip to champion Sable. Desktop only.',
+    description: 'Coldstore is a free 1v1 first-person shooter in your browser. Buy gear each round and outshoot an AI bot, easy Pip to champion Sable. Phone or desktop.',
     genre: 'First-person shooter',
   },
   fleet: {

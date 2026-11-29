@@ -51,3 +51,9 @@ test('private and tool pages are noindex, public ones are not', () => {
   for (const p of indexablePaths()) expect(isNoindexPath(p), p).toBe(false)
   expect(NOINDEX_PREFIXES.length).toBeGreaterThan(5)
 })
+
+test('Tinderbox and Coldstore both play on a phone, so no copy calls them desktop only', () => {
+  const blob = JSON.stringify([gameSeo('fighter'), gameSeo('arena')])
+  expect(blob).not.toMatch(/desktop only|only on desktop|built for desktop/i)
+  for (const id of ['fighter', 'arena'] as const) expect(gameSeo(id).description).toMatch(/phone or desktop/i)
+})

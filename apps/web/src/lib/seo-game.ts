@@ -27,11 +27,11 @@ const GAME_TEXT: Record<GameId, { h1: string; intro: string }> = {
   },
   fighter: {
     h1: 'Tinderbox: 1v1 fighting game vs AI',
-    intro: 'A two dimensional fighting game where you win a best of three against an AI fighter. Move, jump, crouch, strike and throw, and learn when each opponent leaves a gap. It runs in your browser on desktop.',
+    intro: 'A two dimensional fighting game where you win a best of three against an AI fighter. Move, jump, crouch, strike and throw, and learn when each opponent leaves a gap. It runs in your browser on a phone or a desktop: touch controls on a phone, keyboard on desktop.',
   },
   arena: {
     h1: 'Coldstore: 1v1 shooter vs AI bots',
-    intro: 'A first-person shooter played one on one against an AI bot. Buy equipment at the start of each round, use cover, and win more rounds than your opponent. It runs in your browser and is built for desktop play.',
+    intro: 'A first-person shooter played one on one against an AI bot. Buy equipment at the start of each round, use cover, and win more rounds than your opponent. It runs in your browser on a phone, turned sideways with touch controls, or on desktop with keyboard and mouse.',
   },
   fleet: {
     h1: 'Stormglass: sea battle game vs AI',
