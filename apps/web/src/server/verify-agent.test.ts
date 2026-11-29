@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+import { NO_INPUT } from '@duelwise/core/src/games/puck/constants'
 import { play } from './agent-check-fixtures'
+import { playRecord } from './puck-check-play'
 import { serverVerifyAgent } from './verify-agent'
 
 describe('serverVerifyAgent: what production passes to the finish handler', () => {
@@ -17,6 +19,28 @@ describe('serverVerifyAgent: what production passes to the finish handler', () =
     expect((await serverVerifyAgent({ NODE_ENV: 'development', DUELWISE_AGENT_CHECK: 'off' })(rec)).kind).toBe('verified')
     expect((await serverVerifyAgent({ NODE_ENV: 'development' })(rec)).kind).toBe('forged')
   })
+
+  test('Glasscut: a seat 1 code the server opponent does not play is unverified (not counted, not forged) and is logged with its game, level, tick and browser class', async () => {
+    // TODO 2026-12-06: flip mismatchAs to 'forged' in verify-agent.ts once a week of production logs shows zero honest mismatches.
+    const { record } = await playRecord('champion', 11)
+    const i = record.actions.findIndex((a) => a[1] === 1 && a[2] !== NO_INPUT)
+    const bad = { ...record, device: 'phone' as const, input: 'touch' as const, actions: record.actions.map((a, j) => (j === i ? ([a[0], a[1], (a[2] + 1031) % NO_INPUT] as typeof a) : a)) }
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const out = await serverVerifyAgent({ NODE_ENV: 'production' })(bad)
+      expect(out.kind).toBe('unverified')
+      const line = warn.mock.calls.map((c) => String(c[0])).find((l) => l.includes('puck mismatch'))
+      expect(line).toBeDefined()
+      expect(line).toContain('level=champion')
+      expect(line).toContain(`tick=${record.actions[i]![0]}`)
+      expect(line).toContain('browser=phone/touch')
+      expect(line).toContain(`core=${record.coreVersion}`)
+      expect(line).toContain(`agent=${record.agent.version}`)
+    } finally {
+      warn.mockRestore()
+    }
+    expect((await serverVerifyAgent({ NODE_ENV: 'production' })(record)).kind).toBe('verified')
+  }, 60_000)
 
   test('both entry points that finish a match use it (the server function and the /api/finish beacon route)', () => {
     expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toContain("await import('./finish-options')")
