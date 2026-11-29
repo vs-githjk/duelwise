@@ -168,3 +168,9 @@ export function unratedRealtimeLine(game: GameId | null | undefined): string | n
   if (!game || PRODUCT.games[game]?.kind !== 'realtime' || RATED_REALTIME.includes(game)) return null
   return 'Real-time matches do not change a rating or appear on a leaderboard yet.'
 }
+
+/** The leaderboard note for a real-time game whose matches are not re-checked on the server (Tinderbox, Coldstore); empty for Glasscut, which is. */
+export function friendlyBoardLine(game: GameId): string {
+  if (PRODUCT.games[game]?.kind !== 'realtime' || RATED_REALTIME.includes(game)) return ''
+  return ` ${PRODUCT.games[game].displayName} matches are not re-checked on the server yet, so treat this board as friendly.`
+}

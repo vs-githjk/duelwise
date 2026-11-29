@@ -5,8 +5,7 @@ import { observe, puckCore } from '@duelwise/core/src/games/puck/core'
 import { unitToCell } from '@duelwise/core/src/games/puck/input'
 import type { Level } from '@duelwise/core/src/product'
 import type { Seat } from '@duelwise/core/src/types'
-import { isPublished, puckModelPath } from '@duelwise/agents/src/puck/brain'
-import { parsePolicy, type PuckPolicy } from '@duelwise/agents/src/puck/policy-js'
+import { isPublished } from '@duelwise/agents/src/puck/brain'
 import { recordTrainingAllowed } from '../../lib/honest-copy'
 import { detectDevice, useMatchRecorder, type FinishedMatch, type Upload } from '../../lib/match-recorder'
 import { MalletControl, fitLayout, readSafeInsets, worldToScreen, type Layout } from './input'
@@ -14,6 +13,7 @@ import { FixedLoop, PuckMatch } from './loop'
 import { personaFor } from '../../personas'
 import { momentFor, suddenMoment, type Moment } from './moments'
 import { resignRated } from './leave'
+import { openPuckMatch, switchesFor } from './start-plan'
 import { PuckRenderer, readTheme } from './render'
 import { playResult, playTick, snapOf, type Snap } from './sounds'
 import { summaryOf, type SeatSummary } from './summary'
@@ -69,7 +69,7 @@ export interface PuckMatchApi {
   start: (o: StartOptions) => Promise<void>
   pause: () => void
   resume: () => void
-  /** Leaves the match (it is not counted) and returns to the setup screen. */
+  /** Leaves the match and returns to the setup screen. A rated match is resigned (it counts as a loss); a Practice or fixed-seed match counts nowhere. */
   quit: () => void
 }
 
@@ -191,8 +191,14 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
   const start = useCallback(
     async (o: StartOptions) => {
       // Restarting a rated match gives the old one up first, so its loss lands before the new match takes a seed.
+      // The generation is read before the await, so a teardown or unmount during the resign reply is seen and this start gives up.
+      const before = gen.current
       const prev = live.current
-      if (prev) await resignRated(recRef.current, prev.rated, prev.ended, prev.match.s.frame)
+      setRated(false)
+      if (prev) {
+        await resignRated(recRef.current, prev.rated, prev.ended, prev.match.s.frame)
+        if (gen.current !== before) return
+      }
       teardown()
       const my = gen.current
       const stale = () => gen.current !== my
@@ -204,34 +210,26 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       setMoment(null)
       setSummary(null)
       setDragged(false)
-      const params = readParams(window.location.search)
-      const coarse = params.touch ?? (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
+      const asked = readParams(window.location.search)
+      const coarse = asked.touch ?? (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
       setPointer(coarse ? 'touch' : 'mouse')
+      // The opponent's network is loaded before the server match is opened: a failed load must not leave a rated row for the abandon sweep to charge.
       // A counted match takes its seed from the server; the Practice switch makes a Practice match, and a fixed ?seed makes an unrated one.
-      const session = await recRef.current.begin(o.level, o.seed)
+      let opened: Awaited<ReturnType<typeof openPuckMatch>>
+      try {
+        opened = await openPuckMatch((lv, sd) => recRef.current.begin(lv, sd), o.level, o.seed)
+      } catch (e) {
+        if (stale()) return
+        setFailure(e instanceof Error ? e.message : 'The opponent could not start.')
+        setPhase('setup')
+        return
+      }
+      if (stale()) return
+      const { session, policy } = opened
       const seed = session.seed
       const rated = session.rated && !session.offline && !session.practice
-      if (stale()) return
+      const params = { ...asked, ...switchesFor(asked, o.seed !== undefined, session) }
       setRated(rated)
-
-      // Marlow, Vesper and Sable are plain-JavaScript networks that run right here, on the tick they play (PuckMatch, brain.ts), so the
-      // server replays the same bits. Pip is a script and needs no file.
-      let policy: PuckPolicy | undefined
-      if (o.level !== 'easy') {
-        try {
-          const path = puckModelPath(o.level)
-          if (path === null) throw new Error('The opponent has no network file.')
-          const res = await fetch(`/${path}`)
-          if (!res.ok) throw new Error(`The opponent could not load (${res.status}).`)
-          policy = parsePolicy(new Uint8Array(await res.arrayBuffer()))
-        } catch (e) {
-          if (stale()) return
-          setFailure(e instanceof Error ? e.message : 'The opponent could not start.')
-          setPhase('setup')
-          return
-        }
-        if (stale()) return
-      }
       setPreview(o.level !== 'easy' && !isPublished(o.level))
 
       const { stage, canvas } = o
@@ -463,6 +461,7 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
     teardown()
     if (prev) void resignRated(recRef.current, prev.rated, prev.ended, prev.match.s.frame)
     setPaused(false)
+    setRated(false)
     setPhase('setup')
     setHud(IDLE_HUD)
     setMoment(null)

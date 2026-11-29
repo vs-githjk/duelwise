@@ -6,7 +6,7 @@ import { OpponentContext } from '../personas/context'
 import { ResultPanel } from '../components/ResultPanel'
 import { PathCard, pathNote } from '../components/PathCard'
 import { boardPracticeLine } from './level-info'
-import { unratedRealtimeLine } from './copy'
+import { friendlyBoardLine, unratedRealtimeLine } from './copy'
 
 const won: Result = { winner: 0, score: [1, 0], reason: 'ahead' }
 const html = (game: 'puck' | 'fighter') =>
@@ -34,4 +34,8 @@ test('path card and board copy for Glasscut read like any rated game', () => {
   expect(pathNote('puck', false)).not.toMatch(BAD)
   expect(boardPracticeLine('puck', 'Sable')).not.toMatch(/counts nowhere|Practice/)
   expect(typeof PathCard).toBe('function')
+})
+test('the leaderboard note calls only the unrated real-time boards friendly', () => {
+  expect(friendlyBoardLine('puck')).toBe('')
+  expect(friendlyBoardLine('fighter')).toContain('treat this board as friendly')
 })

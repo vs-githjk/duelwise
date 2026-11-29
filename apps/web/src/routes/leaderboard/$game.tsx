@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { cn } from '../../lib/cn'
+import { friendlyBoardLine } from '../../lib/copy'
 import { gameBySlug } from '../../games/registry'
 import { getLeaderboardView } from '../../server/leaderboard-fns'
 import { getLevelBoardView } from '../../server/identity-fns'
@@ -143,7 +144,7 @@ function LevelColumns({ board, id }: { board: LevelBoard; id: GameId }) {
       ))}
       <p className="text-sm text-muted md:col-span-2 xl:col-span-4" data-testid="board-note">
         Wins at that level in the last {board.windowDays} days, then the game's margin (fewest moves or guesses, the better score), then who got there first. Names are what players typed, a repeated name gets a number, and guests are included.
-        {PRODUCT.games[id].kind === 'realtime' ? ` ${PRODUCT.games[id].displayName} matches are not re-checked on the server yet, so treat this board as friendly.` : ''}
+        {friendlyBoardLine(id)}
       </p>
     </div>
   )
