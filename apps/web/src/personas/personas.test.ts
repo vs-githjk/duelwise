@@ -169,14 +169,14 @@ test('Stormglass tells the truth about Sable: a scripted solver, not human-like 
 
 test('A9 retune: the style lines describe the settings the levels now play (Stormglass hunt and follow-up, Four look-ahead, Crosscurrent depth)', () => {
   // Pip hunts every other square and follows a hit 60 percent of the time; Marlow hunts by where ships fit and follows a hit half the time.
-  expect(styleLine('easy', 'fleet')).toBe('Hunts every other square, but follows up a hit only some of the time.')
+  expect(styleLine('easy', 'fleet')).toBe('Hunts every other square, and follows up a hit more often than not.')
   expect(styleLine('medium', 'fleet')).toBe('Hunts where ships fit best, but follows up a hit only about half the time.')
   // Four: Pip searches 6 simulated lines, Marlow none (it takes a win or blocks one); Hard and Champion keep their searches.
   expect(styleLine('easy', 'four')).toBe('Plays its learned policy with a little randomness and a very short look-ahead.')
-  expect(styleLine('medium', 'four')).toBe('Plays its learned policy with some randomness, and always takes a win or blocks a threat it can see coming.')
+  expect(styleLine('medium', 'four')).toBe('Plays its learned policy with some randomness, and takes an immediate win or blocks an immediate threat to win.')
   expect(styleLine('hard', 'four')).toBe('Looks further ahead than Marlow before each move.')
   // Crosscurrent: Marlow searches a little deeper than before (three moves, it was two); the line stays number free like every persona string.
-  expect(styleLine('medium', 'slack')).toBe('Knows which squares matter and looks ahead a short way.')
+  expect(styleLine('medium', 'slack')).toBe('Looks a few moves ahead.')
 })
 
 test('Glasscut style lines are honest about who is hand-written and who has their own network', () => {
@@ -188,9 +188,9 @@ test('Glasscut style lines are honest about who is hand-written and who has thei
 })
 
 test('Crosscurrent has a true style line for each level and its Sable is a search program, not a human-like player', () => {
-  expect(styleLine('easy', 'slack')).toBe('Grabs the most discs it can and loves a corner.')
-  expect(styleLine('medium', 'slack')).toBe('Knows which squares matter and looks ahead a short way.')
-  expect(styleLine('hard', 'slack')).toBe('Looks a few moves ahead and limits your options.')
+  expect(styleLine('easy', 'slack')).toBe('Favours big flips and corners, with an occasional random move.')
+  expect(styleLine('medium', 'slack')).toBe('Looks a few moves ahead.')
+  expect(styleLine('hard', 'slack')).toBe('Looks a move further than Marlow and weighs how many moves you will have.')
   expect(styleLine('champion', 'slack')).toMatch(/endgame/)
   expect(styleLine('easy', 'penalty')).toMatch(/favourite corner/)
   expect(styleLine('champion', 'penalty')).toMatch(/habits/)

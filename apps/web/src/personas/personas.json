@@ -16,11 +16,11 @@
         "four": "Plays its learned policy with a little randomness and a very short look-ahead.",
         "holdem": "Calls often and raises cautiously.",
         "word": "Guesses any word that fits what it knows, and sometimes overlooks a clue.",
-        "fighter": "Short strings, blocks late, never punishes.",
+        "fighter": "Slow to react and slow on the buttons.",
         "arena": "Slow to react, with a wide aim wobble and the slowest turn.",
-        "fleet": "Hunts every other square, but follows up a hit only some of the time.",
-        "slack": "Grabs the most discs it can and loves a corner.",
-        "penalty": "Has a favourite corner and sticks to it, mostly.",
+        "fleet": "Hunts every other square, and follows up a hit more often than not.",
+        "slack": "Favours big flips and corners, with an occasional random move.",
+        "penalty": "Has a favourite corner and its mirror, mixed with a wider spread, so a habit shows.",
         "puck": "Hand-written, not trained. Chases the puck and hits it back."
       }
     },
@@ -30,15 +30,15 @@
       "avatar": "marlow.svg",
       "bio": "A regular who punishes the obvious and lets the subtle go. Steady, polite, never in a hurry.",
       "style": {
-        "chess": "Picks moves like Lichess players in the middle rating band, drawing from the full spread of what they play, but skipping moves that hang material.",
-        "four": "Plays its learned policy with some randomness, and always takes a win or blocks a threat it can see coming.",
+        "chess": "Picks moves like Lichess players in the middle rating band, drawing from the full spread of what they play, but screens out moves that lose material in a short look ahead.",
+        "four": "Plays its learned policy with some randomness, and takes an immediate win or blocks an immediate threat to win.",
         "holdem": "Calls often and avoids going all in with weaker starting hands.",
         "word": "Guesses the most common word that fits every clue.",
-        "fighter": "Anti-airs on reaction, drops long combos.",
+        "fighter": "As slow to react as Pip, but allowed more actions a minute.",
         "arena": "Reacts as slowly as Pip, but is allowed more actions a minute, turns quicker and aims with less wobble.",
         "fleet": "Hunts where ships fit best, but follows up a hit only about half the time.",
-        "slack": "Knows which squares matter and looks ahead a short way.",
-        "penalty": "Dives where you last shot and shoots away from where you dive.",
+        "slack": "Looks a few moves ahead.",
+        "penalty": "Leans towards covering your last shot, and shoots away from the side you dive to most.",
         "puck": "A trained agent with its own network and slower hands: it reacts a little later and less sharply than Vesper."
       }
     },
@@ -48,15 +48,15 @@
       "avatar": "vesper.svg",
       "bio": "The evening sharp. Patient, exact, and quick to turn a slip into the whole game.",
       "style": {
-        "chess": "Picks from the moves a top-band Lichess player would most likely play, always takes a mate when it sees it, skips moves that hang material, and avoids repeating a won position.",
+        "chess": "Picks from the moves a top-band Lichess player would most likely play, takes an immediate checkmate, screens out moves that lose material in a short look ahead, and avoids repeating a position when clearly ahead.",
         "four": "Looks further ahead than Marlow before each move.",
         "holdem": "Mixes bets and protects strong starting hands.",
         "word": "Picks the guess from the remaining candidates that splits them best.",
-        "fighter": "Whiff punishes and full combos on counter hit.",
+        "fighter": "Reacts quicker and acts far more often.",
         "arena": "Reacts quickly, with steadier aim and far more actions a minute.",
         "fleet": "Hunts where ships fit best, then works around a hit.",
-        "slack": "Looks a few moves ahead and limits your options.",
-        "penalty": "Reads your last few kicks, and leans towards swapping corners, loosely enough that you cannot name the next kick.",
+        "slack": "Looks a move further than Marlow and weighs how many moves you will have.",
+        "penalty": "Reads your last few kicks, and leans towards swapping corners, loosely enough that its next kick is hard to name.",
         "puck": "A trained agent that plays behind a human reaction delay and a capped mallet."
       }
     },
@@ -67,14 +67,14 @@
       "bio": "The house champion. Human-like play with a carefully recorded reaction limit.",
       "style": {
         "chess": "Searches ahead with a learned position evaluator and a fixed search budget.",
-        "four": "Runs the deepest search the site has, within about a second and a half.",
+        "four": "Searches the most of any level, within about a second and a half a move.",
         "holdem": "Mixes choices and protects strong starting hands.",
         "word": "Looks a further guess ahead, choosing from every allowed word.",
-        "fighter": "Reacts at the minimum delay; still blocks like a person.",
+        "fighter": "Reacts at the site's minimum delay, with no limit on its actions.",
         "arena": "Reacts at the site's minimum delay, with steady aim and no limit on its actions.",
-        "fleet": "Fires at the most likely square every time, hunting or finishing.",
+        "fleet": "Picks its shots from the most likely squares, hunting or finishing.",
         "slack": "Looks furthest ahead and works out the endgame exactly when it can.",
-        "penalty": "Watches for your habits during the match, and keeps its own kicks unpredictable. It wins by catching habits: a player who truly mixes can hold it to about even.",
+        "penalty": "Weighs the habits it has seen you show, and keeps the rest of its kicks mixed. It wins by catching habits: a player who truly mixes can hold it to about even.",
         "puck": "A trained agent with the fastest mallet and the shortest reaction delay in the cast."
       }
     }
