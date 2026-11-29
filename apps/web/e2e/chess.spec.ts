@@ -216,6 +216,8 @@ test.describe('Chess tap to move on a phone (real touch)', () => {
   test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true })
 
   const touch = async (page: Page, name: string) => {
+    // The page is longer now (the About section sits under the board), so the page may not have scrolled this square into view yet.
+    await sq(page, name).scrollIntoViewIfNeeded()
     const box = (await sq(page, name).boundingBox())!
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
   }
