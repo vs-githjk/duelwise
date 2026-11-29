@@ -1,6 +1,6 @@
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { SITE_ORIGIN, canonicalUrl } from './site-meta'
-import { gameSeo } from './seo-copy'
+import { GAME_HEAD } from './seo-copy'
 import { organization, type Json } from './structured-data'
 
 const CONTEXT = 'https://schema.org'
@@ -12,7 +12,7 @@ function capitalise(s: string): string {
 /** A free browser game. No aggregateRating or review: the site has none. */
 export function videoGameJsonLd(id: GameId): Json {
   const cfg = PRODUCT.games[id]
-  const seo = gameSeo(id)
+  const seo = GAME_HEAD[id]
   return {
     '@context': CONTEXT,
     '@type': 'VideoGame',

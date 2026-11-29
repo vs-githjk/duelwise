@@ -13,12 +13,11 @@ import { personaFor } from '../../personas'
 import { registryFor } from '../../lib/registries'
 import { orUnavailable } from '../../lib/unavailable'
 import { looksOffline } from '../../components/ErrorBoundary'
-import { pageHead } from '../../lib/site-meta'
-import { seoFor } from '../../lib/seo-copy'
 
 export const Route = createFileRoute('/leaderboard/$game')({
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     if (!gameBySlug(params.game)) throw notFound()
+    return { seoHead: (await import('../../lib/seo-head')).gameHead('leaderboard', params.game) }
   },
   loader: async ({ params }) => {
     const game = gameBySlug(params.game)!
@@ -27,10 +26,7 @@ export const Route = createFileRoute('/leaderboard/$game')({
       return { ...view, board }
     }, looksOffline)
   },
-  head: ({ params }) => {
-    const seo = seoFor(`/leaderboard/${params.game}`)
-    return seo ? pageHead({ path: `/leaderboard/${params.game}`, ...seo }) : { meta: [{ title: `Leaderboard | ${PRODUCT.name}` }] }
-  },
+  head: ({ match }) => match.context.seoHead ?? { meta: [{ title: `Leaderboard | ${PRODUCT.name}` }] },
   component: Leaderboard,
 })
 

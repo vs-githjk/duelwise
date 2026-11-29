@@ -3,10 +3,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { extraFolders, gameBySlug, isPlayable, loadGame } from '../../games/registry'
 import { GameAbout } from '../../components/GameAbout'
-import { gameSeo } from '../../lib/seo-copy'
-import { pageHead } from '../../lib/site-meta'
-import { jsonLdScript } from '../../lib/structured-data'
-import { breadcrumbJsonLd, videoGameJsonLd } from '../../lib/structured-data-game'
+import { gameSeo } from '../../lib/seo-game'
 
 function resolve(slug: string): { folder: string; title: string } | null {
   const id = gameBySlug(slug)
@@ -19,16 +16,12 @@ export const Route = createFileRoute('/play/$game')({
   // The page renders on the server so the text under the game (an H1, the opponents, how to play) is in the HTML a search engine fetches.
   // The game itself is a client-only mount (see PlayGame): it uses workers, storage and the pointer. The server also runs the game check, so an unknown game gets a real 404 status.
   ssr: true,
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     if (!resolve(params.game)) throw notFound()
+    // The ten games' search copy is loaded here, not in the site's first script (lib/seo-head.ts).
+    return { seoHead: (await import('../../lib/seo-head')).gameHead('play', params.game) }
   },
-  head: ({ params }) => {
-    const id = gameBySlug(params.game)
-    if (!id) return { meta: [{ title: `${resolve(params.game)?.title ?? 'Play'} | ${PRODUCT.name}` }] }
-    const seo = gameSeo(id)
-    const h = pageHead({ path: `/play/${params.game}`, title: seo.title, description: seo.description })
-    return { ...h, scripts: [jsonLdScript(videoGameJsonLd(id)), jsonLdScript(breadcrumbJsonLd(id))] }
-  },
+  head: ({ match, params }) => match.context.seoHead ?? { meta: [{ title: `${resolve(params.game)?.title ?? 'Play'} | ${PRODUCT.name}` }] },
   component: PlayGame,
 })
 

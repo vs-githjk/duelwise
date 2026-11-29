@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { LEVELS, LEVEL_LABEL } from '../lib/level-info'
-import { gameSeo } from '../lib/seo-copy'
+import { gameSeo } from '../lib/seo-game'
 import { personaFor, styleLine } from '../personas'
 import { guides } from './how-to-play-data'
 

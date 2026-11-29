@@ -1,3 +1,10 @@
+import { PRODUCT, type GameId } from '@duelwise/core/src/product'
+
+/** The question an /agents page answers first. */
+export function agentQuestion(id: GameId): string {
+  return `How strong is the ${PRODUCT.games[id].displayName} AI?`
+}
+
 export interface AgentAnswerInput {
   name: string
   realtime: boolean

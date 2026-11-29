@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { jsonLdScript, homeJsonLd } from './structured-data'
 import { breadcrumbJsonLd, videoGameJsonLd } from './structured-data-game'
-import { gameSeo } from './seo-copy'
+import { GAME_HEAD as HEAD } from './seo-copy'
 
 const IDS = Object.keys(PRODUCT.games) as GameId[]
 
@@ -20,8 +20,8 @@ test('every game page has a VideoGame with the required shape and no ratings', (
     expect(g['@type']).toBe('VideoGame')
     expect(g.name).toBe(cfg.displayName)
     expect(g.url).toBe(`https://duelwise.app/play/${cfg.slug}`)
-    expect(String(g.alternateName).toLowerCase()).toBe(gameSeo(id).descriptor.toLowerCase())
-    expect(g.description).toBe(gameSeo(id).description)
+    expect(String(g.alternateName).toLowerCase()).toBe(HEAD[id].descriptor.toLowerCase())
+    expect(g.description).toBe(HEAD[id].description)
     expect(g.gamePlatform).toBe('Web browser')
     expect(g.applicationCategory).toBe('Game')
     expect(g.operatingSystem).toBe('Any')

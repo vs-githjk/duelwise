@@ -13,23 +13,19 @@ import { funnelNotes, learnsNote, trainingStripLabel } from '../../lib/honest-co
 import { EloExplainer } from '../../components/SiteElo'
 import { LearnGraph } from '../../components/LearnGraph'
 import { getLearnView, type LearnView } from '../../server/learn-fns'
-import { pageHead } from '../../lib/site-meta'
-import { agentQuestion, seoFor } from '../../lib/seo-copy'
-import { agentAnswer } from '../../lib/agent-answer'
+import { agentAnswer, agentQuestion } from '../../lib/agent-answer'
 
 export const Route = createFileRoute('/agents/$game')({
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     if (!gameBySlug(params.game)) throw notFound()
+    return { seoHead: (await import('../../lib/seo-head')).gameHead('agents', params.game) }
   },
   loader: async ({ params }) => {
     const game = gameBySlug(params.game)!
     const [view, learn] = await Promise.all([getAgentsView({ data: { game } }), getLearnView({ data: { game } })])
     return { ...view, learn }
   },
-  head: ({ params }) => {
-    const seo = seoFor(`/agents/${params.game}`)
-    return seo ? pageHead({ path: `/agents/${params.game}`, ...seo }) : { meta: [{ title: `The AI | ${PRODUCT.name}` }] }
-  },
+  head: ({ match }) => match.context.seoHead ?? { meta: [{ title: `The AI | ${PRODUCT.name}` }] },
   component: AgentStats,
 })
 

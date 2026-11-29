@@ -25,7 +25,7 @@ export function canonicalRedirect(req: { host: string | null; url: string; metho
 }
 
 /** Registered in start.ts: a permanent redirect for the duplicate host, before any page work. */
-export const canonicalHostMiddleware = createMiddleware({ type: 'request' }).server(({ request, next }) => {
+export const canonicalHostMiddleware = /* @__PURE__ */ createMiddleware({ type: 'request' }).server(({ request, next }) => {
   const to = canonicalRedirect({ host: request.headers.get('x-forwarded-host') ?? request.headers.get('host'), url: request.url, method: request.method })
   if (to) return new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=3600' } })
   return next()
