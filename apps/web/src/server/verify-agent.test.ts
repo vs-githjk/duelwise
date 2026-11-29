@@ -42,6 +42,20 @@ describe('serverVerifyAgent: what production passes to the finish handler', () =
     expect((await serverVerifyAgent({ NODE_ENV: 'production' })(record)).kind).toBe('verified')
   }, 60_000)
 
+  test('Glasscut ignores the DUELWISE_AGENT_CHECK=off dev switch, so the e2e server runs the real puck check while every other game stays off', async () => {
+    const { record } = await playRecord('hard', 21)
+    const i = record.actions.findIndex((a) => a[1] === 1 && a[2] !== NO_INPUT)
+    const bad = { ...record, actions: record.actions.map((a, j) => (j === i ? ([a[0], a[1], (a[2] + 1031) % NO_INPUT] as typeof a) : a)) }
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      // A tampered record is not "verified" under the off switch (it would be for any other game), and an honest one is.
+      expect((await serverVerifyAgent({ NODE_ENV: 'development', DUELWISE_AGENT_CHECK: 'off' })(bad)).kind).toBe('unverified')
+    } finally {
+      warn.mockRestore()
+    }
+    expect((await serverVerifyAgent({ NODE_ENV: 'development', DUELWISE_AGENT_CHECK: 'off' })(record)).kind).toBe('verified')
+  }, 60_000)
+
   test('both entry points that finish a match use it (the server function and the /api/finish beacon route)', () => {
     expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toContain("await import('./finish-options')")
     expect(readFileSync(new URL('./matches.ts', import.meta.url), 'utf8')).toContain('serverFinishOptions()')
