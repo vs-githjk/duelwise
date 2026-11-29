@@ -30,7 +30,7 @@ test('picker rows lead with the persona name and show this game style line', () 
     </OpponentContext.Provider>,
   )
   for (const name of ['Pip', 'Marlow', 'Vesper', 'Sable']) expect(html).toContain(`>${name}</b>`)
-  expect(html).toContain('Guesses the most common word that fits every clue.')
+  expect(html).toContain('Guesses the most common word that fits every clue, after an opening from the most common answers.')
   expect(html).toContain('checked="" value="medium"')
   expect(renderToStaticMarkup(<LevelPicker value="easy" onChange={() => {}} />)).toContain('Early version, not yet strength tested.')
 })
