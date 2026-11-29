@@ -5,15 +5,14 @@ import { observe, puckCore } from '@duelwise/core/src/games/puck/core'
 import { unitToCell } from '@duelwise/core/src/games/puck/input'
 import type { Level } from '@duelwise/core/src/product'
 import type { Seat } from '@duelwise/core/src/types'
-import { createAgent, type RuntimeAgent } from '@duelwise/agents/src/runtime/agent'
-import { liveObs } from '@duelwise/agents/src/puck/view'
+import { isPublished, puckModelPath } from '@duelwise/agents/src/puck/brain'
+import { parsePolicy, type PuckPolicy } from '@duelwise/agents/src/puck/policy-js'
 import { recordTrainingAllowed } from '../../lib/honest-copy'
 import { detectDevice, useMatchRecorder, type FinishedMatch, type Upload } from '../../lib/match-recorder'
 import { MalletControl, fitLayout, readSafeInsets, worldToScreen, type Layout } from './input'
 import { FixedLoop, PuckMatch } from './loop'
 import { personaFor } from '../../personas'
 import { momentFor, suddenMoment, type Moment } from './moments'
-import { MAX_WAIT_MS, OpponentLink } from './opponent'
 import { PuckRenderer, readTheme } from './render'
 import { playResult, playTick, snapOf, type Snap } from './sounds'
 import { summaryOf, type SeatSummary } from './summary'
@@ -21,10 +20,9 @@ import { summaryOf, type SeatSummary } from './summary'
 // One Glasscut match, from the seed to the replay-checked record.
 //
 // You are seat 0 and the opponent is seat 1. The sim is a fixed 60 Hz step driven by FixedLoop, so a slow or fast display
-// changes how smooth it looks and never what happens. Easy (Pip) is hand-written and plays inside PuckMatch with the env's own
-// hands. Marlow, Vesper and Sable are browser agents behind the dispatch (packages/agents): their answers come through an
-// OpponentLink and PuckMatch.tickWith steps the sim, under the same level mallet limits. What the sim was fed each tick (both
-// seats) is what the recorder stores, so the record replays exactly however late the agent was.
+// changes how smooth it looks and never what happens. Every opponent plays inside PuckMatch, on the tick it applies: Easy (Pip)
+// is hand-written, and Marlow, Vesper and Sable are plain-JavaScript networks (packages/agents/src/puck/policy-js.ts) decided by
+// the shared brain. What the sim was fed each tick (both seats) is what the recorder stores, and the server re-plays the same opponent.
 
 export type Phase = 'setup' | 'loading' | 'playing' | 'over'
 
@@ -131,8 +129,6 @@ interface Live {
   renderer: PuckRenderer
   control: MalletControl
   loop: FixedLoop
-  agent: RuntimeAgent | null
-  link: OpponentLink
   stage: HTMLElement
   ro: ResizeObserver
   cleanup: () => void
@@ -140,8 +136,6 @@ interface Live {
   ended: boolean
   stopped: boolean
   raf: number
-  waitSince: number
-  lateReplies: number
 }
 
 export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromHumans = false): PuckMatchApi {
@@ -173,7 +167,6 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
     cancelAnimationFrame(l.raf)
     l.ro.disconnect()
     l.cleanup()
-    l.agent?.dispose()
     live.current = null
     if (typeof window !== 'undefined') delete window.__puck
   }, [])
@@ -209,23 +202,25 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       const seed = (await recRef.current.begin(o.level, o.seed)).seed
       if (stale()) return
 
-      let agent: RuntimeAgent | null = null
+      // Marlow, Vesper and Sable are plain-JavaScript networks that run right here, on the tick they play (PuckMatch, brain.ts), so the
+      // server replays the same bits. Pip is a script and needs no file.
+      let policy: PuckPolicy | undefined
       if (o.level !== 'easy') {
         try {
-          agent = await createAgent('puck', o.level, { seat: AGENT })
-          if (stale()) {
-            agent.dispose()
-            return
-          }
-          agent.reset(seed)
+          const path = puckModelPath(o.level)
+          if (path === null) throw new Error('The opponent has no network file.')
+          const res = await fetch(`/${path}`)
+          if (!res.ok) throw new Error(`The opponent could not load (${res.status}).`)
+          policy = parsePolicy(new Uint8Array(await res.arrayBuffer()))
         } catch (e) {
           if (stale()) return
           setFailure(e instanceof Error ? e.message : 'The opponent could not start.')
           setPhase('setup')
           return
         }
+        if (stale()) return
       }
-      setPreview(agent ? agent.preview : false)
+      setPreview(o.level !== 'easy' && !isPublished(o.level))
 
       const { stage, canvas } = o
       const insets = () => readSafeInsets()
@@ -234,12 +229,11 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       renderer.setOpponent(o.level)
       const control = new MalletControl(curLayout)
       const loop = new FixedLoop()
-      const match = new PuckMatch(seed, o.level)
-      const link = new OpponentLink()
+      const match = new PuckMatch(seed, o.level, 'pip', true, false, policy)
       const scripted = params.autoplay ? createBot('striker', seed + 1) : null
       const l: Live = {
-        match, renderer, control, loop, agent, link, stage, ro: new ResizeObserver(() => fit()), cleanup: () => {}, paused: false, ended: false, stopped: false,
-        raf: 0, waitSince: 0, lateReplies: 0,
+        match, renderer, control, loop, stage, ro: new ResizeObserver(() => fit()), cleanup: () => {}, paused: false, ended: false, stopped: false,
+        raf: 0,
       }
       live.current = l
 
@@ -290,26 +284,6 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       let lastRaf = 0
       let lastStat = 0
 
-      const askAgent = (): void => {
-        const a = l.agent
-        if (!a) return
-        const s = match.s
-        const q = link.ask(s.frame)
-        a.act(liveObs(s, AGENT), { frame: s.frame })
-          .then((out) => {
-            if (l.stopped) return
-            if (s.frame - q.frame > 4) l.lateReplies++
-            link.answer(q, Number.isInteger(out[0]) ? out[0]! : NO_INPUT)
-          })
-          .catch((e: unknown) => {
-            link.forget(q)
-            if (l.stopped) return
-            setFailure(e instanceof Error ? e.message : 'The opponent stopped responding.')
-            teardown()
-            setPhase('setup')
-          })
-      }
-
       const conclude = async (): Promise<void> => {
         l.ended = true
         try {
@@ -335,10 +309,7 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
             code = unitToCell(t[0]) + GRID * unitToCell(t[1])
           } else code = NO_INPUT
         } else code = control.takeCode()
-        if (l.agent) {
-          if (s.phase !== PHASE.OVER) askAgent()
-          match.tickWith(code, link.take())
-        } else match.tick(code)
+        match.tick(code)
         recRef.current.act(frame, HUMAN, code)
         recRef.current.act(frame, AGENT, match.inputs[1])
         renderer.push(s, performance.now())
@@ -375,20 +346,9 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
           lastRaf = now
           if (!l.ended) {
             const t0 = performance.now()
-            const hold = (): boolean => {
-              if (!l.agent || !link.mustWait(match.s.frame)) {
-                l.waitSince = 0
-                return false
-              }
-              if (l.waitSince === 0) l.waitSince = now
-              if (now - l.waitSince < MAX_WAIT_MS) return true
-              l.lateReplies += link.giveUp()
-              l.waitSince = 0
-              return false
-            }
             const n = loop.advance(now, () => {
               for (let k = 0; k < params.ff && !match.over; k++) tickOnce()
-            }, hold)
+            })
             if (n > 0) {
               simAcc += (performance.now() - t0) / n
               simN++
