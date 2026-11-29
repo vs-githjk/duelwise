@@ -14,6 +14,8 @@ export interface ReplayOutcome {
   ok: boolean
   finalHash: string
   result: Result | null
+  /** Ticks the sim ran to its end (set when the replay reached a terminal state). */
+  ticks?: number
   error?: string
 }
 
@@ -29,7 +31,8 @@ const sameResult = (a: Result, b: Result): boolean =>
 export function replay(r: MatchRecordV1, opts: ReplayOptions = {}): ReplayOutcome {
   let finalHash = ''
   let result: Result | null = null
-  const bad = (error: string): ReplayOutcome => ({ ok: false, finalHash, result, error })
+  let ticksRun: number | undefined
+  const bad = (error: string): ReplayOutcome => ({ ok: false, finalHash, result, error, ticks: ticksRun })
   try {
     const core = opts.core ?? getCore(r.game)
     if (core.id !== r.game) return bad(`record is for ${r.game} but the core is ${core.id}`)
@@ -82,11 +85,12 @@ export function replay(r: MatchRecordV1, opts: ReplayOptions = {}): ReplayOutcom
     }
     finalHash = core.hash(s)
     result = core.result(s)
+    ticksRun = tick
     if (i < acts.length) return bad(`${acts.length - i} actions after the game ended (first at tick ${acts[i]![0]})`)
     if (result === null) return bad('terminal state has no result')
     if (!sameResult(result, r.result)) return bad(`result mismatch: replay gave ${JSON.stringify(result)}, record says ${JSON.stringify(r.result)}`)
     if (finalHash !== r.finalHash) return bad(`final hash mismatch: replay gave ${finalHash}, record says ${r.finalHash}`)
-    return { ok: true, finalHash, result }
+    return { ok: true, finalHash, result, ticks: ticksRun }
   } catch (e) {
     return bad(e instanceof Error ? e.message : String(e))
   }

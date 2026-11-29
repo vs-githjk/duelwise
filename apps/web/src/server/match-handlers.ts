@@ -4,6 +4,7 @@ import { decodeRecord, RecordError, type MatchRecordV1 } from '@duelwise/core/sr
 import { optionsProblem, sameChoice, type MatchOptions } from '@duelwise/core/src/games/holdem/match'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { replay } from '@duelwise/core/src/replay'
+import { PUCK_TPS } from '@duelwise/core/src/games/puck/constants'
 import { isSealed } from '@duelwise/core/src/sealed'
 import { loggedOutcome, recordMatchesLog } from '@duelwise/core/src/sealed-log'
 import { wordCore } from '@duelwise/core/src/games/word/core'
@@ -70,6 +71,9 @@ export interface FinishBody {
   practice?: boolean
 }
 
+/** A real-time match must take at least this share of its own length between the server's start and its finish. */
+const REAL_TIME_FLOOR = 0.9
+
 export interface FinishOptions {
   /** The measured site Elo of an agent level (from the registry), or null while it is a preview. */
   siteElo?: (game: GameId, level: Level, agentVersion: string) => number | null
@@ -92,6 +96,8 @@ export interface FinishOptions {
    * server has moved on, the opponent's moves can no longer be re-run, so the ticketed match is settled as not counted.
    */
   currentAgentVersion?: (game: GameId, level: Level) => string
+  /** The clock (ms) the Glasscut real-time bound reads; tests inject one. Default Date.now. */
+  now?: () => number
 }
 
 export interface StartOptions {
@@ -401,6 +407,10 @@ export async function finishMatchHandler(
     if (!out.ok) reason = out.error ?? 'replay failed'
     // The player's seat in a sealed game is the one the row gave (seat 0 unless the game has random sides); replay and the log compare never read this field, so a flipped upload would turn a loss into a win.
     else if (isSealed(row.game as GameId) && rec.humanSeat !== assignedSeat(row.filterFlags)) reason = `a sealed match is played from seat ${assignedSeat(row.filterFlags)}`
+    // A real-time match cannot be played faster than the clock: a record that took less than 90 percent of its own length between the
+    // server's start and now was made by a script that ran the sim ahead of time. No honest build sends it, but it is not proof of a cheat
+    // (a pause only makes a match longer), so it is not counted and not charged. No upper bound ships: pauses make one unreliable.
+    else if (row.game === 'puck' && out.ticks !== undefined && ((opts.now ?? Date.now)() - row.startedAt.getTime()) < (out.ticks / PUCK_TPS) * 1000 * REAL_TIME_FLOOR) reason = 'the match was finished faster than it can be played in real time'
     else if (row.game === 'word' && !wordRecordMatchesMarks(rec, row.seed, row.filterFlags)) reason = 'record does not match the marked rounds'
     // Every other sealed game keeps a log of the server's own turns (server/sealed-duel.ts); the record must be exactly that, to the end.
     else if (sealedTurn && !recordMatchesLog(rec, row.filterFlags)) reason = 'record does not match the logged turns'

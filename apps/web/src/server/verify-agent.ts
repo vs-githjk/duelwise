@@ -1,5 +1,5 @@
 import { checkAgentMoves, checkBudgetMs, type AgentCheck } from './agent-check'
-import { isTimeCapped, makeServerAgent } from './agent-models'
+import { isTimeCapped, makeServerAgent, publicBytes } from './agent-models'
 import type { MatchRecordV1 } from '@duelwise/core/src/match-record'
 import type { Level } from '@duelwise/core/src/product'
 import { siteOrigin, type SiteEnv } from './origin'
@@ -12,5 +12,5 @@ import { siteOrigin, type SiteEnv } from './origin'
 export function serverVerifyAgent(env: SiteEnv = process.env): (rec: MatchRecordV1) => Promise<AgentCheck> {
   const site = siteOrigin(env)
   const off = env.DUELWISE_AGENT_CHECK === 'off' && env.NODE_ENV !== 'production'
-  return async (rec) => (off ? { kind: 'verified' } : checkAgentMoves(rec, { makeAgent: (g, l, seat) => makeServerAgent(g, l, seat, site), budgetMs: checkBudgetMs(rec.game, rec.agent.level as Level), timeCapped: isTimeCapped }))
+  return async (rec) => (off ? { kind: 'verified' } : checkAgentMoves(rec, { makeAgent: (g, l, seat) => makeServerAgent(g, l, seat, site), budgetMs: checkBudgetMs(rec.game, rec.agent.level as Level), timeCapped: isTimeCapped, puck: { loadModel: (path) => publicBytes(`/${path}`, site) } }))
 }

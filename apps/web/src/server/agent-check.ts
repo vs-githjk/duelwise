@@ -4,9 +4,10 @@ import { getCore } from '@duelwise/core/src/games/index'
 import { isLegal } from '@duelwise/core/src/games/holdem/match'
 import { hasRandomSide } from '@duelwise/core/src/sides'
 import type { Seat } from '@duelwise/core/src/types'
+import { checkPuckMoves, PUCK_CHECK_BUDGET_MS, type PuckCheckOptions } from './puck-check'
 
-/** Games whose agent is re-run on the server. Word Duel plays its agent on the server already; the real-time games have no check yet. Twelve Yards' agent is a pure function of the seed and the kicks so far (penaltyAgentAction), so the server reproduces every kick and dive. Crosscurrent's search is a pure function of the position and a seeded rng with a node cap and no clock, so the server reproduces every move. */
-export const SERVER_CHECKED: readonly GameId[] = ['chess', 'four', 'holdem', 'slack', 'penalty']
+/** Games whose agent is re-run on the server. Word Duel plays its agent on the server already. Glasscut's opponent is a pure function of the seed and the person's held inputs (puck-check.ts), so the server replays it tick by tick; Tinderbox and Coldstore have no check yet. Twelve Yards' agent is a pure function of the seed and the kicks so far (penaltyAgentAction), so the server reproduces every kick and dive. Crosscurrent's search is a pure function of the position and a seeded rng with a node cap and no clock, so the server reproduces every move. */
+export const SERVER_CHECKED: readonly GameId[] = ['chess', 'four', 'holdem', 'slack', 'penalty', 'puck']
 
 /** The agent surface the check needs (a subset of the agents package's PreviewAgent). */
 export interface CheckAgent {
@@ -33,6 +34,8 @@ export interface AgentCheckOptions {
   budgetMs?: number
   /** Clock; tests inject one. */
   now?: () => number
+  /** Glasscut: how the held-input check loads the network files (puck-check.ts). Its budget and clock are this object's own. */
+  puck?: PuckCheckOptions
 }
 
 /** The code the Hold'em core uses for "concede": the agent never gives up a match, so the page plays it as a call. */
@@ -46,12 +49,13 @@ export const CHAMPION_CHECK_BUDGET_MS = 30_000
 export const CHESS_CHAMPION_CHECK_BUDGET_MS = 45_000
 /** The wall-clock budget for the check of one record. */
 export function checkBudgetMs(game: GameId, level: Level): number {
+  if (game === 'puck') return PUCK_CHECK_BUDGET_MS
   if (level !== 'champion') return DEFAULT_CHECK_BUDGET_MS
   if (game === 'chess') return CHESS_CHAMPION_CHECK_BUDGET_MS
   return game === 'four' ? CHAMPION_CHECK_BUDGET_MS : DEFAULT_CHECK_BUDGET_MS
 }
 /** How long a started check owns its match: the longest budget plus a margin. A check that died is retried after this. */
-export const CHECK_CLAIM_MS = Math.max(CHAMPION_CHECK_BUDGET_MS, CHESS_CHAMPION_CHECK_BUDGET_MS) + 30_000
+export const CHECK_CLAIM_MS = Math.max(CHAMPION_CHECK_BUDGET_MS, CHESS_CHAMPION_CHECK_BUDGET_MS, PUCK_CHECK_BUDGET_MS) + 30_000
 
 /**
  * Re-runs the opponent on the server over an uploaded record, action by action: the same agent package,
@@ -62,6 +66,9 @@ export const CHECK_CLAIM_MS = Math.max(CHAMPION_CHECK_BUDGET_MS, CHESS_CHAMPION_
  */
 export async function checkAgentMoves(rec: MatchRecordV1, opts: AgentCheckOptions): Promise<AgentCheck> {
   if (!SERVER_CHECKED.includes(rec.game)) return { kind: 'unverified', reason: `${rec.game} agent moves are not checked on the server` }
+  // Held inputs, not turns: the turn loop below does not fit a real-time game.
+  if (rec.game === 'puck' && opts.puck) return checkPuckMoves(rec, { budgetMs: opts.budgetMs, now: opts.now, ...opts.puck })
+  if (rec.game === 'puck') return { kind: 'unverified', reason: 'no way to load the Glasscut network was configured' }
   if (rec.humanSeat !== 0 && !hasRandomSide(rec.game)) return { kind: 'unverified', reason: 'only a human in seat 0 can be checked' }
   const now = opts.now ?? Date.now
   const deadline = now() + (opts.budgetMs ?? DEFAULT_CHECK_BUDGET_MS)
