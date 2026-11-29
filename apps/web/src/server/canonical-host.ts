@@ -1,0 +1,32 @@
+import { createMiddleware } from '@tanstack/react-start'
+import { SITE_ORIGIN } from '../lib/site-meta'
+
+/** The old project address. It answers 200 with the same pages as the real site, so it must forward to the one public address. */
+const DUPLICATE_HOSTS = new Set(['duelwise.vercel.app'])
+
+/**
+ * Where a page request to the duplicate host should go (same path and query on the public origin), or null to serve it as usual.
+ * Only the exact duplicate host moves: localhost, test runs, preview deployments and every other host are left alone.
+ * Only page loads move (GET or HEAD); API calls, server functions and files are not pages and keep answering.
+ */
+export function canonicalRedirect(req: { host: string | null; url: string; method: string }): string | null {
+  const host = (req.host ?? '').toLowerCase().replace(/:\d+$/, '')
+  if (!DUPLICATE_HOSTS.has(host)) return null
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null
+  let u: URL
+  try {
+    u = new URL(req.url)
+  } catch {
+    return null
+  }
+  const last = u.pathname.split('/').pop() ?? ''
+  if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/_') || u.pathname.startsWith('/assets/') || last.includes('.')) return null
+  return `${SITE_ORIGIN}${u.pathname}${u.search}`
+}
+
+/** Registered in start.ts: a permanent redirect for the duplicate host, before any page work. */
+export const canonicalHostMiddleware = createMiddleware({ type: 'request' }).server(({ request, next }) => {
+  const to = canonicalRedirect({ host: request.headers.get('x-forwarded-host') ?? request.headers.get('host'), url: request.url, method: request.method })
+  if (to) return new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=3600' } })
+  return next()
+})

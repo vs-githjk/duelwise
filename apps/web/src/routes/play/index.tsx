@@ -128,7 +128,7 @@ function PlayIndex() {
   const { extras, dash } = Route.useLoaderData()
   const mine = dash.mine
   const [gate, setGate] = useWelcomeGate()
-  if (gate === 'checking') return <div className="min-h-[60dvh]" aria-busy="true" data-testid="play-loading" />
+  // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
   if (gate === 'welcome') return <Welcome onDone={() => setGate('done')} />
   return (
     <section className="grid gap-6 py-6">
