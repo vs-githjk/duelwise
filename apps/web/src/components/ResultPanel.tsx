@@ -18,8 +18,8 @@ import { cancelSpeech, readVoicePref, speakLine, speechSupported, voiceActive, w
 import { isMuted } from '../lib/audio'
 import { PRACTICE_RESULT } from '../lib/practice'
 
-/** Games whose opponent moves the server re-runs before a rated match counts (server/agent-check.ts SERVER_CHECKED); a guest's check finishes after the answer. */
-const SERVER_CHECKED_GAMES: readonly string[] = ['chess', 'four', 'holdem', 'slack', 'penalty']
+/** Games whose opponent moves the server re-runs before a rated match counts: a copy of server/agent-check.ts SERVER_CHECKED (importing it would put server code in the browser bundle; ResultPanel.test.tsx pins the two together). A guest's check finishes after the answer. */
+export const SERVER_CHECKED_GAMES: readonly string[] = ['chess', 'four', 'holdem', 'slack', 'penalty', 'puck']
 
 export type Outcome = 'win' | 'loss' | 'draw'
 

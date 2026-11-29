@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Result } from '@duelwise/core/src/types'
 import { OpponentContext } from '../personas/context'
-import { mayClear, progressCounts, ResultPanel, toggleSpeaksNow } from './ResultPanel'
+import { SERVER_CHECKED } from '../server/agent-check'
+import { mayClear, progressCounts, ResultPanel, SERVER_CHECKED_GAMES, toggleSpeaksNow } from './ResultPanel'
 import type { Upload } from '../lib/match-recorder'
 import { nearMiss, NOT_CLOSE } from '../report/near-miss'
 
@@ -189,4 +190,16 @@ test('a narrow win gets the quiet strip (one sentence, no counts); leaving early
   expect(html).toContain('hit the post')
   expect(html).not.toContain('near-miss-stats')
   expect(withNear(close, lostResult, 3)).not.toContain('near-miss')
+})
+
+// The panel keeps its own copy of the server's list (importing agent-check.ts would put server code in the browser bundle), so this pins the two together.
+test('the panel names every server-checked game, so a rated Glasscut match says it is being checked, not just saved', () => {
+  expect([...SERVER_CHECKED_GAMES].sort()).toEqual([...SERVER_CHECKED].sort())
+  const html = renderToStaticMarkup(
+    <OpponentContext.Provider value={{ game: 'puck', level: 'easy' }}>
+      <ResultPanel result={won} humanSeat={0} onRematch={() => {}} onPlayLevel={() => {}} onChangeLevel={() => {}} upload={{ status: 'uploading' }} />
+    </OpponentContext.Provider>,
+  )
+  expect(html).toContain('Saving and checking this match')
+  expect(html).not.toContain('Saving this match')
 })
