@@ -86,7 +86,7 @@ function agentSeo(id: GameId): PageSeo {
   const name = PRODUCT.games[id].displayName
   return {
     title: `${name} AI: How Strong Is It? | ${BRAND}`,
-    description: `How strong the ${name} AI is at each of its four levels, measured against real players, with its training history and every version change.`,
+    description: `How strong the ${name} AI is at each of its four levels on Duelwise: measured strength, training history and every version change.`,
   }
 }
 
