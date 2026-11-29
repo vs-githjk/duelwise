@@ -4,10 +4,12 @@ import { createBot } from '@duelwise/core/src/games/puck/bots'
 import { observe, puckCore } from '@duelwise/core/src/games/puck/core'
 import { unitToCell } from '@duelwise/core/src/games/puck/input'
 import { replay } from '@duelwise/core/src/replay'
+import { RATED_NOT_OPEN } from '@duelwise/core/src/rated-path'
 import type { Level } from '@duelwise/core/src/product'
 import { beginSession, createMatchRecorder } from '../../lib/match-recorder'
 import { leftRatedLine, resignRated } from './leave'
 import { PuckMatch } from './loop'
+import { puckRatedShut } from './start-plan'
 
 // A page match is recorded the way usePuckMatch does it (both seats' inputs, changed values only) and must replay to
 // the same result and hash, whatever level limits the opponent's mallet played under.
@@ -69,6 +71,38 @@ describe('a Glasscut start body', () => {
 
   test('another game never sends puckSync', async () => {
     expect('puckSync' in (await startBody('penalty'))).toBe(false)
+  })
+})
+
+// Rollback is two edits in rated-path.ts ('puck' back in RATED_NOT_OPEN, RATED_REALTIME emptied). The page must follow without any edit of its own.
+describe('Glasscut with the rated path closed (rollback)', () => {
+  const list = RATED_NOT_OPEN as unknown as string[]
+  async function withShut<T>(fn: () => Promise<T> | T): Promise<T> {
+    list.push('puck')
+    try { return await fn() } finally { list.pop() }
+  }
+  const api = () => ({ start: async () => ({ matchId: 'm1', seed: 5, agentVersion: 'v1', humanSeat: 0 }) as never, finish: async () => ({}) as never })
+
+  test('puckRatedShut follows the list', async () => {
+    expect(puckRatedShut()).toBe(false)
+    expect(await withShut(() => puckRatedShut())).toBe(true)
+  })
+
+  test('a start is a practice session, so the page reads rated false and never resigns', async () => {
+    const s = await withShut(() => beginSession(api() as never, 'puck', 'medium'))
+    expect(s.practice).toBe(true)
+    expect(s.rated && !s.offline && !s.practice).toBe(false)
+  })
+
+  test('the start body asks for practice', async () => {
+    const seen: Record<string, unknown>[] = []
+    await withShut(() => beginSession({ start: async (i: Record<string, unknown>) => { seen.push(i); return { matchId: 'm1', seed: 5, agentVersion: 'v1', humanSeat: 0 } as never }, finish: async () => ({}) as never } as never, 'puck', 'medium'))
+    expect(seen[0]!.practice).toBe(true)
+  })
+
+  test('with the list as shipped, a start is rated', async () => {
+    const s = await beginSession(api() as never, 'puck', 'medium')
+    expect(s.practice).toBeUndefined()
   })
 })
 

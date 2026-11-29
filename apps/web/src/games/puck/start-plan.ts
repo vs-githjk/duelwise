@@ -1,8 +1,14 @@
 import type { Level } from '@duelwise/core/src/product'
+import { RATED_NOT_OPEN } from '@duelwise/core/src/rated-path'
 import { parsePolicy, type PuckPolicy } from '@duelwise/agents/src/puck/policy-js'
 import { puckModelPath } from '@duelwise/agents/src/puck/brain'
 import type { Session } from '../../lib/match-recorder'
 import { openMatch } from '../../lib/open-match'
+
+/** True while Glasscut has no rated path (rolled back: 'puck' is in RATED_NOT_OPEN). The page then offers Practice only and links no leaderboard; the server stores Practice either way. */
+export function puckRatedShut(): boolean {
+  return (RATED_NOT_OPEN as readonly string[]).includes('puck')
+}
 
 /** What the URL switches may do to one match. */
 export interface Switches {

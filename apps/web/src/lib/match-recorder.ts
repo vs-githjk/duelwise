@@ -6,7 +6,7 @@ import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { replay } from '@duelwise/core/src/replay'
 import { hasRandomSide, sideForSeed } from '@duelwise/core/src/sides'
 import { isSealed } from '@duelwise/core/src/sealed'
-import { NO_OFFLINE_TICKETS } from '@duelwise/core/src/rated-path'
+import { NO_OFFLINE_TICKETS, RATED_NOT_OPEN } from '@duelwise/core/src/rated-path'
 import type { GameCore, Seat } from '@duelwise/core/src/types'
 import { enqueueUpload, drainUploads, uploadStore, QUEUE_EVENT, type UploadOutcome } from './upload-queue'
 import { notePlayed, refillTickets, settleConsumed, takeLocalTicket, type Ticket, type TicketOwner } from './tickets'
@@ -201,9 +201,11 @@ export async function beginSession(
   takeTicket: (game: GameId, level: Level) => Promise<Ticket | null> = takeLocalTicket,
   call?: Level,
   options?: MatchRecordV1['options'],
-  practice = false,
+  practiceAsked = false,
   noTickets: readonly GameId[] = NO_OFFLINE_TICKETS,
 ): Promise<Session> {
+  // A game with no rated path is stored as Practice by the server whatever the start asks (match-handlers.ts); the page must read it the same way.
+  const practice = practiceAsked || RATED_NOT_OPEN.includes(game)
   if (devSeed !== undefined) return { seed: devSeed, humanSeat: hasRandomSide(game) ? (devSide() ?? sideForSeed(game, devSeed)) : 0, rated: false, ...(practice ? { practice: true } : {}), unratedReason: 'This match used a fixed test seed, so it is not counted.' }
   try {
     // `sides: 1` tells the server this page plays whatever side it is given; a page without it is refused a random-side game (match-handlers.ts).

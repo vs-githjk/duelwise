@@ -9,6 +9,7 @@ import { HowToPlay } from '../../components/HowToPlay'
 import { LevelPicker } from '../../components/LevelPicker'
 import { PlayMode } from '../../components/PlayModeToggle'
 import { ResultPanel } from '../../components/ResultPanel'
+import { puckRatedShut } from './start-plan'
 import { useNearMiss } from '../../lib/use-near-miss'
 import { playTrainingBullet, resultTrainingNote } from '../../lib/honest-copy'
 import { LEVELS, LEVEL_LABEL } from '../../lib/level-info'
@@ -102,6 +103,7 @@ export default function PuckPage() {
     )
   }
 
+  const ratedShut = puckRatedShut()
   const inMatch = screen === 'match'
   const playing = match.phase === 'playing'
   const over = match.phase === 'over'
@@ -142,7 +144,7 @@ export default function PuckPage() {
           <p className="max-w-prose text-muted">
             Air hockey on a glass table. First to {GOALS_TO_WIN} goals, or the lead at six minutes. On a phone, drag anywhere on the table: your mallet moves the way your finger moves, and nothing jumps when you touch down. With a mouse, the mallet follows the cursor.
           </p>
-          <PlayMode />
+          <PlayMode {...(ratedShut ? { ratedUnavailable: 'Rated Glasscut is closed for now, so every match is Practice.' } : {})} />
           <LevelPicker
             value={picked}
             onChange={setPicked}
@@ -257,6 +259,7 @@ export default function PuckPage() {
                     ) : null}
                   </>
                 }
+                leaderboard={!ratedShut}
                 upload={match.upload}
                 unratedReason={match.unratedReason}
                 recordOk={match.finished?.ok}
