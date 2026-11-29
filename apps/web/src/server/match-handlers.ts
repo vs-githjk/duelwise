@@ -18,7 +18,7 @@ import { type AgentCheck, CHECK_CLAIM_MS, SERVER_CHECKED } from './agent-check'
 import { applyRatingIfRanked } from './ratings'
 import { saveRatingChange } from './report-store'
 import { seatInfoOf } from './record-seats'
-import { isPractice, isUnplayed, LEFT_FLAG, PRACTICE_FLAG, sealedLogStill } from './competitive'
+import { isPractice, isPuckSync, isUnplayed, LEFT_FLAG, PRACTICE_FLAG, PUCK_SYNC_FLAG, sealedLogStill } from './competitive'
 import { deviceClass, recordEvent } from './telemetry'
 import { takeTicket, ticketUsed } from './tickets'
 import type { Traffic } from './traffic'
@@ -221,6 +221,8 @@ export async function startMatchHandler(
   if (practice !== undefined && typeof practice !== 'boolean') return err(400, 'practice must be true or false')
   // A game whose opponent the server cannot check yet has no rated path: its matches are Practice whatever the request says.
   const isPracticeMatch = practice === true || RATED_NOT_OPEN.includes(game as GameId)
+  // A Glasscut page that plays the opponent on the tick it decides says so with `puckSync: 1` (as `sides: 1` does); only such a record can be checked bit for bit.
+  const puckSync = game === 'puck' && (input as { puckSync?: unknown }).puckSync === 1
 
   // Hold'em's match length is chosen here and stored with the match, so the finish step can reject a record that claims another.
   let chosen: MatchOptions | undefined
@@ -242,7 +244,7 @@ export async function startMatchHandler(
 
   // The call ("How far do you think you get?") is optional and only a level name; anything else is ignored.
   const calledLevel = typeof call === 'string' && LEVELS.includes(call) ? (call as Level) : null
-  const { matchId, seed, agentVersion, humanSeat } = await issueMatchRow(db, who, game as GameId, level as Level, trainingAllowed, opts, { call: calledLevel, ...(chosen || isPracticeMatch ? { filterFlags: { ...(chosen ? { holdemOptions: chosen } : {}), ...(isPracticeMatch ? { [PRACTICE_FLAG]: true } : {}) } } : {}) })
+  const { matchId, seed, agentVersion, humanSeat } = await issueMatchRow(db, who, game as GameId, level as Level, trainingAllowed, opts, { call: calledLevel, ...(chosen || isPracticeMatch || puckSync ? { filterFlags: { ...(chosen ? { holdemOptions: chosen } : {}), ...(isPracticeMatch ? { [PRACTICE_FLAG]: true } : {}), ...(puckSync ? { [PUCK_SYNC_FLAG]: 1 } : {}) } } : {}) })
   await recordEvent(db, { kind: 'match_started', matchId, game, level, who, device: deviceClass(opts.userAgent), trainingAllowed: playerAllowed })
   // Word Duel's answer is a function of the seed, so a counted match never sends the seed to the browser;
   // the player is told the marks of each guess (server/word-marks.ts) and the seed once the match is over.
@@ -414,7 +416,8 @@ export async function finishMatchHandler(
     else if (row.game === 'word' && !wordRecordMatchesMarks(rec, row.seed, row.filterFlags)) reason = 'record does not match the marked rounds'
     // Every other sealed game keeps a log of the server's own turns (server/sealed-duel.ts); the record must be exactly that, to the end.
     else if (sealedTurn && !recordMatchesLog(rec, row.filterFlags)) reason = 'record does not match the logged turns'
-    else if (SERVER_CHECKED.includes(rec.game)) {
+    // A Glasscut start without the marker is a cached old page: its opponent answers a tick late, so its honest record cannot match the server's copy. It is Practice (never rated), valid, and skips the check.
+    else if (SERVER_CHECKED.includes(rec.game) && !(rec.game === 'puck' && !isPuckSync(row.filterFlags))) {
       // The check is the expensive step (seconds of CPU), so one request claims the match first; copies sent at the same time stop here.
       // 503, not 409: the match is still 'started', and the client keeps a record on any 5xx and retries it (lib/integrity.ts retryPending).
       // A guest's match moves no rating, so its answer does not wait for the check (see settleDeferredCheck).

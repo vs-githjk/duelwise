@@ -21,6 +21,8 @@ export const notLeft = sql`coalesce((${schema.match.filterFlags}->>'leftTable'):
  * path clear, no profile record, no landing tally, no weekly win rate. Owner stats and the training funnel still see it as played.
  */
 export const PRACTICE_FLAG = 'practice'
+/** Stored on a Glasscut start whose page plays the synchronous opponent (the start body said `puckSync: 1`). The value is the number 1, never true, so the flagged-match reads in landing.ts do not count it. A start without it is a cached old page whose opponent answers a tick late, so the server check cannot apply. */
+export const PUCK_SYNC_FLAG = 'puckSync'
 
 export const notPractice = sql`coalesce((${schema.match.filterFlags}->>'practice')::boolean, false) = false`
 
@@ -106,3 +108,8 @@ export const unplayedColumn = sql<boolean>`coalesce((${schema.match.filterFlags}
 
 /** For RETURNING after withPractice: whether the row was a sealed match the log said the player won. */
 export const loggedWinColumn = sql<boolean>`coalesce((${schema.match.filterFlags}->>'loggedWin')::boolean, false)`
+
+/** True when a Glasscut match was started by a page that plays the synchronous opponent. */
+export function isPuckSync(flags: unknown): boolean {
+  return typeof flags === 'object' && flags !== null && (flags as Record<string, unknown>)[PUCK_SYNC_FLAG] === 1
+}
