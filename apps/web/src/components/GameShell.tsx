@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
+import { RATED_REALTIME } from '@duelwise/core/src/rated-path'
 import { cn } from '../lib/cn'
 import { LEVEL_LABEL } from '../lib/level-info'
 import { Avatar } from '../personas/Avatar'
@@ -104,7 +105,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
         {level && practicePick ? <PracticeBadge /> : null}
         <ThinkingIndicator active={thinking} label={level ? `${personaFor(level).name} is thinking` : 'Thinking'} className="ml-1 max-lg:sr-only lg:min-w-44" />
         <div className="ml-auto flex items-center gap-2">
-          {cfg.kind !== 'realtime' ? <Link to="/leaderboard/$game" params={{ game: cfg.slug }} preload={friends ? false : undefined} className="inline-flex min-h-11 items-center px-2 text-sm text-muted hover:text-ink" data-testid="game-leaderboard-link">
+          {cfg.kind !== 'realtime' || (RATED_REALTIME.includes(game) && !friends) ? <Link to="/leaderboard/$game" params={{ game: cfg.slug }} preload={friends ? false : undefined} className="inline-flex min-h-11 items-center px-2 text-sm text-muted hover:text-ink" data-testid="game-leaderboard-link">
             Leaderboard
           </Link> : null}
           <button type="button" onClick={openGuide} aria-label={level ? "How to play" : undefined} className="min-h-11 min-w-11 rounded-control border border-line bg-surface px-3 text-sm font-semibold">{level ? "?" : "How to play"}</button>

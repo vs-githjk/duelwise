@@ -5,7 +5,8 @@ import { observe, puckCore } from '@duelwise/core/src/games/puck/core'
 import { unitToCell } from '@duelwise/core/src/games/puck/input'
 import { replay } from '@duelwise/core/src/replay'
 import type { Level } from '@duelwise/core/src/product'
-import { createMatchRecorder } from '../../lib/match-recorder'
+import { beginSession, createMatchRecorder } from '../../lib/match-recorder'
+import { leftRatedLine, resignRated } from './leave'
 import { PuckMatch } from './loop'
 
 // A page match is recorded the way usePuckMatch does it (both seats' inputs, changed values only) and must replay to
@@ -37,5 +38,70 @@ describe('a Glasscut page match replays', () => {
   test('a record that claims another level than the one played does not verify', async () => {
     const out = await playAndRecord(11, 'easy', 'champion')
     expect(out.ok).toBe(false)
+  })
+})
+
+// The start body is what makes a Glasscut match rated: `puckSync: 1` says this page plays the opponent on the tick it decides (the server's check can
+// then replay it bit for bit), and `practice` is only ever the player's own switch. A page that sent neither would be stored as Practice.
+describe('a Glasscut start body', () => {
+  async function startBody(game: 'puck' | 'penalty', practice = false): Promise<Record<string, unknown>> {
+    const seen: Record<string, unknown>[] = []
+    const api = {
+      start: async (input: Record<string, unknown>) => { seen.push(input); return { matchId: 'm1', seed: 5, agentVersion: 'v1', humanSeat: 0 } as never },
+      finish: async () => ({}) as never,
+    }
+    await beginSession(api as never, game, 'medium', undefined, undefined, undefined, undefined, practice)
+    return seen[0]!
+  }
+
+  test('carries puckSync: 1 and no practice flag when the Practice switch is off', async () => {
+    const body = await startBody('puck')
+    expect(body.puckSync).toBe(1)
+    expect(body.sides).toBe(1)
+    expect('practice' in body).toBe(false)
+  })
+
+  test('carries practice: true only when the switch is on, and still says puckSync', async () => {
+    const body = await startBody('puck', true)
+    expect(body.practice).toBe(true)
+    expect(body.puckSync).toBe(1)
+  })
+
+  test('another game never sends puckSync', async () => {
+    expect('puckSync' in (await startBody('penalty'))).toBe(false)
+  })
+})
+
+describe('leaving a rated Glasscut match resigns it once', () => {
+  function fake(counted: boolean) {
+    const calls: string[] = []
+    return { calls, rec: { counted, reach: (t: number) => { calls.push(`reach ${t}`) }, resign: async (t?: number) => { calls.push(`resign ${t}`) } } }
+  }
+
+  test('a live rated match is reached at the current frame and resigned at it', async () => {
+    const f = fake(true)
+    expect(await resignRated(f.rec, true, false, 1234)).toBe(true)
+    expect(f.calls).toEqual(['reach 1234', 'resign 1234'])
+  })
+
+  test('Practice, a finished match and a match with no live server row send nothing', async () => {
+    for (const [rated, ended, counted] of [[false, false, true], [true, true, true], [true, false, false]] as const) {
+      const f = fake(counted)
+      expect(await resignRated(f.rec, rated, ended, 50)).toBe(false)
+      expect(f.calls).toEqual([])
+    }
+  })
+})
+
+describe('the line after a rated match was given up', () => {
+  test('says it counted as a loss and shows the rating move', () => {
+    expect(leftRatedLine({ status: 'counted', elo: { before: 1200.4, after: 1184.6 } })).toBe('You left a rated match, so it counted as a loss. Your rating went from 1200 to 1185.')
+    expect(leftRatedLine({ status: 'counted' })).toBe('You left a rated match, so it counted as a loss.')
+  })
+  test('says nothing when nothing was charged or nothing was resigned', () => {
+    expect(leftRatedLine({ status: 'counted', unplayed: true })).toBeNull()
+    expect(leftRatedLine({ status: 'counted', loggedWin: true })).toBeNull()
+    expect(leftRatedLine({ status: 'none' })).toBeNull()
+    expect(leftRatedLine({ status: 'uploading' })).toBeNull()
   })
 })

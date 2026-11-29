@@ -12,7 +12,6 @@ import { ResultPanel } from '../../components/ResultPanel'
 import { useNearMiss } from '../../lib/use-near-miss'
 import { playTrainingBullet, resultTrainingNote } from '../../lib/honest-copy'
 import { LEVELS, LEVEL_LABEL } from '../../lib/level-info'
-import { setPractice } from '../../lib/practice'
 import { visibleRegistry } from '../../lib/strength-gates'
 import { cn } from '../../lib/cn'
 import { Avatar } from '../../personas/Avatar'
@@ -21,6 +20,7 @@ import { FriendSetup, OpponentTabs } from '../friends/FriendSetup'
 import type { LocalSetup } from '../friends/useLocalDuel'
 import { PUCK_FRIEND } from './friend'
 import { MomentBanner, PuckHud, ServeBanner, ThumbStrip } from './hud'
+import { leftRatedLine } from './leave'
 import { GoalPips } from './GoalPips'
 import { finishedPips, pillAnchor } from './moments'
 import { summaryLine } from './summary'
@@ -76,8 +76,6 @@ export default function PuckPage() {
     const seed = fixedSeed
     setFixedSeed(undefined)
     sawStart.current = false
-    // Glasscut has no rated path yet: every match is Practice, and the server stores it as one whatever is asked.
-    setPractice(true)
     setLeaving(false)
     flushSync(() => setScreen('match'))
     await match.start({ level, stage: stage.current!, canvas: canvas.current!, seed })
@@ -113,6 +111,8 @@ export default function PuckPage() {
   const cardNow = agentCard(registry, match.level)
   const touch = match.pointer === 'touch'
   const goals = match.finished ? finishedPips(match.finished.record) : null
+  // A rated match left before the end was resigned (usePuckMatch.quit): there is no finished record, only the server's answer to the resignation.
+  const leftNote = leftRatedLine(match.finished === null ? match.upload : { status: 'none' })
 
   const openHelp = (): void => {
     if (playing) match.pause()
@@ -140,7 +140,7 @@ export default function PuckPage() {
           <p className="max-w-prose text-muted">
             Air hockey on a glass table. First to {GOALS_TO_WIN} goals, or the lead at six minutes. On a phone, drag anywhere on the table: your mallet moves the way your finger moves, and nothing jumps when you touch down. With a mouse, the mallet follows the cursor.
           </p>
-          <PlayMode ratedUnavailable="Glasscut has no rated matches yet." />
+          <PlayMode />
           <LevelPicker
             value={picked}
             onChange={setPicked}
@@ -166,6 +166,7 @@ export default function PuckPage() {
           {match.failure ? (
             <p role="alert" className="rounded-control bg-warn-soft px-3 py-2 text-sm text-warn-ink">{match.failure}</p>
           ) : null}
+          {leftNote ? <p role="status" className="text-sm text-muted" data-testid="left-rated-note">{leftNote}</p> : null}
           </>
           )}
         </div>
@@ -183,7 +184,7 @@ export default function PuckPage() {
       >
         <canvas ref={canvas} className="puck-canvas" data-testid="puck-canvas" aria-label="Air hockey table. Drag to move your mallet." role="img" />
         {inMatch && (playing || over || match.phase === 'loading') ? (
-          <PuckHud hud={match.hud} level={match.level} training={training} paused={match.paused || over} onBack={leaveClick} onPause={match.pause} onHelp={openHelp} />
+          <PuckHud hud={match.hud} level={match.level} training={training} rated={match.rated} paused={match.paused || over} onBack={leaveClick} onPause={match.pause} onHelp={openHelp} />
         ) : null}
         {playing && !match.paused ? (
           <div className="puck-pills" style={{ left: pillAnchor(match.layout).left, top: pillAnchor(match.layout).top }} data-testid="puck-pills">
@@ -217,7 +218,7 @@ export default function PuckPage() {
                 <button type="button" className="puck-btn" onClick={() => void begin(match.level)}>Restart match</button>
                 {leaving ? (
                   <div className="confirm" data-testid="pause-leave-confirm" role="group" aria-label="Leave this match?">
-                    <p>Leave this match? It is not counted and nothing is saved.</p>
+                    <p>{match.rated ? 'Leave this match? It counts as a loss.' : 'Leave this match? It is not counted and nothing is saved.'}</p>
                     <div className="flex flex-wrap gap-2">
                       <a className="puck-btn primary" href="/play" data-testid="pause-leave">Leave match</a>
                       <button type="button" className="puck-btn" onClick={() => setLeaving(false)}>Stay</button>
@@ -239,7 +240,6 @@ export default function PuckPage() {
                 result={{ ...result, reason: resultReason(result) }}
                 humanSeat={0}
                 keepPlace
-                leaderboard={false}
                 onRematch={() => void begin(match.level)}
                 onChangeLevel={match.quit}
                 onPlayLevel={(l) => { setPicked(l); void begin(l) }}

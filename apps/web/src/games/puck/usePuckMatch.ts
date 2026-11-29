@@ -13,6 +13,7 @@ import { MalletControl, fitLayout, readSafeInsets, worldToScreen, type Layout } 
 import { FixedLoop, PuckMatch } from './loop'
 import { personaFor } from '../../personas'
 import { momentFor, suddenMoment, type Moment } from './moments'
+import { resignRated } from './leave'
 import { PuckRenderer, readTheme } from './render'
 import { playResult, playTick, snapOf, type Snap } from './sounds'
 import { summaryOf, type SeatSummary } from './summary'
@@ -54,6 +55,8 @@ export interface PuckMatchApi {
   /** The finished match's counters for you and the opponent, or null while it is on. */
   summary: { you: SeatSummary; them: SeatSummary } | null
   preview: boolean
+  /** True while the match on screen is rated (counted by the server); false for Practice, a fixed-seed match and an offline one. */
+  rated: boolean
   failure: string | null
   finished: FinishedMatch | null
   upload: Upload
@@ -135,6 +138,8 @@ interface Live {
   paused: boolean
   ended: boolean
   stopped: boolean
+  /** A counted (rated, online, not Practice) match: leaving it resigns it. */
+  rated: boolean
   raf: number
 }
 
@@ -149,6 +154,7 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
   const [moment, setMoment] = useState<Moment | null>(null)
   const [summary, setSummary] = useState<PuckMatchApi['summary']>(null)
   const [preview, setPreview] = useState(true)
+  const [rated, setRated] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [layout, setLayout] = useState<Layout>({ landscape: false, x: 0, y: 0, scale: 1, edgeGuard: 0 })
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -184,6 +190,9 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
 
   const start = useCallback(
     async (o: StartOptions) => {
+      // Restarting a rated match gives the old one up first, so its loss lands before the new match takes a seed.
+      const prev = live.current
+      if (prev) await resignRated(recRef.current, prev.rated, prev.ended, prev.match.s.frame)
       teardown()
       const my = gen.current
       const stale = () => gen.current !== my
@@ -198,9 +207,12 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       const params = readParams(window.location.search)
       const coarse = params.touch ?? (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
       setPointer(coarse ? 'touch' : 'mouse')
-      // A counted match takes its seed from the server; Glasscut stores every match as Practice, and a fixed ?seed makes an unrated one.
-      const seed = (await recRef.current.begin(o.level, o.seed)).seed
+      // A counted match takes its seed from the server; the Practice switch makes a Practice match, and a fixed ?seed makes an unrated one.
+      const session = await recRef.current.begin(o.level, o.seed)
+      const seed = session.seed
+      const rated = session.rated && !session.offline && !session.practice
       if (stale()) return
+      setRated(rated)
 
       // Marlow, Vesper and Sable are plain-JavaScript networks that run right here, on the tick they play (PuckMatch, brain.ts), so the
       // server replays the same bits. Pip is a script and needs no file.
@@ -232,7 +244,7 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
       const match = new PuckMatch(seed, o.level, 'pip', true, false, policy)
       const scripted = params.autoplay ? createBot('striker', seed + 1) : null
       const l: Live = {
-        match, renderer, control, loop, stage, ro: new ResizeObserver(() => fit()), cleanup: () => {}, paused: false, ended: false, stopped: false,
+        match, renderer, control, loop, stage, ro: new ResizeObserver(() => fit()), cleanup: () => {}, paused: false, ended: false, stopped: false, rated,
         raf: 0,
       }
       live.current = l
@@ -446,7 +458,10 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
   )
 
   const quit = useCallback(() => {
+    // Leaving a rated match resigns it now, so the loss (and the rating change) lands at once instead of after the abandon sweep.
+    const prev = live.current
     teardown()
+    if (prev) void resignRated(recRef.current, prev.rated, prev.ended, prev.match.s.frame)
     setPaused(false)
     setPhase('setup')
     setHud(IDLE_HUD)
@@ -454,7 +469,7 @@ export function usePuckMatch(agentVersion: (level: Level) => string, learnsFromH
   }, [teardown])
 
   return {
-    phase, level, paused, hud, moment, summary, preview, failure, finished: recorder.finished, upload: recorder.upload, unratedReason: recorder.unratedReason,
+    phase, level, paused, hud, moment, summary, preview, rated, failure, finished: recorder.finished, upload: recorder.upload, unratedReason: recorder.unratedReason,
     layout, size, pointer, dragged, start, pause: () => setPause(true), resume: () => setPause(false), quit,
   }
 }

@@ -14,6 +14,8 @@ export interface HudProps {
   level: Level
   /** The opponent has no measured strength yet. */
   training: boolean
+  /** A rated match (the server counts it): the tag reads Rated. */
+  rated?: boolean
   paused: boolean
   onBack: () => void
   onPause: () => void
@@ -28,7 +30,7 @@ const PauseGlyph = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="3.5" y="3" width="3" height="10" rx="1" fill="currentColor" /><rect x="9.5" y="3" width="3" height="10" rx="1" fill="currentColor" /></svg>
 )
 
-export function PuckHud({ hud, level, training, paused, onBack, onPause, onHelp }: HudProps) {
+export function PuckHud({ hud, level, training, rated = false, paused, onBack, onPause, onHelp }: HudProps) {
   const name = personaFor(level).name
   const hidden = paused ? { visibility: 'hidden' as const } : undefined
   return (
@@ -42,7 +44,7 @@ export function PuckHud({ hud, level, training, paused, onBack, onPause, onHelp 
         </div>
         <div className="puck-sub">
           <span className="puck-clock" data-testid="puck-clock" data-sudden={hud.sudden ? '' : undefined}>{hud.clock}</span>
-          <span className="puck-tag" data-testid="puck-tag">{training ? 'Practice, in training' : 'Practice'}</span>
+          <span className="puck-tag" data-testid="puck-tag">{rated ? 'Rated' : training ? 'Practice, in training' : 'Practice'}</span>
         </div>
       </div>
       <div className="puck-actions">
