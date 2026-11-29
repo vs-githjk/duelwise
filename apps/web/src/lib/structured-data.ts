@@ -14,7 +14,7 @@ export function organization(): Json {
 export function homeJsonLd(): Json[] {
   return [
     { '@context': CONTEXT, '@type': 'WebSite', name: PRODUCT.name, url: SITE_ORIGIN, description: PAGE_SEO.home.description, inLanguage: 'en' },
-    { '@context': CONTEXT, ...organization(), logo: `${SITE_ORIGIN}/icons/icon-512.png`, sameAs: ['https://github.com/vs-githjk/duelwise'] },
+    { '@context': CONTEXT, ...organization(), logo: `${SITE_ORIGIN}/icons/icon-512.png` },
   ]
 }
 

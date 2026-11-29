@@ -30,10 +30,22 @@ test('path exclusions ignore case, as the router does', () => {
 })
 
 test('a trailing slash on a page path answers with a permanent redirect to the bare path, keeping the query', () => {
-  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/?ref=x', method: 'GET' })).toBe('/play?ref=x')
-  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/glasscut/', method: 'HEAD' })).toBe('/play/glasscut')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/?ref=x', method: 'GET' })).toBe('https://duelwise.app/play?ref=x')
+  expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/glasscut/', method: 'HEAD' })).toBe('https://duelwise.app/play/glasscut')
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/', method: 'GET' })).toBeNull()
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/play', method: 'GET' })).toBeNull()
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/play/', method: 'POST' })).toBeNull()
   expect(trailingSlashRedirect({ url: 'https://duelwise.app/api/finish/', method: 'GET' })).toBeNull()
+})
+
+test('the trailing slash redirect is always an absolute same-origin address, never protocol-relative or a loop', () => {
+  const to = (path: string) => trailingSlashRedirect({ url: `https://duelwise.app${path}`, method: 'GET' })
+  expect(to('//evil.com/')).toBeNull()
+  expect(to('/\\evil.com/')).toBeNull()
+  expect(to('///')).toBeNull()
+  expect(to('///?a=1')).toBeNull()
+  expect(to('/play//')).toBe('https://duelwise.app/play')
+  expect(to('/play/?ref=x')).toBe('https://duelwise.app/play?ref=x')
+  expect(to('/icons/icon-512.png/')).toBeNull()
+  for (const p of ['/play//', '/a/b/']) expect(new URL(to(p)!).origin).toBe('https://duelwise.app')
 })

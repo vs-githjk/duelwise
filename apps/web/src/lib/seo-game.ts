@@ -19,61 +19,61 @@ const GAME_TEXT: Record<GameId, { h1: string; intro: string; levels: string; str
   chess: {
     h1: 'Chess vs AI: play four levels of opponent',
     intro: 'Chess against four AI opponents, each one tuned to play like players of a different strength. Start with Pip and work up to Sable. A match runs in your browser, and you do not need an account to play.',
-    levels: 'Pip plays like players in the lowest rating band on Lichess, so its mistakes are the ordinary ones and never wild. Marlow plays like the middle band, drawing from the full spread of moves real players choose, but it will not hang a piece. Vesper picks from what a top band player would most likely play, always takes a mate it sees, and will not repeat a position it is winning. Sable is different in kind: it searches ahead with a learned position evaluator inside a fixed search budget, so it calculates where the others imitate.',
+    levels: "Pip plays like players in a low Lichess rating band and skips very unlikely moves, so its slips are the ordinary kind; it plays a checkmate in one when it has it. Marlow plays like a middle band player and also screens its candidate moves with a short material check, dropping a move that loses material to the best reply. Vesper follows a higher band's most likely moves under a stricter version of that screen, and when its own evaluation says it is clearly ahead it avoids repeating a position if another move exists. Sable searches with a learned position evaluator on a fixed node budget, so its move depends on the position and not on how fast your device is.",
     strategy: [
-      'Before every move, ask what the last move attacks and what it threatens against your king. Marlow and Vesper skip moves that hang material, so a trap that only wins a piece in one move rarely works against them.',
-      'Aim for a lasting advantage instead: a safer king, a more active piece, a pawn that cannot be stopped. Each match gives you White or Black at random, so be ready to defend as well as attack.',
+      'Before every move, ask what the last move attacks and what it threatens against your king. Marlow and Vesper screen out moves that lose material in a short look ahead, so a trap that wins a piece in one or two moves rarely works against them.',
+      'Aim for a lasting advantage instead: a safer king, a more active piece, a passed pawn. Each match gives you White or Black at random, so be ready to defend as well as attack.',
     ],
   },
   four: {
     h1: 'Four in a Row vs AI: drop discs, line up four',
     intro: 'Take turns dropping discs into a seven column grid and line up four of yours across, up and down or diagonally. Four AI opponents wait, each stronger than the last. It is free and runs in your browser.',
-    levels: 'Pip plays a learned policy with a little randomness and only a very short look-ahead, so it misses plans that take more than a move or two. Marlow keeps some randomness but always takes a win or blocks a threat it can see coming. Vesper looks further ahead than Marlow before each move. Sable runs the deepest search on the site, within about a second and a half, so it is the level where a small slip usually decides the game.',
+    levels: "Pip searches only a little, with six simulations a move, and picks with a touch of randomness. Marlow plays its network's judgement directly with some randomness, but always takes an immediate win and blocks an open one-move threat. Vesper adds a real search of 120 simulations a move. Sable searches the most, up to 800 simulations within about a second and a half a move, and uses a solver later in the game.",
     strategy: [
       'Watch for a line your opponent can complete next turn, and look at the cell above each column before you drop. A disc that lets them play on top of it can hand them a win.',
-      'Try to build two threats at once. Marlow and the levels above will block a single threat, but one disc cannot block two. Each match decides at random whether you drop first or second, and a full board with no line is a draw.',
+      'Try to build two threats at once. Marlow blocks an open one-move threat, and one disc cannot block two. Each match decides at random whether you drop first or second, and a full board with no line is a draw.',
     ],
   },
   holdem: {
     h1: "Heads-Up Hold'em: poker vs computer",
     intro: "One on one Texas hold'em against an AI opponent, played for play chips only. Choose a short or longer match, and bluff, call or fold your way past Pip, Marlow, Vesper and Sable. Nothing here involves real money.",
-    levels: 'Pip calls often and raises cautiously, so it rarely folds and rarely bets big. Marlow also calls often, but it avoids going all in with weaker starting hands. Vesper mixes its bets and protects strong starting hands. Sable mixes its choices too and protects strong starting hands, which makes its bets harder to read than the other three.',
+    levels: 'Pip calls often and raises cautiously, so it rarely folds and rarely bets big. Marlow also calls often, but it avoids going all in with weaker starting hands. Vesper mixes its bets and protects strong starting hands. Sable also mixes its choices and protects strong starting hands, so its bets give you less to go on.',
     strategy: [
-      'Every hand starts with 100 chips each, and if a player loses all 100 in one hand the match ends at once and that player loses. Size your bets knowing that one big mistake can finish the whole match.',
-      'You can fold when the cost of staying in is too high, and a fold costs far less than a call you regret. Choose 5, 10, 15 or 30 hands before you start; a shorter match leaves less time to recover from one bad hand.',
+      'Every hand starts with 100 chips each. In a counted match, a player who loses all 100 in one hand loses the match at once, so size your bets knowing that one big mistake can finish it. In a practice match a busted player buys back in for free.',
+      'You can fold when the cost of staying in is too high. Choose 5, 10, 15 or 30 hands before you start; a shorter match leaves less time to recover from one bad hand.',
     ],
   },
   word: {
     h1: 'Word Duel: word guess game vs AI',
     intro: 'You and an AI opponent race to solve the same hidden five-letter word, with six guesses each. You see the markers on its guesses but never its letters. Four opponents wait, from careless Pip to sharp Sable.',
-    levels: 'Pip guesses any word that fits what it knows and sometimes overlooks a clue. Marlow guesses the most common word that fits every clue. Vesper picks the guess from the remaining candidates that splits them best, so each guess teaches it as much as possible. Sable looks one further guess ahead and chooses from every allowed word, even ones that cannot be the answer.',
+    levels: 'Pip guesses any word that fits what it knows, and about 45 times in 100 guesses it forgets one earlier row of markers, so it sometimes plays a word that breaks a clue. Marlow guesses the most common word that fits every clue, and opens with one of the six most common answers. Vesper picks the guess from the remaining candidates that splits them best, opening with one of the starters within a tenth of a bit of the best split. Sable looks one further guess ahead and may choose from every allowed word, not only the ones that could be the answer.',
     strategy: [
       'Use the markers carefully: a green dot is the right letter in the right spot, a yellow ring means the letter is in the word elsewhere, and a grey dash means no remaining match. Repeated letters are counted, so a second copy of a letter can be grey even when the first is green.',
-      "You see your opponent's markers but not their letters, which tells you how close they are. If they are far ahead, a safe guess may not be enough; if you both solve in the same round, it is a draw.",
+      "You see your opponent's markers but not their letters, which tells you how close they are. If you both solve in the same round, or neither solves, it is a draw.",
     ],
   },
   fighter: {
     h1: 'Tinderbox: 1v1 fighting game vs AI',
     intro: 'A two dimensional fighting game where you win a best of three against an AI fighter. Move, jump, crouch, strike and throw, and learn when each opponent leaves a gap. It runs in your browser on a phone or a desktop: touch controls on a phone, keyboard on desktop.',
-    levels: 'Pip fights in short strings, blocks late and never punishes a mistake, so it is a good place to learn the controls. Marlow anti-airs on reaction, which makes jumping in risky, but it drops long combos. Vesper punishes whiffed attacks and lands full combos when it counter hits you. Sable reacts at the minimum delay the site allows and still blocks like a person, so every habit you have gets answered.',
+    levels: "Easy (Pip) waits 18 frames, about 300 ms, before reacting and is limited to 75 actions a minute. Medium (Marlow) has the same reaction delay but is allowed 95 actions a minute. Hard (Vesper) reacts in 12 frames, about 200 ms, and may use 240 actions a minute. Sable reacts at the site's minimum delay of 3 frames, about 50 ms, with no cap on actions. The first three share one trained network, so what you feel is the difference in speed, not a different plan.",
     strategy: [
       'Keep an eye on the clock and your health. A round ends when health runs out or time does, and at time out the player with more health wins the round, so a small lead can be defended.',
-      'Against the levels that punish, do not swing at air. A missed attack is exactly what Vesper looks for. On a phone, hold the device sideways: the left stick moves, jumps and crouches, and the buttons on the right attack.',
+      'A slower opponent leaves gaps between its actions: against Pip and Marlow, use them. On a phone, hold the device sideways: the left stick moves, jumps and crouches, and the buttons on the right attack.',
     ],
   },
   arena: {
     h1: 'Coldstore: 1v1 shooter vs AI bots',
     intro: 'A first-person shooter played one on one against an AI bot. Buy equipment at the start of each round, use cover, and win more rounds than your opponent. It runs in your browser on a phone, turned sideways with touch controls, or on desktop with keyboard and mouse.',
-    levels: 'Pip walks open lanes and aims after you do, so you can win the first shot by being ready. Marlow plays like Pip but reacts faster and turns quicker. Vesper pre-aims the common peeks and wins first contact, so it punishes predictable routes. Sable counter-aims quickly at any range, which leaves cover and timing as your best tools.',
+    levels: "Easy (Pip) reacts after 24 frames, about 400 ms, is limited to 50 actions a minute, and aims with the widest wobble and the slowest turn. Medium (Marlow) has the same reaction delay, but 70 actions a minute, a quicker turn and less aim wobble; Easy and Medium use the same network. Hard (Vesper) reacts in 12 frames, about 200 ms, with 240 actions a minute and much steadier aim. Sable reacts at the site's minimum delay of 3 frames, about 50 ms, with no cap on actions or turn speed and no aim wobble.",
     strategy: [
       'Buy your equipment at the start of each round, and use cover to stay alive while you reload. The match ends at seven round wins or after 13 rounds, and at time out the player with more health wins the round.',
-      'Change your angles. Vesper expects the common peeks, so peek from somewhere else or wait for it to come to you. On a phone, turn the device sideways: the left stick moves, you drag the right side to aim, and you hold Fire to shoot.',
+      'Against the slower levels, a quick first shot matters most. Move between cover rather than across open ground. On a phone, turn the device sideways: the left stick moves, you drag the right side to aim, and you hold Fire to shoot.',
     ],
   },
   fleet: {
     h1: 'Stormglass: sea battle game vs AI',
     intro: 'Place five ships on a grid, then take turns firing at the other fleet until one side is sunk. The opponent cannot see your ships and you cannot see theirs. Four AI opponents wait, each with its own way of hunting.',
-    levels: 'Pip hunts every other square and follows up a hit only some of the time, so a damaged ship can survive it. Marlow hunts where ships fit best but still follows up a hit only about half the time. Vesper hunts where ships fit best, then works around a hit. Sable fires at the most likely square every time, whether it is hunting or finishing, so it never picks a square it rates less likely.',
+    levels: 'Pip hunts on a checkerboard pattern and follows up an open hit about six times in ten. Marlow hunts where its probability map says ships fit best, but follows up a hit only about half the time. Vesper hunts the same way and works around every open hit. Sable uses its probability map to choose every shot, whether it is hunting or finishing a ship.',
     strategy: [
       'Place five ships of length 5, 4, 3, 3 and 2, and spread them out. The smallest ship hides in the gaps you have not checked, so when it is the last one left, search the squares between your earlier misses.',
       'A flame means a hit and a grey dot a miss. The fleet tally shows which enemy ships are still afloat, so use it to decide which size of ship you are hunting. In a counted match the server keeps the enemy fleet, so nobody can see it early.',
@@ -82,7 +82,7 @@ const GAME_TEXT: Record<GameId, { h1: string; intro: string; levels: string; str
   slack: {
     h1: 'Crosscurrent: reversi style game vs AI',
     intro: 'A reversi style board game: place a disc so that a line of your opponent’s discs ends in one of yours, and every disc in the line flips. Corners are gold and edges are hard to flip. Four AI opponents wait.',
-    levels: "Pip grabs the most discs it can and loves a corner, so it plays greedily. Marlow knows which squares matter and looks a short way ahead. Vesper looks a few moves ahead and limits your options. Sable looks furthest ahead and works out the endgame exactly when it can, so the last few moves are where it is hardest to beat.",
+    levels: 'Pip counts the discs each move would flip, adds a bonus for corners, and plays a random legal move about 1 time in 5, so it usually favours big flips and corners. Marlow searches three moves ahead. Vesper searches four moves ahead and also weighs how many moves each side will have, which is how it limits your options. Sable searches six moves ahead with the same weighing and solves the ending exactly once eight or fewer cells are empty.',
     strategy: [
       'Flipping the most discs is rarely the best move. Giving your opponent few cells to play often is, because a player with no legal move must pass. Corners can never be flipped and edges are hard to flip, so aim for them.',
       'A ring marks each cell where you may place, and small dots show the discs that would flip. Look at what your move opens up for the other side before you play. Each match gives you the dark or the pale discs at random.',
@@ -91,18 +91,18 @@ const GAME_TEXT: Record<GameId, { h1: string; intro: string; levels: string; str
   penalty: {
     h1: 'Twelve Yards: penalty shootout vs AI',
     intro: 'A penalty shootout of five kicks each, then sudden death if it is level. You choose where to shoot or which way to dive at the same moment as your opponent, so nobody sees the other pick first. Habits get read, so mix it up.',
-    levels: 'Pip has a favourite corner and mostly sticks to it, so you can learn it within a few kicks. Marlow dives where you last shot and shoots away from where you dive. Vesper reads your last few kicks and leans towards swapping corners, loosely enough that you cannot name its next kick. Sable watches for your habits during the match and keeps its own kicks unpredictable; a player who truly mixes can hold it to about even.',
+    levels: 'Pip has a favourite corner and its mirror, blended with a wider mix, so a habit shows but other zones turn up too. Marlow favours shooting away from the side you dived to most, and as keeper favours covering your last shot, mixing in other choices. Vesper reads your last few kicks and leans towards swapping corners, loosely enough that its next kick is hard to name. Sable gives more weight to what it has seen you do, up to a cap, and keeps the rest of its choice mixed, so a player who truly mixes can hold it to about even.',
     strategy: [
       'Both of you choose at the same moment, so nobody sees the other pick first. A side that always picks the same corner gets read, so mix it up and watch what your opponent keeps doing.',
-      'Top corners are hard to reach, and down the middle only scores if the keeper dives. A match is five kicks each, and if it is level it goes to sudden death, one kick each, until someone is ahead.',
+      'Top corners are hard to reach. A shot down the middle usually scores past a keeper who dives, but has only about a 3 in 100 chance if the keeper stays. A match is five kicks each; if it is level it goes to sudden death for up to 12 extra rounds each, and then it is a draw.',
     ],
   },
   puck: {
     h1: 'Glasscut: air hockey vs AI',
     intro: 'A fast table game of air hockey against an AI opponent. Slide your mallet, hit the puck into the other end, and be first to seven goals. It works with a mouse or a finger and needs no account.',
-    levels: 'Pip is hand-written rather than trained: it chases the puck and hits it back. Marlow is a trained agent with its own network and slower hands, so it reacts a little later and less sharply than Vesper. Vesper is a trained agent that plays behind a human reaction delay and a capped mallet. Sable is a trained agent with the fastest mallet and the shortest reaction delay in the cast.',
+    levels: 'Pip is hand-written rather than trained: it chases the puck and hits it back, with a reaction delay of about 300 ms. The other three are trained agents. Marlow reacts after about 250 ms, Vesper after about 200 ms, and Sable after about 150 ms, the shortest of the four Glasscut opponents. Their mallets get faster and their aim steadier with each level, with Sable the fastest.',
     strategy: [
-      'Hit the puck off the side wall to change the angle. A straight shot is easy to see coming. First to 7 goals wins, or the lead when six minutes are up, and a level score goes to a sudden-death goal.',
+      'Hit the puck off the side wall to change the angle. A straight shot is easy to see coming. First to 7 goals wins, or the lead when six minutes are up, and a level score goes to a sudden-death goal; a match that is still level after 10 minutes in total is a draw.',
       'A puck that sits in one half of the table for seven seconds goes to the other side, so nobody can stall. On a phone, put a finger anywhere on the table and drag: the mallet moves the way your finger moves.',
     ],
   },

@@ -37,9 +37,18 @@ export function trailingSlashRedirect(req: { url: string; method: string }): str
   } catch {
     return null
   }
-  const path = u.pathname.toLowerCase()
-  if (path.length < 2 || !path.endsWith('/') || path.startsWith('/api/') || path.startsWith('/_') || path.startsWith('/assets/')) return null
-  return `${u.pathname.replace(/\/+$/, '')}${u.search}`
+  // Only a path that starts with exactly one slash is a page path; '//host/' style paths are left to the router.
+  if (!u.pathname.endsWith('/') || u.pathname.length < 2 || u.pathname.startsWith('//')) return null
+  const lower = u.pathname.toLowerCase()
+  if (lower.startsWith('/api/') || lower.startsWith('/_') || lower.startsWith('/assets/')) return null
+  // The target is rebuilt from the parsed address: one leading slash, no trailing slashes, same origin, so it can never be protocol-relative.
+  const trimmed = u.pathname.replace(/\/+$/, '')
+  const last = trimmed.split('/').pop() ?? ''
+  if (last.includes('.')) return null
+  const target = new URL(u.origin)
+  target.pathname = trimmed || '/'
+  target.search = u.search
+  return target.href
 }
 
 /** Registered in start.ts: a permanent redirect for the duplicate host, before any page work. */

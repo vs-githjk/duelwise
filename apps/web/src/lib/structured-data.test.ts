@@ -11,8 +11,8 @@ test('home carries a WebSite and an Organization that agree on name and address'
   expect(site).toMatchObject({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Duelwise', url: 'https://duelwise.app' })
   expect(org).toMatchObject({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Duelwise', url: 'https://duelwise.app' })
   expect(String(org!.logo)).toStartWith('https://duelwise.app/')
-  // Only profiles that really are Duelwise's: the public repository for the site.
-  expect(org!.sameAs).toEqual(['https://github.com/vs-githjk/duelwise'])
+  // No sameAs: the public repository identifies the software, not the publisher.
+  expect(org!.sameAs).toBeUndefined()
 })
 
 test('every game page has a VideoGame with the required shape and no ratings', () => {
