@@ -108,7 +108,15 @@ function RootDocument({ children }: { children: ReactNode }) {
           </header>
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 pb-16 outline-none md:px-10">{children}</main>
           <footer className="border-t border-line">
-            <nav className="mx-auto flex max-w-content flex-wrap gap-x-2 px-4 py-4 text-sm text-muted md:px-10" aria-label="Site">
+            <nav className="mx-auto flex max-w-content flex-wrap items-center gap-x-2 px-4 pt-4 text-sm text-muted md:px-10" aria-label="Play links" data-testid="footer-games">
+              <span className="px-2 font-semibold text-ink">Games</span>
+              {Object.values(PRODUCT.games).map((g) => (
+                <Link key={g.slug} to="/play/$game" params={{ game: g.slug }} className="inline-flex min-h-11 items-center px-2 hover:text-ink">
+                  {g.displayName}
+                </Link>
+              ))}
+            </nav>
+            <nav className="mx-auto flex max-w-content flex-wrap gap-x-2 px-4 pb-4 text-sm text-muted md:px-10" aria-label="Site">
               {[
                 { to: '/ai', label: 'The AI' },
                 { to: '/settings', label: 'Settings' },

@@ -39,7 +39,7 @@ test.describe('music', () => {
     await page.goto('/play')
     await page.getByRole('heading').first().click()
     await page.goto('/play/chess')
-    await page.getByRole('heading', { name: 'Chess' }).click()
+    await page.getByRole('heading', { level: 1 }).click()
     await page.goto('/leaderboard/chess')
     await page.getByRole('heading').first().click()
     await page.waitForTimeout(1500)

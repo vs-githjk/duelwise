@@ -16,9 +16,9 @@ export const guides: Record<GameId, Guide> = {
   },
   holdem: {
     goal: 'Finish the match with a higher chip total than your opponent.',
-    steps: ['Each hand starts with two private cards and forced bets.', 'Use the shared cards as they appear to make your best five card hand.', 'Choose whether to check, bet, call, raise, or fold when available.', 'A hand ends when someone folds or the remaining hands are compared.', 'Every hand starts with 100 chips each. Choose 5, 10, 15 or 30 hands. If a player loses all 100 chips in one hand, the match ends at once and that player loses.', 'You can leave the table after any finished hand. The match is scored on the chips so far and is unrated.'],
+    steps: ['Each hand starts with two private cards and forced bets.', 'Use the shared cards as they appear to make your best five card hand.', 'Choose whether to check, bet, call, raise, or fold when available.', 'A hand ends when someone folds or the remaining hands are compared.', 'Every hand starts with 100 chips each. Choose 5, 10, 15 or 30 hands. In a counted match, if a player loses all 100 chips in one hand, the match ends at once and that player loses; in a practice match a busted player buys back in for free.', 'You can leave the table after any finished hand. The match is scored on the chips so far and is unrated.'],
     controls: [{ keys: 'Mouse or touch', action: 'choose an action and bet size' }, { keys: 'Tab', action: 'move between controls' }, { keys: 'Enter or Space', action: 'press a button' }],
-    win: 'If a player loses all 100 chips in one hand, they lose the match. Otherwise the player ahead in total chips after the last hand wins; equal totals are a draw.', tip: 'You can fold when the cost of staying in is too high.',
+    win: 'In a counted match, a player who loses all 100 chips in one hand loses the match. Otherwise the player ahead in total chips after the last hand wins; equal totals are a draw.', tip: 'You can fold when the cost of staying in is too high.',
   },
   word: {
     goal: 'Solve the same hidden five-letter word before your opponent.',
@@ -52,7 +52,7 @@ export const guides: Record<GameId, Guide> = {
   },
   penalty: {
     goal: 'Score more penalties than your opponent in a shootout of five kicks each.',
-    steps: ['Each match gives you the first kick or the second kick at random. You and your opponent take turns: one kicks, the other keeps goal.', 'Kicking: drag from the ball to a spot in the goal and lift, or tap a spot and tap it again. Nine spots, so the middle is yours too.', 'In goal: pick one of five dives, left high, left low, stay, right high or right low. Both of you choose at the same moment, so nobody sees the other pick first.', 'A kick can be saved, or miss the frame. Top corners are hard to reach, down the middle only scores if the keeper dives. If it is level after five each, it goes to sudden death, one kick each, until someone is ahead (a draw after twelve extra rounds).'],
+    steps: ['Each match gives you the first kick or the second kick at random. You and your opponent take turns: one kicks, the other keeps goal.', 'Kicking: drag from the ball to a spot in the goal and lift, or tap a spot and tap it again. Nine spots, so the middle is yours too.', 'In goal: pick one of five dives, left high, left low, stay, right high or right low. Both of you choose at the same moment, so nobody sees the other pick first.', 'A kick can be saved, or miss the frame. Top corners are hard to reach, a shot down the middle rarely scores against a keeper who stays (about 3 in 100). If it is level after five each, it goes to sudden death, one kick each, until someone is ahead (a draw after twelve extra rounds).'],
     controls: [{ keys: 'Touch or mouse', action: 'drag from the ball to a spot and lift to shoot, or tap a spot and tap it again' }, { keys: 'Tab and Enter or Space', action: 'move between the spots and pick one, then press Shoot or Save' }, { keys: 'Tap during the replay', action: 'skip to the next kick' }],
     win: 'The side with more goals wins. Stopping early is allowed once a side cannot be caught.', tip: 'A side that always picks the same corner gets read. Mix it up, and watch what your opponent keeps doing.',
   },
@@ -60,7 +60,7 @@ export const guides: Record<GameId, Guide> = {
     goal: 'Score on the other end of the table. First to 7 goals wins.',
     steps: ['Slide your mallet to hit the puck into their goal. You defend the near end and your mallet stays in your half.', 'On a phone, put a finger anywhere on the table and drag: the mallet moves the way your finger moves, and nothing jumps when you touch down. With a mouse, the mallet follows the cursor.', 'After a goal, the side that was scored on serves. A short pause shows who has the puck.', 'A puck that sits in one half for seven seconds goes to the other side, so nobody can stall. At six minutes, the side ahead wins; if it is level, the next goal wins.'],
     controls: [{ keys: 'Touch', action: 'drag anywhere on the table to move your mallet' }, { keys: 'Mouse or trackpad', action: 'move the cursor, the mallet follows' }],
-    win: 'First to 7 goals, or the lead when six minutes are up. A level score goes to a sudden-death goal.', tip: 'Hit it off the side wall to change the angle. A straight shot is easy to see coming.',
+    win: 'First to 7 goals, or the lead when six minutes are up. A level score goes to a sudden-death goal, and a match still level at ten minutes is a draw.', tip: 'Hit it off the side wall to change the angle. A straight shot is easy to see coming.',
   },
 }
 

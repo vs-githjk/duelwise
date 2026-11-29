@@ -30,7 +30,8 @@ export default defineConfig({
   // Every e2e request carries the test marker, so the owner page counts these runs as test traffic.
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', storageState: guidesSeen, extraHTTPHeaders: { 'x-dw-test': '1' } },
   // Playwright starts Chromium with --mute-audio; Vidyut wants to hear that a run is going, so the flag is dropped (also for the WebKit config, which spreads this one).
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { ignoreDefaultArgs: ['--mute-audio'] } } }],
+  // Set DW_MUTE=1 to keep it (overnight and unattended runs).
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: process.env.DW_MUTE ? { args: ['--mute-audio'] } : { ignoreDefaultArgs: ['--mute-audio'] } } }],
   webServer: {
     command: `bun run dev`,
     cwd: import.meta.dirname,

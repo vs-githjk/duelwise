@@ -6,6 +6,7 @@ import { LEVELS } from '../../lib/level-info'
 import { writeCall } from '../../lib/progress'
 import { personaFor } from '../../personas'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
+import { noindexHead } from '../../lib/site-meta'
 
 /** The name a share link uses for a level: the opponent's first name in lower case (vesper), or the level word (hard). */
 function levelFromParam(raw: string): Level | null {
@@ -22,7 +23,7 @@ export const Route = createFileRoute('/c/$game/$level')({
   beforeLoad: ({ params }) => {
     if (!gameBySlug(params.game) || !levelFromParam(params.level)) throw notFound()
   },
-  head: ({ params }) => ({ meta: [{ title: `${PRODUCT.games[gameBySlug(params.game)!]?.displayName ?? 'Play'} | ${PRODUCT.name}` }] }),
+  head: ({ params }) => noindexHead(`${PRODUCT.games[gameBySlug(params.game)!]?.displayName ?? 'Play'} | ${PRODUCT.name}`),
   component: SharedCall,
 })
 

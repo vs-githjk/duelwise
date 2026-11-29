@@ -23,6 +23,8 @@ function watch(page: Page): string[] {
 async function expectAboveFold(page: Page) {
   const vh = page.viewportSize()!.height
   for (const id of ['near-miss', 'rematch']) {
+    // The verdict slides into view (a smooth scroll that can be a second long on a tall page), so wait for it to settle before judging where it ended up.
+    await expect.poll(async () => (await page.getByTestId(id).boundingBox())?.y ?? -1, { message: `${id} top`, timeout: 5000 }).toBeGreaterThanOrEqual(0)
     const b = await page.getByTestId(id).boundingBox()
     expect(b, id).not.toBeNull()
     expect(b!.y, `${id} top`).toBeGreaterThanOrEqual(0)

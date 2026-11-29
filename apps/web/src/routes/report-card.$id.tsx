@@ -17,11 +17,11 @@ export const Route = createFileRoute('/report-card/$id')({
         if (wantsPng) {
           const png = await getCardPng(id, link, site)
           if (!png) return NOT_FOUND()
-          return new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300' } })
+          return new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' } })
         }
         const svg = await getCardSvg(id, link)
         if (!svg) return NOT_FOUND()
-        return new Response(svg, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=300' } })
+        return new Response(svg, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' } })
       },
     },
   },

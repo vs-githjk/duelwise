@@ -16,8 +16,9 @@ import { orUnavailable } from '../../lib/unavailable'
 import { looksOffline } from '../../components/ErrorBoundary'
 
 export const Route = createFileRoute('/leaderboard/$game')({
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     if (!gameBySlug(params.game)) throw notFound()
+    return { seoHead: (await import('../../lib/seo-head')).gameHead('leaderboard', params.game) }
   },
   loader: async ({ params }) => {
     const game = gameBySlug(params.game)!
@@ -26,10 +27,7 @@ export const Route = createFileRoute('/leaderboard/$game')({
       return { ...view, board }
     }, looksOffline)
   },
-  head: ({ params }) => {
-    const id = gameBySlug(params.game)
-    return { meta: [{ title: `${id ? PRODUCT.games[id].displayName : 'Game'} leaderboard | ${PRODUCT.name}` }] }
-  },
+  head: ({ match }) => match.context.seoHead ?? { meta: [{ title: `Leaderboard | ${PRODUCT.name}` }] },
   component: Leaderboard,
 })
 
@@ -75,6 +73,9 @@ function Leaderboard() {
           ))}
         </nav>
       </div>
+      <Link to="/play/$game" params={{ game: PRODUCT.games[id].slug }} className="inline-flex min-h-11 w-fit items-center rounded-control bg-action px-5 font-semibold text-action-ink" data-testid="board-play-link">
+        Play {PRODUCT.games[id].displayName}
+      </Link>
       <LevelColumns board={board} id={id} />
       <section className="grid max-w-3xl gap-4" aria-labelledby="ratings-h" data-testid="ratings-section">
       <h2 id="ratings-h" className="font-display text-display-sm">Ratings</h2>

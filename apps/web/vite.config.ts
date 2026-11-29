@@ -85,7 +85,7 @@ const SECURITY_HEADERS = {
 }
 
 export default defineConfig({
-  define: { __DUELWISE_BUILD__: JSON.stringify(BUILD_ID) },
+  define: { __DUELWISE_BUILD__: JSON.stringify(BUILD_ID), __DUELWISE_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   // The dev error overlay is off: a request a page cancels while navigating makes Vite report "aborted" to every open page, and the full-screen
   // overlay then blocks clicks (it failed unrelated e2e specs at random). Compile errors still print in the terminal and the browser console.
   server: { port: webPort(), strictPort: true, hmr: { overlay: false } },

@@ -10,6 +10,8 @@ import { getDashboardData } from '../../server/landing-fns'
 import type { MyRecord } from '../../server/landing'
 import { lastMatchesLabel } from '../../lib/copy'
 import { dayLabel, localDays, type LocalDay } from '../../lib/local-days'
+import { pageHead } from '../../lib/site-meta'
+import { PAGE_SEO } from '../../lib/seo-pages'
 
 export const Route = createFileRoute('/play/')({
   loader: async () => {
@@ -21,7 +23,7 @@ export const Route = createFileRoute('/play/')({
     )
     return { extras, dash: await getDashboardData() }
   },
-  head: () => ({ meta: [{ title: `Games | ${PRODUCT.name}` }] }),
+  head: () => pageHead({ path: '/play', ...PAGE_SEO.play }),
   component: PlayIndex,
 })
 
@@ -126,10 +128,19 @@ function PlayIndex() {
   const { extras, dash } = Route.useLoaderData()
   const mine = dash.mine
   const [gate, setGate] = useWelcomeGate()
-  if (gate === 'checking') return <div className="min-h-[60dvh]" aria-busy="true" data-testid="play-loading" />
-  if (gate === 'welcome') return <Welcome onDone={() => setGate('done')} />
+  // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
+  // A first-time visitor gets the welcome as a cover over the picker, not instead of it: the server's picker never visibly swaps for another page, and its links stay for crawlers.
+  const welcome = gate === 'welcome'
+  // While the cover is up nothing behind it can take focus: the site header, footer and skip link go inert with the picker, and come back the moment it closes.
+  useEffect(() => {
+    if (!welcome) return
+    const outside = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="skip-link"], body > div > header, body > div > footer'))
+    for (const el of outside) el.inert = true
+    return () => { for (const el of outside) el.inert = false }
+  }, [welcome])
   return (
-    <section className="grid gap-6 py-6">
+    <>
+    <section className="grid gap-6 py-6" aria-hidden={welcome || undefined} inert={welcome || undefined}>
       <h1 className="font-display text-display-md md:text-display-lg">Pick a game</h1>
 
       {mine && <MyDashboard mine={mine} />}
@@ -149,5 +160,13 @@ function PlayIndex() {
         ))}
       </ul>
     </section>
+    {welcome && (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas px-4 md:px-10" data-testid="welcome-cover">
+        <div className="mx-auto max-w-content">
+          <Welcome onDone={() => setGate('done')} />
+        </div>
+      </div>
+    )}
+    </>
   )
 }

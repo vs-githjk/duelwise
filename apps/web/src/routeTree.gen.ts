@@ -16,6 +16,7 @@ import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AgentsGameRouteImport } from './routes/agents/$game'
 import { Route as ApiFinishRouteImport } from './routes/api/finish'
@@ -66,6 +67,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/agents/$game': typeof AgentsGameRoute
   '/api/finish': typeof ApiFinishRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/agents/$game': typeof AgentsGameRoute
   '/api/finish': typeof ApiFinishRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/agents/$game': typeof AgentsGameRoute
   '/api/finish': typeof ApiFinishRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/settings'
     | '/signin'
+    | '/sitemap.xml'
     | '/terms'
     | '/agents/$game'
     | '/api/finish'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/settings'
     | '/signin'
+    | '/sitemap.xml'
     | '/terms'
     | '/agents/$game'
     | '/api/finish'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/settings'
     | '/signin'
+    | '/sitemap.xml'
     | '/terms'
     | '/agents/$game'
     | '/api/finish'
@@ -311,6 +323,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SettingsRoute: typeof SettingsRoute
   SigninRoute: typeof SigninRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   AgentsGameRoute: typeof AgentsGameRoute
   ApiFinishRoute: typeof ApiFinishRoute
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -503,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SettingsRoute: SettingsRoute,
   SigninRoute: SigninRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   AgentsGameRoute: AgentsGameRoute,
   ApiFinishRoute: ApiFinishRoute,

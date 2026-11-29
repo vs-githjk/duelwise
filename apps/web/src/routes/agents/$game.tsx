@@ -13,20 +13,19 @@ import { funnelNotes, learnsNote, trainingStripLabel } from '../../lib/honest-co
 import { EloExplainer } from '../../components/SiteElo'
 import { LearnGraph } from '../../components/LearnGraph'
 import { getLearnView, type LearnView } from '../../server/learn-fns'
+import { agentAnswer, agentQuestion } from '../../lib/agent-answer'
 
 export const Route = createFileRoute('/agents/$game')({
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     if (!gameBySlug(params.game)) throw notFound()
+    return { seoHead: (await import('../../lib/seo-head')).gameHead('agents', params.game) }
   },
   loader: async ({ params }) => {
     const game = gameBySlug(params.game)!
     const [view, learn] = await Promise.all([getAgentsView({ data: { game } }), getLearnView({ data: { game } })])
     return { ...view, learn }
   },
-  head: ({ params }) => {
-    const id = gameBySlug(params.game)
-    return { meta: [{ title: `${id ? PRODUCT.games[id].displayName + ' AI' : 'The AI'} | ${PRODUCT.name}` }] }
-  },
+  head: ({ match }) => match.context.seoHead ?? { meta: [{ title: `The AI | ${PRODUCT.name}` }] },
   component: AgentStats,
 })
 
@@ -368,7 +367,19 @@ function AgentStats() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 py-8" data-testid="agent-stats">
       <header className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
         <div className="grid max-w-3xl gap-2">
-          <h1 className="font-display text-display-md md:text-display-lg">The AI, measured</h1>
+          <h1 className="font-display text-display-md md:text-display-lg">{agentQuestion(view.game)}</h1>
+          <p className="text-lg" data-testid="agent-answer">
+            {agentAnswer({
+              name: PRODUCT.games[view.game].displayName,
+              realtime: PRODUCT.games[view.game].kind === 'realtime',
+              measuredCount: view.registry.publishedCount,
+              champion: view.registry.levels.find((l) => l.level === 'champion')!,
+              vsHard: view.stats.vsHard.last7,
+            })}
+          </p>
+          <Link to="/play/$game" params={{ game: PRODUCT.games[view.game].slug }} className="inline-flex min-h-11 w-fit items-center rounded-control bg-action px-5 font-semibold text-action-ink" data-testid="agents-play-link">
+            Play {PRODUCT.games[view.game].displayName}
+          </Link>
           <p className="text-muted">
             One opponent per game. Strength numbers come from tests or counted matches; an unmeasured level is in training.
           </p>

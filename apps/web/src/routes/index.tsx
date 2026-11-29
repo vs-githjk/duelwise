@@ -5,12 +5,14 @@ import { Hero } from '../components/Hero'
 import { LEVELS } from '../lib/level-info'
 import { personaFor } from '../personas'
 import { HowItLearns } from '../components/HowItLearns'
-import { HOME_URL_META, SHARE_TITLE } from '../lib/site-meta'
+import { pageHead } from '../lib/site-meta'
+import { PAGE_SEO } from '../lib/seo-pages'
+import { homeJsonLd, jsonLdScript } from '../lib/structured-data'
 import { getLandingData } from '../server/landing-fns'
 
 export const Route = createFileRoute('/')({
   loader: () => getLandingData(),
-  head: () => ({ meta: [{ title: SHARE_TITLE }, HOME_URL_META] }),
+  head: () => ({ ...pageHead({ path: '/', ...PAGE_SEO.home }), scripts: homeJsonLd().map(jsonLdScript) }),
   component: Landing,
 })
 

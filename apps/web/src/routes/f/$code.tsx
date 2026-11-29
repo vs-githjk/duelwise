@@ -3,6 +3,7 @@ import { PRODUCT } from '@duelwise/core/src/product'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
 import { JoinRoom } from '../../games/friends/Challenge'
 import { renderRemoteGame } from '../../games/friends/RemoteGame'
+import { noindexHead } from '../../lib/site-meta'
 
 // A friend's invitation: duelwise.app/f/<code>. A first-time visitor meets the one-time name welcome (a name is optional, a guest is welcome),
 // then joins the room as the second player. The code says nothing about the host; nothing is stored about this visit.
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/f/$code')({
     const { ROOM_CODE } = await import('@duelwise/core/src/duel/token')
     if (!ROOM_CODE.test(params.code.toUpperCase())) throw notFound()
   },
-  head: () => ({ meta: [{ title: `Join a friend's game | ${PRODUCT.name}` }, { name: 'robots', content: 'noindex' }] }),
+  head: () => noindexHead(`Join a friend's game | ${PRODUCT.name}`),
   component: Invitation,
 })
 

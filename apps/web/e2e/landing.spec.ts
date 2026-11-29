@@ -47,7 +47,7 @@ test.describe('landing', () => {
   test('the hero is the fight card: the challenge, four opponents with real records, one Step in to the game picker', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Can you beat my agents?')
-    await expect(page).toHaveTitle('Duelwise: Can you beat my agents?')
+    await expect(page).toHaveTitle('Duelwise: Free 1v1 Games vs AI, Chess, Poker, Four in a Row')
     for (const level of LEVELS) {
       const card = page.getByTestId(`fighter-${level}`)
       await expect(card).toBeVisible()
@@ -78,8 +78,9 @@ test.describe('landing', () => {
       await expect(info.locator('a, button')).toHaveCount(0)
       await expect(page.getByTestId(`game-card-${game}`)).toHaveCount(0)
     }
-    // No anchor anywhere on the landing goes to a game page, a shared-card link or the stand-alone training link.
-    const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((a) => a.getAttribute('href') ?? ''))
+    // No anchor outside the footer's Games row goes to a game page, a shared-card link or the stand-alone training link. The footer's Games row (on every page, so search engines find the game pages) is the one exception.
+    await expect(page.getByTestId('footer-games').locator('a')).toHaveCount(Object.keys(PRODUCT.games).length)
+    const hrefs = await page.locator('a[href]').evaluateAll((els) => els.filter((a) => !a.closest('[data-testid="footer-games"]')).map((a) => a.getAttribute('href') ?? ''))
     expect(hrefs.filter((h) => /^\/play\/.+/.test(h) || h.startsWith('/c/')), 'links into a game').toEqual([])
     // The four opponents, the path, the leaderboard and the learning each have their place.
     await expect(page.getByTestId('landing-path')).toBeVisible()
@@ -188,6 +189,21 @@ test.describe('welcome: the name is asked once, at the first Step in', () => {
     },
   })
 
+  test('at phone width the welcome holds focus: tabbing from the name field only reaches the cover, and nothing stays inert after Skip', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/play')
+    await expect(page.getByTestId('welcome-cover')).toBeVisible()
+    await expect(page.getByTestId('name-field')).toBeFocused()
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      // Past the last control focus leaves the page (to the browser's own bars), which shows as the body; it never lands on a header or footer link.
+      expect(await page.evaluate(() => { const a = document.activeElement; return a === document.body || a?.closest('[data-testid="welcome-cover"]') !== null }), `tab ${i + 1} stays in the cover`).toBe(true)
+    }
+    await page.getByTestId('welcome-skip').click()
+    await expect(page.getByTestId('welcome-cover')).toHaveCount(0)
+    expect(await page.evaluate(() => document.querySelectorAll('[inert], [aria-hidden="true"]:not(svg):not(img)').length)).toBe(0)
+  })
+
   test('first Step in shows the welcome, skipping goes to the picker, the second Step in goes straight to the picker', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('step-in').click()
@@ -195,7 +211,9 @@ test.describe('welcome: the name is asked once, at the first Step in', () => {
     await expect(page.getByTestId('welcome')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible()
     await expect(page.getByTestId('name-field')).toBeVisible()
-    await expect(page.getByTestId('game-card-chess')).toHaveCount(0)
+    // The picker stays underneath for crawlers, but the welcome covers it and it is out of reach: no game link a person or a screen reader can use.
+    await expect(page.getByRole('link', { name: 'Play Chess' })).toHaveCount(0)
+    await expect(page.getByTestId('welcome-cover')).toBeVisible()
     await page.getByTestId('welcome-skip').click()
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible()
     await expect(page.getByTestId('welcome')).toHaveCount(0)
@@ -297,7 +315,7 @@ test.describe('link preview tags', () => {
     expect(await content('meta[property="og:image"]')).toBe('https://duelwise.app/og/duelwise-og.png?v=5')
     expect(await content('meta[property="og:image:width"]')).toBe('1200')
     expect(await content('meta[property="og:image:height"]')).toBe('630')
-    expect(await content('meta[property="og:title"]')).toBe('Duelwise: Can you beat my agents?')
+    expect(await content('meta[property="og:title"]')).toBe('Duelwise: Free 1v1 Games vs AI, Chess, Poker, Four in a Row')
     expect(await content('meta[name="twitter:card"]')).toBe('summary_large_image')
     expect(await content('meta[name="description"]')).toBe(await content('meta[property="og:description"]'))
     expect(await page.content()).not.toMatch(/learns from every match/i)
