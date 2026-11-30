@@ -75,7 +75,8 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
   }, [game])
   const pick = usePractice()
   // "Play Practice instead" makes this match Practice without touching the saved pick, so the badge and the opponent context follow the session too.
-  const practicePick = pick || useSlowStart().phase === 'chosen'
+  const slowChosen = useSlowStart().phase === 'chosen'
+  const practicePick = pick || slowChosen
   const closeGuide = useCallback(() => setGuideOpen(false), [])
   const openGuide = () => { onOpenGuide?.(); setGuideOpen(true) }
   const cfg = PRODUCT.games[game]

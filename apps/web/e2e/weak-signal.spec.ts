@@ -66,8 +66,10 @@ test('Rated with the server hanging is not dropped: Connecting and a Practice bu
   await expect(page.getByTestId('four-board')).toHaveCount(0)
   await page.getByTestId('slow-start-practice').click()
   await expect(page.getByTestId('four-board')).toBeVisible({ timeout: 3000 })
-  await expect(page.getByTestId('slow-start-notice')).toContainText('it counts as a loss')
+  await expect(page.getByTestId('slow-start-notice')).toHaveText('Playing Practice now.')
   await expect(page.getByTestId('slow-start-practice')).toHaveCount(0)
+  // The session is Practice, so the header badge shows although the saved pick is Rated.
+  await expect(page.getByTestId('practice-badge')).toBeVisible()
 })
 
 test('a dashboard that answers after the 3.5 s limit on a working link says Slow connection, then the note goes when the data lands', async ({ page }) => {

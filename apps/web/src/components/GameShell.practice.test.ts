@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs'
 test('the Practice badge and the opponent context also follow "Play Practice instead", and the saved pick is not changed by it', () => {
   const src = readFileSync(new URL('./GameShell.tsx', import.meta.url), 'utf8')
   expect(src).toContain("useSlowStart().phase === 'chosen'")
+  // A hook is never called behind || or ?: (it broke the hook order once).
+  expect(src).not.toMatch(/\|\| use[A-Z]\w*\(/)
   expect(src).toMatch(/practice: level !== undefined && practicePick/)
   expect(src).toMatch(/\{level && practicePick \? <PracticeBadge \/> : null\}/)
   const slow = readFileSync(new URL('../lib/slow-start.ts', import.meta.url), 'utf8')
