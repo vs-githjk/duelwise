@@ -145,3 +145,8 @@ button:active, a.inline-flex:active, [role="switch"]:active { transform: scale(.
 
 /* The hero glow bleeds past the card; clip it to the page width so phones never scroll sideways. */
 .hero-scene { overflow-x: clip; overflow-clip-margin: 0; }
+
+/* The router's pending indicator: a slim bar fixed to the top of the screen that slides while a page loads. */
+.pending-bar { position: fixed; inset-inline: 0; top: 0; height: 3px; background: var(--line); overflow: hidden; z-index: 60; }
+.pending-bar::after { content: ''; position: absolute; inset-block: 0; width: 40%; background: var(--action); animation: pending-slide 1.1s ease-in-out infinite; }
+@keyframes pending-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

@@ -7,6 +7,8 @@ import { PreviewBadge } from '../../components/PreviewBadge'
 import { LEVEL_LABEL } from '../../lib/level-info'
 import { discoveredGames, extraFolders, isPlayable } from '../../games/registry'
 import { getDashboardData } from '../../server/landing-fns'
+import { loadDashboard } from '../../lib/dashboard-fallback'
+import { registryFor } from '../../lib/registries'
 import type { MyRecord } from '../../server/landing'
 import { lastMatchesLabel } from '../../lib/copy'
 import { dayLabel, localDays, type LocalDay } from '../../lib/local-days'
@@ -21,7 +23,11 @@ export const Route = createFileRoute('/play/')({
         return { folder, title: mod.meta?.title ?? folder }
       }),
     )
-    return { extras, dash: await getDashboardData() }
+    // In the browser the dashboard gets about 3.5 s: on a weak or missing connection the game list shows without it (Practice works offline).
+    // On the server (the first load) it is awaited as before, so crawlers and a good link get the full page.
+    if (typeof window === 'undefined') return { extras, dash: await getDashboardData(), offline: false }
+    const measuredOf = (g: GameId) => (['easy', 'medium', 'hard', 'champion'] as const).filter((l) => registryFor(g)?.levels[l] && registryFor(g)?.measured[l]).length
+    return { extras, ...(await loadDashboard(() => getDashboardData(), undefined, undefined, measuredOf)) }
   },
   head: () => pageHead({ path: '/play', ...PAGE_SEO.play }),
   component: PlayIndex,
@@ -125,7 +131,7 @@ function MyDashboard({ mine }: { mine: MyRecord }) {
 }
 
 function PlayIndex() {
-  const { extras, dash } = Route.useLoaderData()
+  const { extras, dash, offline } = Route.useLoaderData()
   const mine = dash.mine
   const [gate, setGate] = useWelcomeGate()
   // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
@@ -142,6 +148,12 @@ function PlayIndex() {
     <>
     <section className="grid gap-6 py-6" aria-hidden={welcome || undefined} inert={welcome || undefined}>
       <h1 className="font-display text-display-md md:text-display-lg">Pick a game</h1>
+
+      {offline && (
+        <p role="status" className="rounded-control bg-surface px-3 py-2 text-sm text-muted shadow-card" data-testid="dash-offline-note">
+          Offline: Practice still works.
+        </p>
+      )}
 
       {mine && <MyDashboard mine={mine} />}
 

@@ -10,15 +10,27 @@ export function looksOffline(error?: unknown, nav: { onLine?: boolean } | undefi
   return error instanceof TypeError && /failed to fetch|network|load failed|importing a module/i.test(error.message)
 }
 
+/** True for the game list and the game pages, where Practice runs on this device and needs no connection. */
+export function isPlayPath(path: string): boolean {
+  return path === '/play' || path.startsWith('/play/')
+}
+
 /** The friendly state for leaderboard, report and stats pages (anything that needs the server) when there is no connection. */
-export function OfflineState({ reset }: { reset?: () => void }) {
+export function OfflineState({ reset, path = typeof window === 'undefined' ? '' : window.location.pathname }: { reset?: () => void; path?: string }) {
+  const play = isPlayPath(path)
+  // On the game list itself a link back to the game list would fail the same way, so it points home instead.
+  const away = path === '/play' || path === '/play/' ? { href: '/', label: 'Back to home' } : { href: '/play', label: 'Back to games' }
   return (
     <section role="status" className="grid max-w-md gap-3 py-10" data-testid="offline-state">
-      <h1 className="font-display text-display-md">You are offline</h1>
-      <p className="text-muted">This page needs a connection. Rated matches you started online are sent when you are back online, and games you have opened still work.</p>
+      <h1 className="font-display text-display-md">{play ? 'The connection is weak' : 'You are offline'}</h1>
+      <p className="text-muted">
+        {play
+          ? 'Practice still works without a connection. Games you have opened can be played as Practice, and rated matches you started online are sent when you are back online.'
+          : 'This page needs a connection. Rated matches you started online are sent when you are back online, and games you have opened still work.'}
+      </p>
       <div className="flex flex-wrap gap-3">
-        <a href="/play" className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
-          Back to games
+        <a href={away.href} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
+          {away.label}
         </a>
         <button type="button" onClick={() => (reset ? reset() : window.location.reload())} className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 font-semibold">
           Try again

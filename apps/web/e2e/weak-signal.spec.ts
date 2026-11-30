@@ -1,0 +1,53 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// A phone with one bar of signal: the server functions never answer (hang) or the connection is refused (no signal).
+// Tapping "Step in" must still reach the game list, and a game must still start.
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+type Mode = 'hang' | 'abort'
+
+async function weaken(page: Page, mode: Mode) {
+  // The app's server functions all live under /_serverFn/ (TanStack Start).
+  await page.route('**/_serverFn/**', (route) => (mode === 'abort' ? route.abort('internetdisconnected') : undefined))
+}
+
+async function hydratedHome(page: Page) {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('step-in')).toBeVisible()
+  // Give hydration a moment so the tap is a client navigation, as it is on a real phone.
+  await page.waitForTimeout(1500)
+}
+
+for (const mode of ['hang', 'abort'] as const) {
+  test(`${mode}: tapping Step in shows the game list within 5 s with the offline note`, async ({ page }) => {
+    await hydratedHome(page)
+    await weaken(page, mode)
+    await page.getByTestId('step-in').tap()
+    await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible({ timeout: 5000 })
+    await expect(page.getByTestId('dash-offline-note')).toContainText('Offline: Practice still works.')
+    await expect(page.getByTestId('offline-state')).toHaveCount(0)
+    await expect(page.getByTestId('game-card-four')).toBeVisible()
+  })
+}
+
+test('hang: a pending indicator shows within 600 ms of the tap', async ({ page }) => {
+  await hydratedHome(page)
+  await weaken(page, 'hang')
+  await page.getByTestId('step-in').tap()
+  await expect(page.getByTestId('route-pending')).toBeVisible({ timeout: 600 })
+  await expect(page.getByTestId('route-pending')).toHaveAttribute('role', 'status')
+})
+
+test('a game page with the server hanging still starts a match within 6 s, not counted, with the reason', async ({ page }) => {
+  await page.goto('/play/four-in-a-row', { waitUntil: 'networkidle' })
+  await page.getByRole('radio', { name: /Easy/ }).check()
+  await page.getByRole('radio', { name: /Rated/ }).check().catch(() => {})
+  await weaken(page, 'hang')
+  const t0 = Date.now()
+  await page.getByRole('button', { name: 'Start match' }).click()
+  await expect(page.getByTestId('four-board')).toBeVisible({ timeout: 6000 })
+  expect(Date.now() - t0).toBeLessThan(6000)
+  await page.getByRole('button', { name: 'Resign' }).click()
+  await page.getByRole('button', { name: 'Yes, resign' }).click()
+  await expect(page.getByTestId('result-unrated')).toContainText('could not be reached')
+})

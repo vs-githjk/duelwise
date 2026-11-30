@@ -18,6 +18,9 @@ const BASE: Record<GameId, string> = {
   puck: 'Air hockey. First to 7 goals, or the lead at six minutes.',
 }
 
+/** The game in one plain sentence, for a tile that has no registry facts to add (the offline list). */
+export const baseNote = (game: GameId): string => BASE[game]
+
 /** The noun the tile counts this week's matches in. */
 export const MATCH_NOUN: Record<GameId, string> = { chess: 'games', four: 'games', holdem: 'matches', word: 'duels', fighter: 'fights', arena: 'matches', fleet: 'matches', slack: 'games', penalty: 'shootouts', puck: 'matches' }
 
