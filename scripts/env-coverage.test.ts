@@ -48,7 +48,8 @@ export function envVarsInCode(root: string = ROOT): Map<string, string> {
     for (const re of PATTERNS) {
       for (const m of text.matchAll(re)) {
         const name = m[1]!
-        if (SYSTEM.has(name) || (BUILT_IN.has(name) && re.source.includes('import'))) continue
+        // Built-ins are skipped through import.meta.env and through a bare `env.` parameter that is handed import.meta.env (friends/session.ts).
+        if (SYSTEM.has(name) || (BUILT_IN.has(name) && (re.source.includes('import') || re.source.startsWith('(?<![')))) continue
         if (!found.has(name)) found.set(name, relative(root, file).split(sep).join('/'))
       }
     }
