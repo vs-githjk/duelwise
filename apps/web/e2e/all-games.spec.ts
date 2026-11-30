@@ -394,6 +394,9 @@ test.describe('merge integrity', () => {
       'c/$game.$level.tsx',
       'api/resign.ts',
       'dev/$view.tsx',
+      'f/$code.tsx',
+      'f/index.tsx',
+      'friends.tsx',
       'index.tsx',
       'leaderboard/$game.tsx',
       'leaderboard/index.tsx',
@@ -405,6 +408,7 @@ test.describe('merge integrity', () => {
       'report.$id.tsx',
       'settings.tsx',
       'signin.tsx',
+      'sitemap[.]xml.ts',
       'terms.tsx',
     ]
     const dir = join(WEB_SRC, 'routes')
