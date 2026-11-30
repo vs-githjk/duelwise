@@ -80,9 +80,9 @@
     }
   },
   "result_reaction_templates": {
-    "loss_to_human": "{turn} was the move I did not see. I rated {miss} as holding and it did not. Good game.",
-    "win_over_human": "{turn} is where it turned. Try {alt} there next time; I had no answer to it.",
-    "draw": "Neither of us found a way through after {turn}. Even game.",
+    "loss_to_human": "{turn} was your best move. By the position score, {miss} was my biggest slip. Good game.",
+    "win_over_human": "{turn} is where it turned. By the position score, {alt} held more there, so try that next time.",
+    "draw": "The biggest swing was {turn}, and the game still finished level. Even game.",
     "human_resigned": "You resigned at move {n}. The position was lost, but it was closer than it looked after {turn}."
   }
 }

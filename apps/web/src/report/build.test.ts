@@ -4,6 +4,7 @@ import { decodeRecord, encodeRecord } from '@duelwise/core/src/match-record'
 import { getCore } from '@duelwise/core/src/games/index'
 import { wordCore } from '@duelwise/core/src/games/word/core'
 import { buildReportBody } from './build'
+import { RESULT_TEMPLATES } from '../personas'
 import { MATERIAL } from './chess'
 import { publicBody, reportTiles } from './copy'
 import { playPairs, playRandom, playScript } from './testing'
@@ -46,11 +47,20 @@ describe('chess report', () => {
     // Human (White) lost: the template needs the worst move and a better one, both present here.
     expect(lost.reaction).toContain('3. Qxe5+?')
     const won = buildReportBody(playScript('chess', 1, FOOLS, 1))
-    // "I rated it as holding" speaks for the agent's value net, which a material count is not.
+    // The AI-slip line quotes a value-net position score; a material count is not one.
     expect(won.reaction).toBeNull()
     const viaNet = buildReportBody(playScript('chess', 1, FOOLS, 1), { chessEvaluator: { ...MATERIAL, kind: 'value-net' } })
     expect(viaNet.reaction).toContain('2... Qh4#!')
     expect(viaNet.note).toBeNull()
+  })
+
+  test('the reaction lines claim only what the report measured, never what the opponent saw, rated or could answer', () => {
+    // Easy, Medium and Hard play from a policy net trained on human games; they do not rate positions, and no line shows the agent's own rating.
+    const lost = buildReportBody(playScript('chess', 3, HANGS_QUEEN, 0, 'medium', true)).reaction!
+    expect(lost).toContain('By the position score')
+    const won = buildReportBody(playScript('chess', 1, FOOLS, 1), { chessEvaluator: { ...MATERIAL, kind: 'value-net' } }).reaction!
+    expect(won).toContain('By the position score')
+    for (const line of [lost, won, RESULT_TEMPLATES.loss_to_human!, RESULT_TEMPLATES.win_over_human!, RESULT_TEMPLATES.draw!]) expect(line).not.toMatch(/I rated|did not see|no answer|neither of us|found a way/i)
   })
 })
 
