@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { canonicalRedirect, trailingSlashRedirect } from './canonical-host'
+import { canonicalRedirect, devPathBlocked, trailingSlashRedirect } from './canonical-host'
 
 const url = (host: string, path = '/') => ({ host, url: `https://${host}${path}`, method: 'GET' })
 
@@ -61,4 +61,15 @@ test('a percent-encoded dot counts as a dot, and trailing slashes are trimmed be
   expect(canonicalRedirect(url('duelwise.vercel.app', '/icons/icon-512%2Epng'))).toBeNull()
   expect(canonicalRedirect(url('duelwise.vercel.app', '/icons/icon-512%2epng/'))).toBeNull()
   expect(canonicalRedirect(url('duelwise.vercel.app', '/play/glasscut/'))).toBe('https://duelwise.app/play/glasscut/')
+})
+
+test('in production /dev and everything under it is a real 404; in dev and e2e the dev views stay open', () => {
+  for (const p of ['/dev', '/dev/', '/dev/puck-vectors', '/dev/result?rec=1', '/DEV/report', '/dev/a/b']) {
+    expect(devPathBlocked({ url: `https://duelwise.app${p}`, dev: false }), p).toBe(true)
+    expect(devPathBlocked({ url: `http://localhost:3693${p}`, dev: true }), p).toBe(false)
+  }
+})
+
+test('only the dev segment is blocked, other paths that start with the same letters are not', () => {
+  for (const p of ['/', '/devices', '/dev.json', '/play/dev', '/developers', '/api/dev']) expect(devPathBlocked({ url: `https://duelwise.app${p}`, dev: false }), p).toBe(false)
 })

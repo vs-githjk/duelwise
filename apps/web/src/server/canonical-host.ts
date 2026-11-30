@@ -52,8 +52,27 @@ export function trailingSlashRedirect(req: { url: string; method: string }): str
   return `${u.pathname.replace(/\/+$/, '') || '/'}${u.search}`
 }
 
+/**
+ * True for /dev and everything under it when dev views are off (a production build). The dev views are not bundled there, so the page would
+ * be an empty shell that answers 200 while showing not-found. Only the exact segment counts: /devices or /dev.json are other paths.
+ */
+export function devPathBlocked(req: { url: string; dev: boolean }): boolean {
+  if (req.dev) return false
+  let u: URL
+  try {
+    u = new URL(req.url)
+  } catch {
+    return false
+  }
+  const lower = u.pathname.toLowerCase().replace(/\/+$/, '')
+  return lower === '/dev' || lower.startsWith('/dev/')
+}
+
 /** Registered in start.ts: a permanent redirect for the duplicate host, before any page work. */
 export const canonicalHostMiddleware = /* @__PURE__ */ createMiddleware({ type: 'request' }).server(({ request, next }) => {
+  if (devPathBlocked({ url: request.url, dev: import.meta.env.DEV })) {
+    return new Response('<!doctype html><title>Not found</title><h1>Not found</h1>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+  }
   const to = canonicalRedirect({ host: request.headers.get('x-forwarded-host') ?? request.headers.get('host'), url: request.url, method: request.method })
   if (to) return new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=3600' } })
   const bare = trailingSlashRedirect({ url: request.url, method: request.method })
