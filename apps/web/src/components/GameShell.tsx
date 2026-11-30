@@ -16,6 +16,7 @@ import { TrainingNotice } from './TrainingNotice'
 import { nextMatchEpoch, type MatchEpoch } from '../lib/began-offline'
 import { HowToPlay } from './HowToPlay'
 import { SlowStart } from './SlowStart'
+import { useSlowStart } from '../lib/slow-start'
 import { GameSoundControl } from './GameSoundControl'
 import { matchMusicWanted, moodForGame, setMatchMusic } from '../lib/music'
 import { hasSeenGuide, markGuideSeen } from './how-to-play-data'
@@ -72,7 +73,9 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
     setPractice(false)
     return () => setPractice(false)
   }, [game])
-  const practicePick = usePractice()
+  const pick = usePractice()
+  // "Play Practice instead" makes this match Practice without touching the saved pick, so the badge and the opponent context follow the session too.
+  const practicePick = pick || useSlowStart().phase === 'chosen'
   const closeGuide = useCallback(() => setGuideOpen(false), [])
   const openGuide = () => { onOpenGuide?.(); setGuideOpen(true) }
   const cfg = PRODUCT.games[game]
