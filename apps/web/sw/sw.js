@@ -3,9 +3,12 @@
 //
 // Strategy
 //   install   : precache hashed assets, fonts, icons, personas, wasm, models and art, and a few server rendered pages (fetched without cookies).
-//   navigation: network first (4 s), the install-time copy when the network is out, a calm offline page when there is no copy. A page fetched
-//               while browsing is NEVER written to a cache: the server puts the signed-in player's email and id in the HTML, and it must not stay on a
-//               shared device after sign-out. A cached page is only
+//               A page that fails here is refilled by the next good navigation to it (see navigate).
+//   navigation: network first (4 s), the install-time copy when the network is out, a calm offline page when there is no copy. A page the player
+//               browses to is NEVER written to a cache: the server puts the signed-in player's email and id in the HTML, and it must not stay on a
+//               shared device after sign-out. The one exception is a page in the precache list that install could not keep (a weak link, or an edge
+//               serving the last deploy's HTML): after an ok answer for it the worker fetches it again in the background, without cookies, the same
+//               way install does, so what is stored is never the player's own page. A cached page is only
 //               used when every script and style it names is still in the static cache; a copy from another deploy is skipped (a slow
 //               network then waits for the real page) so a reload can never mix old and new files.
 //   static    : cache first (the files are content hashed or versioned by folder), filled on first use when not precached.
@@ -59,7 +62,7 @@ async function fetchPageIntoCache(cache, url) {
   if (!res.ok) throw new Error(url + ' ' + res.status)
   const mine = new Set(PRECACHE.required)
   const named = assetUrlsIn(await res.clone().text())
-  // An edge that still answers with the previous deploy's page names files this worker never cached: skip it (the page is cached on first use instead).
+  // An edge that still answers with the previous deploy's page names files this worker never cached: skip it (the next good visit to the page fetches it again, see refillPage).
   if (named.length === 0 || named.some((u) => !mine.has(u))) throw new Error(url + ' names files that are not in this version')
   await cache.put(url, res)
 }
@@ -88,7 +91,7 @@ async function install() {
   const pages = await caches.open(PAGES)
   const missing = await pool(PRECACHE.required, 6, (u) => fetchIntoCache(statics, u))
   if (missing.length) throw new Error('precache failed for ' + missing.length + ' required files: ' + missing[0].message)
-  // Best effort from here: a failed model or page is cached on first use instead.
+  // Best effort from here: a failed model is cached on first use, and a failed page is refilled by the next good visit to it (refillPage).
   // Without cookies: the pages kept at install must carry no player's name or email (the page loader puts the signed-in player in the HTML).
   await pool(PRECACHE.pages, 3, (u) => fetchPageIntoCache(pages, u))
   await pool(PRECACHE.optional, 4, (u) => fetchIntoCache(statics, u))
@@ -132,7 +135,15 @@ async function pageIsUsable(hit, statics) {
   }
 }
 
-async function navigate(request) {
+/** After an ok answer for a precache page that install could not keep, fetch it again for the page cache (no cookies, same checks as install). */
+function refillPage(pages, request, event) {
+  const path = new URL(request.url).pathname
+  if (!PRECACHE.pages.includes(path)) return
+  const job = pages.match(path, { ignoreSearch: true, ignoreVary: true }).then((have) => (have ? undefined : fetchPageIntoCache(pages, path))).catch(() => {})
+  if (event && typeof event.waitUntil === 'function') event.waitUntil(job)
+}
+
+async function navigate(request, event) {
   const pages = await caches.open(PAGES)
   const network = fetch(request)
   network.catch(() => {}) // a late failure after we moved on is not an error
@@ -142,7 +153,8 @@ async function navigate(request) {
       timedOut = e && e.message === 'timeout'
       throw e
     })
-    // No pages.put here, on purpose: only the cookie-less install-time pages are ever kept.
+    // No pages.put of the player's own response, on purpose: only cookie-less fetches of the precache list are ever kept.
+    if (res && res.ok) refillPage(pages, request, event)
     return res
   } catch {
     const hit = await pages.match(request, { ignoreSearch: true, ignoreVary: true })
@@ -208,7 +220,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const how = strategyFor(new URL(request.url), request.method, request.mode, self.location.origin)
-  if (how === 'navigate') event.respondWith(navigate(request))
+  if (how === 'navigate') event.respondWith(navigate(request, event))
   else if (how === 'static') event.respondWith(staticFirst(request))
 })
 // Wake drain. A finished offline match waits in IndexedDB ('duelwise-offline', store 'uploads', written by lib/upload-queue.ts).

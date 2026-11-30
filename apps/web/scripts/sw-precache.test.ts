@@ -328,3 +328,62 @@ describe('the worker never saves a page it fetched while the player browses', ()
     expect(deleted.sort()).toEqual(['duelwise-pages-OLD', 'duelwise-static-OLD'])
   })
 })
+
+describe('a page that failed to precache at install is refilled by the next good visit', () => {
+  const html = (entry: string) => `<!doctype html><script type="module" src="${entry}"></script><link rel="stylesheet" href="/assets/app-aaa.css"><p>signed in as me@example.test</p>`
+  const source = (pages: string[]) => readFileSync(join(import.meta.dirname, '..', 'sw', 'sw.js'), 'utf8').replace('"__DUELWISE_PRECACHE__"', JSON.stringify({ version: 't', required: ['/assets/index-a.js', '/assets/app-aaa.css'], optional: [], pages }))
+
+  function run(pages: string[], body: string, saved: string[] = []) {
+    const puts: string[] = []
+    const credentials: unknown[] = []
+    const kept = new Set(saved)
+    const fakeCache = {
+      match: async (key: string | { url: string }) => (kept.has(typeof key === 'string' ? key : new URL(key.url).pathname) ? new Response('saved') : undefined),
+      put: async (k: string | { url: string }) => void puts.push(typeof k === 'string' ? k : k.url),
+    }
+    const sandbox: Record<string, unknown> = {
+      self: { addEventListener() {}, location: { origin: 'https://duelwise.test' } }, URL, Response, Set, indexedDB: {}, setTimeout, clearTimeout,
+      caches: { open: async () => fakeCache },
+      fetch: async (_u: unknown, init?: { credentials?: string }) => { credentials.push(init?.credentials); return new Response(body, { status: 200, headers: { 'content-type': 'text/html' } }) },
+    }
+    vm.createContext(sandbox)
+    vm.runInContext(source(pages) + '\nthis.navigate = navigate', sandbox)
+    return { puts, credentials, navigate: (path: string) => (sandbox as { navigate: (r: { url: string }) => Promise<Response> }).navigate({ url: 'https://duelwise.test' + path }) }
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 10))
+
+  test('a precache page missing from the page cache is fetched without cookies and kept after an ok answer', async () => {
+    const w = run(['/play/chess'], html('/assets/index-a.js'))
+    await w.navigate('/play/chess')
+    await settle()
+    expect(w.puts).toEqual(['/play/chess'])
+    // The refill fetch (second call) carries no credentials; the first call is the browser's own navigation.
+    expect(w.credentials.slice(1)).toEqual(['omit'])
+  })
+
+  test('a page already in the cache is not fetched again', async () => {
+    const w = run(['/play/chess'], html('/assets/index-a.js'), ['/play/chess'])
+    await w.navigate('/play/chess')
+    await settle()
+    expect(w.puts).toEqual([])
+    expect(w.credentials.length).toBe(1)
+  })
+
+  test('personal and other pages are still never cached, even with a precache list', async () => {
+    for (const path of ['/friends', '/account', '/settings', '/report/abc', '/']) {
+      const w = run(['/play/chess'], html('/assets/index-a.js'))
+      const res = await w.navigate(path)
+      expect(await res.text()).toContain('signed in as')
+      await settle()
+      expect(w.puts).toEqual([])
+      expect(w.credentials.length).toBe(1)
+    }
+  })
+
+  test('a refill from an older deploy (files this worker does not list) is not kept', async () => {
+    const w = run(['/play/chess'], html('/assets/index-OLD.js'))
+    await w.navigate('/play/chess')
+    await settle()
+    expect(w.puts).toEqual([])
+  })
+})
