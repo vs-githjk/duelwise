@@ -64,7 +64,14 @@ export function devPathBlocked(req: { url: string; dev: boolean }): boolean {
   } catch {
     return false
   }
-  const lower = u.pathname.toLowerCase().replace(/\/+$/, '')
+  // The router reads the path percent-decoded, so '/%64ev/report' is /dev/report. A path that cannot be decoded is not a page anyone asked for: blocked.
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(u.pathname)
+  } catch {
+    return true
+  }
+  const lower = decoded.toLowerCase().replace(/\/+$/, '')
   return lower === '/dev' || lower.startsWith('/dev/')
 }
 

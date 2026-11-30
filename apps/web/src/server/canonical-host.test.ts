@@ -73,3 +73,13 @@ test('in production /dev and everything under it is a real 404; in dev and e2e t
 test('only the dev segment is blocked, other paths that start with the same letters are not', () => {
   for (const p of ['/', '/devices', '/dev.json', '/play/dev', '/developers', '/api/dev']) expect(devPathBlocked({ url: `https://duelwise.app${p}`, dev: false }), p).toBe(false)
 })
+
+test('a percent-encoded /dev is blocked the same way, and an undecodable path is blocked too', () => {
+  for (const p of ['/%64ev/report', '/%64EV', '/de%76/x', '/%44ev/', '/dev%2Freport', '/%2564ev/x']) {
+    // '/%2564ev' decodes once to '/%64ev', which is not /dev: the router decodes once too, so it is a different page.
+    expect(devPathBlocked({ url: `https://duelwise.app${p}`, dev: false }), p).toBe(p !== '/%2564ev/x')
+  }
+  expect(devPathBlocked({ url: 'https://duelwise.app/%E0%A4%A/x', dev: false })).toBe(true)
+  expect(devPathBlocked({ url: 'http://localhost:3693/%64ev/report', dev: true })).toBe(false)
+  for (const p of ['/%64evices', '/pla%79/dev']) expect(devPathBlocked({ url: `https://duelwise.app${p}`, dev: false }), p).toBe(false)
+})
