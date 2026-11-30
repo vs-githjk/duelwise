@@ -15,6 +15,7 @@ import { ThinkingIndicator } from './ThinkingIndicator'
 import { TrainingNotice } from './TrainingNotice'
 import { nextMatchEpoch, type MatchEpoch } from '../lib/began-offline'
 import { HowToPlay } from './HowToPlay'
+import { SlowStart } from './SlowStart'
 import { GameSoundControl } from './GameSoundControl'
 import { matchMusicWanted, moodForGame, setMatchMusic } from '../lib/music'
 import { hasSeenGuide, markGuideSeen } from './how-to-play-data'
@@ -113,6 +114,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
           {actions}
         </div>
       </header>
+      {blocked || friends ? null : <SlowStart />}
       {blocked || friends ? null : <TrainingNotice game={game} compact={level !== undefined} matchKey={epoch.current.epoch} />}
       {blocked ? (
         <DesktopOnlyNotice game={game} />

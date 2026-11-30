@@ -17,6 +17,7 @@ import { takeCall } from './progress'
 import { isOffline, subscribeConnection } from './connection'
 import { getPractice } from './practice'
 import { setMatchActive } from './match-active'
+import { clearSlowStart, offerSlowStart } from './slow-start'
 import { beaconFinish, beaconResign, clearPending, clearResignedOnLeave, clearResignedOnRestore, resignOnPageLeave, postResign, retryPending, savePending, type ResignReply } from './integrity'
 
 export interface RecorderInit {
@@ -188,29 +189,54 @@ function localSession(game: GameId): { seed: number; humanSeat: Seat } {
   return { seed, humanSeat: sideForSeed(game, seed) }
 }
 
-/** How long a start may take before the match falls back to local play. A link with one bar can hold a request open for a minute. */
+/** How long a Practice start may take before the match falls back to local play. A link with one bar can hold a request open for a minute. */
 export const START_TIMEOUT_MS = 4000
 
+/** How long a rated start may take before the page offers "Play Practice instead". */
+export const SLOW_START_MS = 1500
+
+/** What a start that is slow or being dropped tells the page; every field is optional. */
+export interface StartLimits {
+  /** The automatic time limit, for a Practice start only. */
+  startMs?: number
+  /** When a rated start is called slow. */
+  slowMs?: number
+  giveUp?: (matchId: string) => void
+  /** A rated start is slow: `choose` plays local Practice now (and gives the start up if it ever answers). */
+  onSlow?: (choose: () => void) => void
+  /** The start settled one way or another: the slow offer is no longer needed. */
+  onSettled?: () => void
+}
+
+class ChoseLocalPractice extends Error {}
+
 /**
- * Runs the start call but gives up waiting after `ms` (the caller then plays on the same fallbacks as a failed call).
- * If the server's answer arrives after that, the match it opened is given up at once, so a start the player never saw is
- * settled now instead of being left open for the abandon rule to score as a loss 45 to 105 minutes later.
+ * Runs the start call. A Practice start gives up waiting after `ms` (the caller then plays on the same fallbacks as a failed call).
+ * A rated start has no timer: a rated row that was given up costs a signed-in player a loss, so only the player may drop it, with the
+ * button `onSlow` receives. Either way, if the server's answer arrives after the match was dropped, the match it opened is given up at
+ * once, so a start the player never saw is settled now instead of being scored as an abandon 45 to 105 minutes later.
  */
-async function startWithin(ms: number, giveUp: (matchId: string) => void, call: () => Promise<StartBody>): Promise<StartBody> {
-  let gaveUpWaiting = false
-  let timer: ReturnType<typeof setTimeout> | undefined
+async function startWithin(opts: { ms?: number; slowMs: number; giveUp: (matchId: string) => void; onSlow?: (choose: () => void) => void }, call: () => Promise<StartBody>): Promise<StartBody> {
+  let dropped = false
+  const timers: ReturnType<typeof setTimeout>[] = []
   const started = call()
   started.then(
-    (s) => { if (gaveUpWaiting && s && typeof s.matchId === 'string') giveUp(s.matchId) },
+    (s) => { if (dropped && s && typeof s.matchId === 'string') opts.giveUp(s.matchId) },
     () => {},
   )
+  const waits: Promise<never>[] = []
+  if (opts.ms !== undefined) {
+    waits.push(new Promise<never>((_, reject) => { timers.push(setTimeout(() => { dropped = true; reject(new Error('The server did not answer in time.')) }, opts.ms)) }))
+  } else if (opts.onSlow) {
+    const onSlow = opts.onSlow
+    waits.push(new Promise<never>((_, reject) => {
+      timers.push(setTimeout(() => onSlow(() => { dropped = true; reject(new ChoseLocalPractice('Practice chosen while the rated start was slow.')) }), opts.slowMs))
+    }))
+  }
   try {
-    return await Promise.race([
-      started,
-      new Promise<never>((_, reject) => { timer = setTimeout(() => { gaveUpWaiting = true; reject(new Error('The server did not answer in time.')) }, ms) }),
-    ])
+    return await Promise.race([started, ...waits])
   } finally {
-    clearTimeout(timer)
+    for (const t of timers) clearTimeout(t)
   }
 }
 
@@ -229,7 +255,7 @@ export async function beginSession(
   options?: MatchRecordV1['options'],
   practiceAsked = false,
   noTickets: readonly GameId[] = NO_OFFLINE_TICKETS,
-  limits: { startMs?: number; giveUp?: (matchId: string) => void } = {},
+  limits: StartLimits = {},
 ): Promise<Session> {
   // A game with no rated path is stored as Practice by the server whatever the start asks (match-handlers.ts); the page must read it the same way.
   const practice = practiceAsked || RATED_NOT_OPEN.includes(game)
@@ -237,10 +263,12 @@ export async function beginSession(
   try {
     // `sides: 1` tells the server this page plays whatever side it is given; a page without it is refused a random-side game (match-handlers.ts).
     // `puckSync: 1` tells the server this Glasscut page plays the opponent on the tick it decides, so the server can replay it (a start without it is stored as Practice).
-    const s = await startWithin(limits.startMs ?? START_TIMEOUT_MS, limits.giveUp ?? ((id) => void beaconResign(id, 0)), () => api.start({ game, level, sides: 1, ...(game === 'puck' ? { puckSync: 1 as const } : {}), ...(call ? { call } : {}), ...(options ? { options } : {}), ...(practice ? { practice: true } : {}) }))
+    const s = await startWithin({ ...(practice ? { ms: limits.startMs ?? START_TIMEOUT_MS } : {}), slowMs: limits.slowMs ?? SLOW_START_MS, giveUp: limits.giveUp ?? ((id) => void beaconResign(id, 0)), onSlow: limits.onSlow }, () => api.start({ game, level, sides: 1, ...(game === 'puck' ? { puckSync: 1 as const } : {}), ...(call ? { call } : {}), ...(options ? { options } : {}), ...(practice ? { practice: true } : {}) }))
     if (typeof s.matchId !== 'string' || typeof s.seed !== 'number') throw new Error('bad reply')
     return { seed: s.seed, humanSeat: hasRandomSide(game) ? (s.humanSeat === 1 ? 1 : 0) : 0, matchId: s.matchId, agentVersion: s.agentVersion, rated: true, ...(practice ? { practice: true } : {}), ...(s.sealed === true ? { sealed: true } : {}) }
-  } catch {
+  } catch (e) {
+    // The player tapped "Play Practice instead" on a slow rated start: a local Practice match, nothing offline-ticketed.
+    if (e instanceof ChoseLocalPractice) return { ...localSession(game), rated: false, practice: true, unratedReason: 'Practice, not rated. You chose Practice while the rated start was slow, so this match is not saved.' }
     // No server: a ticket issued earlier (while online) keeps the match counted, once its record uploads.
     // A ticket was issued for a default match; a match of another length cannot use one, so it is played unrated.
     // A ticket is issued as a rated match, so a practice match never takes one: it is played here and not sent anywhere.
@@ -249,6 +277,8 @@ export async function beginSession(
     if (ticket) return { seed: ticket.seed, humanSeat: hasRandomSide(game) && ticket.humanSeat === 1 ? 1 : 0, matchId: ticket.matchId, agentVersion: ticket.agentVersion, rated: true, offline: true, owner: ticket.owner }
     if (practice) return { ...localSession(game), rated: false, practice: true, unratedReason: 'Practice, not rated. The server could not be reached, so this match is not saved.' }
     return { ...localSession(game), rated: false, unratedReason: options ? 'The server could not be reached, so a match of this length is not counted.' : offlineReason(game) }
+  } finally {
+    limits.onSettled?.()
   }
 }
 
@@ -384,7 +414,9 @@ export function useMatchRecorder(game: GameId, api: MatchApi = serverApi) {
   const begin = useCallback(
     async (level: Level, devSeed?: number, options?: MatchRecordV1['options'], practice: boolean = getPractice()): Promise<Session> => {
       clearResignedOnLeave()
-      const s = await beginSession(api, game, level, devSeed, undefined, takeCall(game) ?? undefined, options, practice)
+      clearSlowStart()
+      // A rated start that is slow shows "Connecting" and a Practice button on every game page (GameShell); Practice starts have an automatic limit instead.
+      const s = await beginSession(api, game, level, devSeed, undefined, takeCall(game) ?? undefined, options, practice, undefined, { onSlow: (choose) => offerSlowStart(game, choose), onSettled: () => clearSlowStart('offer') })
       session.current = s
       setUnratedReason(s.unratedReason ?? null)
       // Online start: remember the level and top the offline ticket pool up in the background.

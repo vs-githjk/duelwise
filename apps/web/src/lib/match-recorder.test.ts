@@ -470,16 +470,53 @@ describe('openMatch (leaving the page while a match is starting)', () => {
 
 describe('beginSession on a link that hangs', () => {
   const hang = () => new Promise<never>(() => {})
+  // The automatic limit applies to a Practice start only; a rated start waits (see below).
   const ctx = (api: MatchApi, startMs: number, giveUp: (id: string) => void = () => {}) =>
-    beginSession(api, 'four', 'easy', undefined, async () => null, undefined, undefined, false, [], { startMs, giveUp })
+    beginSession(api, 'four', 'easy', undefined, async () => null, undefined, undefined, true, [], { startMs, giveUp })
 
-  test('a start that never answers falls back to an unrated local match after the limit', async () => {
-    const t0 = Date.now()
-    const s = await ctx(fakeApi({ start: hang }), 40)
-    expect(Date.now() - t0).toBeLessThan(1000)
-    expect(s).toMatchObject({ rated: false })
+  type Reply = { matchId: string; seed: number; agentVersion: string }
+  const lateReply = () => {
+    let answer!: (v: Reply) => void
+    const p = new Promise<Reply>((r) => { answer = r })
+    return { p, answer }
+  }
+  const rated = (api: MatchApi, limits: { slowMs?: number; giveUp?: (id: string) => void; onSlow?: (choose: () => void) => void }) =>
+    beginSession(api, 'four', 'easy', undefined, async () => null, undefined, undefined, false, [], limits)
+
+  test('a rated start is never cut off by a timer: a reply at any time gives a rated session and nothing is given up', async () => {
+    const { p, answer } = lateReply()
+    const given: string[] = []
+    let slow = 0
+    const pending = rated(fakeApi({ start: () => p }), { slowMs: 20, giveUp: (id) => given.push(id), onSlow: () => { slow++ } })
+    await new Promise((r) => setTimeout(r, 80))
+    expect(slow).toBe(1)
+    answer({ matchId: 'late-rated', seed: 5, agentVersion: 'v1' })
+    const s = await pending
+    expect(s).toMatchObject({ rated: true, matchId: 'late-rated' })
+    expect(given).toEqual([])
+  })
+
+  test('a rated start that answers before the slow mark never calls onSlow', async () => {
+    let slow = 0
+    const s = await rated(fakeApi(), { slowMs: 200, onSlow: () => { slow++ } })
+    expect(s).toMatchObject({ rated: true, matchId: 'srv-1' })
+    expect(slow).toBe(0)
+  })
+
+  test('the Practice button on a slow rated start plays local Practice now and gives up a reply that lands later', async () => {
+    const { p, answer } = lateReply()
+    const given: string[] = []
+    let choose: (() => void) | undefined
+    const pending = rated(fakeApi({ start: () => p }), { slowMs: 10, giveUp: (id) => given.push(id), onSlow: (c) => { choose = c } })
+    await new Promise((r) => setTimeout(r, 60))
+    expect(choose).toBeTypeOf('function')
+    choose!()
+    const s = await pending
+    expect(s).toMatchObject({ rated: false, practice: true })
     expect(s.matchId).toBeUndefined()
-    expect(s.unratedReason).toContain('could not be reached')
+    answer({ matchId: 'late-2', seed: 5, agentVersion: 'v1' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(given).toEqual(['late-2'])
   })
 
   test('a practice start that hangs falls back to local Practice', async () => {
@@ -487,12 +524,12 @@ describe('beginSession on a link that hangs', () => {
     expect(s).toMatchObject({ rated: false, practice: true })
   })
 
-  test('a reply that arrives after the limit is given up so no row is left open for the abandon charge', async () => {
+  test('a Practice reply that arrives after the limit is given up so no row is left open', async () => {
     let answer!: (v: { matchId: string; seed: number; agentVersion: string }) => void
     const late = new Promise<{ matchId: string; seed: number; agentVersion: string }>((r) => { answer = r })
     const given: string[] = []
     const s = await ctx(fakeApi({ start: () => late }), 30, (id) => given.push(id))
-    expect(s.rated).toBe(false)
+    expect(s).toMatchObject({ rated: false, practice: true })
     answer({ matchId: 'late-1', seed: 5, agentVersion: 'v1' })
     await new Promise((r) => setTimeout(r, 20))
     expect(given).toEqual(['late-1'])
@@ -501,7 +538,7 @@ describe('beginSession on a link that hangs', () => {
   test('a start that answers in time is used and nothing is given up', async () => {
     const given: string[] = []
     const s = await ctx(fakeApi(), 500, (id) => given.push(id))
-    expect(s).toMatchObject({ rated: true, matchId: 'srv-1' })
+    expect(s).toMatchObject({ rated: true, practice: true, matchId: 'srv-1' })
     expect(given).toEqual([])
   })
 })

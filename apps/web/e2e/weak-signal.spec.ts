@@ -38,16 +38,33 @@ test('hang: a pending indicator shows within 600 ms of the tap', async ({ page }
   await expect(page.getByTestId('route-pending')).toHaveAttribute('role', 'status')
 })
 
-test('a game page with the server hanging still starts a match within 6 s, not counted, with the reason', async ({ page }) => {
+test('Practice with the server hanging still starts a match within 6 s, not saved, with the reason', async ({ page }) => {
   await page.goto('/play/four-in-a-row', { waitUntil: 'networkidle' })
   await page.getByRole('radio', { name: /Easy/ }).check()
-  await page.getByRole('radio', { name: /Rated/ }).check().catch(() => {})
+  await page.locator('[data-mode-option="practice"]').click()
   await weaken(page, 'hang')
   const t0 = Date.now()
   await page.getByRole('button', { name: 'Start match' }).click()
   await expect(page.getByTestId('four-board')).toBeVisible({ timeout: 6000 })
   expect(Date.now() - t0).toBeLessThan(6000)
+  await expect(page.getByTestId('slow-start')).toHaveCount(0)
   await page.getByRole('button', { name: 'Resign' }).click()
   await page.getByRole('button', { name: 'Yes, resign' }).click()
   await expect(page.getByTestId('result-unrated')).toContainText('could not be reached')
+})
+
+test('Rated with the server hanging is not dropped: Connecting and a Practice button show, and the button starts Practice', async ({ page }) => {
+  await page.goto('/play/four-in-a-row', { waitUntil: 'networkidle' })
+  await page.getByRole('radio', { name: /Easy/ }).check()
+  await page.locator('[data-mode-option="rated"]').click()
+  await weaken(page, 'hang')
+  await page.getByRole('button', { name: 'Start match' }).click()
+  await expect(page.getByTestId('slow-start-status')).toHaveText('Connecting', { timeout: 4000 })
+  // Past the old 4 s cutoff the page is still waiting: no board without a tap.
+  await page.waitForTimeout(3000)
+  await expect(page.getByTestId('four-board')).toHaveCount(0)
+  await page.getByTestId('slow-start-practice').click()
+  await expect(page.getByTestId('four-board')).toBeVisible({ timeout: 3000 })
+  await expect(page.getByTestId('slow-start-notice')).toContainText('it counts as a loss')
+  await expect(page.getByTestId('slow-start-practice')).toHaveCount(0)
 })
