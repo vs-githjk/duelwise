@@ -37,6 +37,6 @@ describe('slow start offer', () => {
   })
 
   test('no dashes in the copy', () => {
-    for (const g of ['four', 'fleet'] as const) expect(slowPracticeCopy(g)).not.toMatch(/[–—]/)
+    for (const g of ['four', 'fleet'] as const) expect(slowPracticeCopy(g)).not.toMatch(/[\u2013\u2014]/)
   })
 })
