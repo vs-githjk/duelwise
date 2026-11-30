@@ -15,7 +15,28 @@ const emit = () => { for (const l of [...listeners]) l() }
 
 export const getSlowStart = (): SlowStart => state
 
-export function offerSlowStart(game: GameId, onChoose: () => void): void {
+/**
+ * Every start owns a token. Only the newest token may raise or clear the offer, so a start from a page the player already left
+ * (its timer still armed, or its answer arriving late) cannot show an offer on the next page or wipe that page's real one.
+ */
+let current = 0
+
+/** A new start begins: it takes the offer slot, and whatever the start before it left behind is dropped. */
+export function newSlowStart(): number {
+  current++
+  clearSlowStart()
+  return current
+}
+
+/** The page that owns `token` is gone: its pending offer (and any late call with that token) does nothing from now on. */
+export function cancelSlowStart(token: number): void {
+  if (token !== current) return
+  current++
+  clearSlowStart()
+}
+
+export function offerSlowStart(token: number, game: GameId, onChoose: () => void): void {
+  if (token !== current) return
   choose = onChoose
   state = { phase: 'offer', game }
   emit()
@@ -31,8 +52,9 @@ export function chooseSlowPractice(): void {
   run?.()
 }
 
-/** Clears the offer (`only: 'offer'` leaves the notice after a tap) or everything. */
-export function clearSlowStart(only?: 'offer'): void {
+/** Clears the offer (`only: 'offer'` leaves the notice after a tap) or everything. With a `token`, only that start's own call counts. */
+export function clearSlowStart(only?: 'offer', token?: number): void {
+  if (token !== undefined && token !== current) return
   if (only === 'offer' && state.phase === 'chosen') return
   if (state.phase === 'none') return
   choose = null
@@ -42,9 +64,10 @@ export function clearSlowStart(only?: 'offer'): void {
 
 /**
  * What leaving the rated start behind costs, per the server rules (resign.ts): a signed-in player takes a loss, except in Stormglass,
- * whose start with no shot stored is closed without a rating change. A guest has no rating to lose.
+ * whose start with no shot stored is closed without a rating change. A guest's resigned row moves no rating and is in no record, so a guest hears no loss line.
  */
-export function slowPracticeCopy(game: GameId): string {
+export function slowPracticeCopy(game: GameId, signedIn: boolean): string {
+  if (!signedIn) return 'Playing Practice now.'
   return game === 'fleet'
     ? 'Playing Practice now. If the rated start already reached us, it is closed with no rating change.'
     : 'Playing Practice now. If the rated start already reached us, it counts as a loss.'

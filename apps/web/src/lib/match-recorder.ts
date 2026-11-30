@@ -17,7 +17,7 @@ import { takeCall } from './progress'
 import { isOffline, subscribeConnection } from './connection'
 import { getPractice } from './practice'
 import { setMatchActive } from './match-active'
-import { clearSlowStart, offerSlowStart } from './slow-start'
+import { cancelSlowStart, clearSlowStart, newSlowStart, offerSlowStart } from './slow-start'
 import { beaconFinish, beaconResign, clearPending, clearResignedOnLeave, clearResignedOnRestore, resignOnPageLeave, postResign, retryPending, savePending, type ResignReply } from './integrity'
 
 export interface RecorderInit {
@@ -349,6 +349,8 @@ export type MatchStatus = 'idle' | 'playing' | 'finished'
 export function useMatchRecorder(game: GameId, api: MatchApi = serverApi) {
   const recorder = useRef<MatchRecorder | null>(null)
   const session = useRef<Session | null>(null)
+  /** The slow-start token of the newest begin; leaving the page cancels it so a timer still armed shows nothing. */
+  const slowTokenRef = useRef(0)
   const [status, setStatus] = useState<MatchStatus>('idle')
   const [finished, setFinished] = useState<FinishedMatch | null>(null)
   const [upload, setUpload] = useState<Upload>({ status: 'none' })
@@ -363,7 +365,7 @@ export function useMatchRecorder(game: GameId, api: MatchApi = serverApi) {
   const queuedId = useRef<string | null>(null)
 
   // The flag is set and cleared synchronously where the match starts and ends (below); this only clears it when the page is left mid-match.
-  useEffect(() => () => setMatchActive(false), [])
+  useEffect(() => () => { setMatchActive(false); cancelSlowStart(slowTokenRef.current) }, [])
 
   // A counted match that is still running when the tab is hidden for good or the page unmounts is
   // resigned by beacon: closing the tab must not dodge a loss. pagehide also fires on a bfcache
@@ -414,9 +416,10 @@ export function useMatchRecorder(game: GameId, api: MatchApi = serverApi) {
   const begin = useCallback(
     async (level: Level, devSeed?: number, options?: MatchRecordV1['options'], practice: boolean = getPractice()): Promise<Session> => {
       clearResignedOnLeave()
-      clearSlowStart()
+      const slowToken = newSlowStart()
+      slowTokenRef.current = slowToken
       // A rated start that is slow shows "Connecting" and a Practice button on every game page (GameShell); Practice starts have an automatic limit instead.
-      const s = await beginSession(api, game, level, devSeed, undefined, takeCall(game) ?? undefined, options, practice, undefined, { onSlow: (choose) => offerSlowStart(game, choose), onSettled: () => clearSlowStart('offer') })
+      const s = await beginSession(api, game, level, devSeed, undefined, takeCall(game) ?? undefined, options, practice, undefined, { onSlow: (choose) => offerSlowStart(slowToken, game, choose), onSettled: () => clearSlowStart('offer', slowToken) })
       session.current = s
       setUnratedReason(s.unratedReason ?? null)
       // Online start: remember the level and top the offline ticket pool up in the background.

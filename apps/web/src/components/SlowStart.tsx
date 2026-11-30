@@ -1,5 +1,8 @@
 import { useEffect } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
 import { chooseSlowPractice, clearSlowStart, slowPracticeCopy, useSlowStart } from '../lib/slow-start'
+
+const root = getRouteApi('__root__')
 
 /**
  * Shown by every game page (through GameShell) while a rated start is slow: a status line and one button that plays Practice instead.
@@ -7,6 +10,8 @@ import { chooseSlowPractice, clearSlowStart, slowPracticeCopy, useSlowStart } fr
  */
 export function SlowStart() {
   const slow = useSlowStart()
+  // The same sign-in state UserMenu reads: a guest's rated row moves no rating, so the guest copy has no loss line.
+  const signedIn = Boolean(root.useLoaderData()?.user)
   // Leaving the page drops the offer, so the next game page never opens with an old one.
   useEffect(() => () => clearSlowStart(), [])
   if (slow.phase === 'none') return null
@@ -21,7 +26,7 @@ export function SlowStart() {
           </button>
         </>
       ) : (
-        <p className="text-muted" data-testid="slow-start-notice">{slowPracticeCopy(slow.game)}</p>
+        <p className="text-muted" data-testid="slow-start-notice">{slowPracticeCopy(slow.game, signedIn)}</p>
       )}
     </div>
   )
