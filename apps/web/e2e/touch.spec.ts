@@ -72,19 +72,29 @@ test.describe('coldstore touch play', () => {
   test.use(phone(devices['iPhone 13 landscape']))
 
   test('the buy menu is tappable and sits clear of the buttons', async ({ page }) => {
-    await begin(page, 'arena')
+    test.setTimeout(150_000)
+    // Round 1 is a pistol round by design: $800 buys nothing (arena.spec.ts), so a purchase can only be tapped in round 2, once the loss bonus makes armour affordable.
+    await begin(page, 'arena', 'seed=23&speed=20&renderer=debug')
     const menu = page.getByTestId('buy-menu')
     await expect(menu).toBeVisible()
-    const mb = (await menu.boundingBox())!
-    const fire = (await page.getByTestId('arena-touch-controls').getByRole('button', { name: 'fire' }).boundingBox())!
-    expect(mb.y + mb.height).toBeLessThanOrEqual(fire.y + 1)
-    // Every item is on screen without scrolling the menu.
-    const armor = (await page.getByTestId('buy-armor').boundingBox())!
-    expect(armor.y + armor.height).toBeLessThanOrEqual(mb.y + mb.height + 1)
-    const money =() => page.getByTestId('buy-money').textContent()
+    const clear = async () => {
+      const mb = (await menu.boundingBox())!
+      const fire = (await page.getByTestId('arena-touch-controls').getByRole('button', { name: 'fire' }).boundingBox())!
+      expect(mb.y + mb.height).toBeLessThanOrEqual(fire.y + 1)
+      // Every item is on screen without scrolling the menu.
+      const armor = (await page.getByTestId('buy-armor').boundingBox())!
+      expect(armor.y + armor.height).toBeLessThanOrEqual(mb.y + mb.height + 1)
+    }
+    await clear()
+    const money = () => page.getByTestId('buy-money').textContent()
     expect(await money()).toBe('$800')
+    await expect(page.getByTestId('buy-armor')).toBeDisabled()
+    await page.waitForFunction(() => window.__arena && window.__arena.phase === 0 && window.__arena.round === 2, undefined, { timeout: 120_000 })
+    await expect(page.getByTestId('buy-armor')).toBeEnabled()
+    await clear()
+    const before = await money()
     await page.getByTestId('buy-armor').tap()
-    await expect.poll(money).not.toBe('$800')
+    await expect.poll(money).not.toBe(before)
   })
 
   test('move and aim and held fire work together with real touches', async ({ page }) => {
