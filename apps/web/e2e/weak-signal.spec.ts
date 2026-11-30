@@ -24,7 +24,8 @@ for (const mode of ['hang', 'abort'] as const) {
     await weaken(page, mode)
     await page.getByTestId('step-in').tap()
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible({ timeout: 5000 })
-    await expect(page.getByTestId('dash-offline-note')).toContainText('Offline: Practice still works.')
+    // A hang is a slow link the browser still calls online; a refused connection is offline.
+    await expect(page.getByTestId('dash-offline-note')).toContainText(mode === 'hang' ? 'Slow connection. Practice still works.' : 'Offline: Practice still works.')
     await expect(page.getByTestId('offline-state')).toHaveCount(0)
     await expect(page.getByTestId('game-card-four')).toBeVisible()
   })
@@ -69,10 +70,10 @@ test('Rated with the server hanging is not dropped: Connecting and a Practice bu
   await expect(page.getByTestId('slow-start-practice')).toHaveCount(0)
 })
 
-test('a dashboard that answers at 3.6 s on a working link says Slow connection, then the note goes when the data lands', async ({ page }) => {
+test('a dashboard that answers after the 3.5 s limit on a working link says Slow connection, then the note goes when the data lands', async ({ page }) => {
   await hydratedHome(page)
   await page.route('**/_serverFn/**', async (route) => {
-    await new Promise((r) => setTimeout(r, 3600))
+    await new Promise((r) => setTimeout(r, 6000))
     await route.continue().catch(() => {})
   })
   await page.getByTestId('step-in').tap()
