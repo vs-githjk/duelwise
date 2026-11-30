@@ -387,3 +387,47 @@ describe('a page that failed to precache at install is refilled by the next good
     expect(w.puts).toEqual([])
   })
 })
+
+describe('a page that takes longer than the wait limit still refills the page cache', () => {
+  const html = '<!doctype html><script type="module" src="/assets/index-a.js"></script><link rel="stylesheet" href="/assets/app-aaa.css">'
+  // NAV_TIMEOUT_MS cut to 20 ms; the real page answers after 60 ms, which is the weak-link case.
+  const source = readFileSync(join(import.meta.dirname, '..', 'sw', 'sw.js'), 'utf8')
+    .replace('"__DUELWISE_PRECACHE__"', JSON.stringify({ version: 't', required: ['/assets/index-a.js', '/assets/app-aaa.css'], optional: [], pages: ['/play/chess'] }))
+    .replace('const NAV_TIMEOUT_MS = 4000', 'const NAV_TIMEOUT_MS = 20')
+
+  function run(status: number) {
+    const puts: string[] = []
+    let calls = 0
+    const fakeCache = {
+      match: async () => undefined,
+      put: async (k: string | { url: string }) => void puts.push(typeof k === 'string' ? k : k.url),
+    }
+    const sandbox: Record<string, unknown> = {
+      self: { addEventListener() {}, location: { origin: 'https://duelwise.test' } }, URL, Response, Set, indexedDB: {}, setTimeout, clearTimeout,
+      caches: { open: async () => fakeCache },
+      fetch: () => { calls++; return new Promise((r) => setTimeout(() => r(new Response(html, { status, headers: { 'content-type': 'text/html' } })), calls === 1 ? 60 : 0)) },
+    }
+    vm.createContext(sandbox)
+    vm.runInContext(source + '\nthis.navigate = navigate', sandbox)
+    return { puts, calls: () => calls, navigate: () => (sandbox as { navigate: (r: { url: string }) => Promise<Response> }).navigate({ url: 'https://duelwise.test/play/chess' }) }
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 30))
+
+  test('an ok page answered after the timeout is returned and the missing precache page is refilled', async () => {
+    const w = run(200)
+    const res = await w.navigate()
+    expect(res.status).toBe(200)
+    await settle()
+    expect(w.puts).toEqual(['/play/chess'])
+    expect(w.calls()).toBe(2)
+  })
+
+  test('a failed page answered after the timeout refills nothing', async () => {
+    const w = run(500)
+    const res = await w.navigate()
+    expect(res.status).toBe(500)
+    await settle()
+    expect(w.puts).toEqual([])
+    expect(w.calls()).toBe(1)
+  })
+})

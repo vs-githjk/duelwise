@@ -162,7 +162,10 @@ async function navigate(request, event) {
     // Slow, not offline, and the saved copy is from another deploy (or there is none): keep waiting for the real page.
     if (timedOut) {
       try {
-        return await network
+        const late = await network
+        // The weak-link case: the page came, just late. It refills the page cache like any ok answer.
+        if (late && late.ok) refillPage(pages, request, event)
+        return late
       } catch {
         // went offline while waiting
       }
