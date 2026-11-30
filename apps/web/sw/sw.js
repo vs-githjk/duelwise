@@ -2,8 +2,10 @@
 // precache list and writes this file to /sw.js. It makes the app open and play with no connection and never touches server calls.
 //
 // Strategy
-//   install   : precache hashed assets, fonts, icons, personas, wasm, models and art, and a few server rendered pages.
-//   navigation: network first (4 s), cached copy when the network is out, a calm offline page when there is no copy. A cached page is only
+//   install   : precache hashed assets, fonts, icons, personas, wasm, models and art, and a few server rendered pages (fetched without cookies).
+//   navigation: network first (4 s), the install-time copy when the network is out, a calm offline page when there is no copy. A page fetched
+//               while browsing is NEVER written to a cache: the server puts the signed-in player's email and id in the HTML, and it must not stay on a
+//               shared device after sign-out. A cached page is only
 //               used when every script and style it names is still in the static cache; a copy from another deploy is skipped (a slow
 //               network then waits for the real page) so a reload can never mix old and new files.
 //   static    : cache first (the files are content hashed or versioned by folder), filled on first use when not precached.
@@ -17,8 +19,6 @@ const STATIC = PREFIX + 'static-' + PRECACHE.version
 const PAGES = PREFIX + 'pages-' + PRECACHE.version
 const NAV_TIMEOUT_MS = 4000
 const STATIC_PREFIXES = ['/assets/', '/agents/', '/fonts/', '/icons/', '/personas/', '/_resvg/']
-// Pages that carry the player's own data are never kept.
-const PRIVATE_PREFIXES = ['/api/', '/owner', '/settings', '/signin', '/report', '/report-card']
 
 /** How a request is handled: 'navigate', 'static' or 'pass' (leave it to the browser). Pure, so it can be tested. */
 function strategyFor(url, method, mode, origin) {
@@ -28,7 +28,7 @@ function strategyFor(url, method, mode, origin) {
   if (path === '/sw.js' || path.startsWith('/_serverFn') || path.startsWith('/api/')) return 'pass'
   // The page's own check of whether a file is still on the server (lib/stale-chunk.ts): always the network, never a cached copy.
   if (url.searchParams.has('dw-probe')) return 'pass'
-  if (mode === 'navigate') return PRIVATE_PREFIXES.some((p) => path.startsWith(p)) ? 'navigate-private' : 'navigate'
+  if (mode === 'navigate') return 'navigate'
   if (path === '/manifest.webmanifest' || STATIC_PREFIXES.some((p) => path.startsWith(p))) return 'static'
   return 'pass'
 }
@@ -132,7 +132,7 @@ async function pageIsUsable(hit, statics) {
   }
 }
 
-async function navigate(request, keep) {
+async function navigate(request) {
   const pages = await caches.open(PAGES)
   const network = fetch(request)
   network.catch(() => {}) // a late failure after we moved on is not an error
@@ -142,7 +142,7 @@ async function navigate(request, keep) {
       timedOut = e && e.message === 'timeout'
       throw e
     })
-    if (keep && res.ok && !res.redirected && res.type === 'basic') pages.put(request, res.clone()).catch(() => {})
+    // No pages.put here, on purpose: only the cookie-less install-time pages are ever kept.
     return res
   } catch {
     const hit = await pages.match(request, { ignoreSearch: true, ignoreVary: true })
@@ -208,8 +208,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const how = strategyFor(new URL(request.url), request.method, request.mode, self.location.origin)
-  if (how === 'navigate') event.respondWith(navigate(request, true))
-  else if (how === 'navigate-private') event.respondWith(navigate(request, false))
+  if (how === 'navigate') event.respondWith(navigate(request))
   else if (how === 'static') event.respondWith(staticFirst(request))
 })
 // Wake drain. A finished offline match waits in IndexedDB ('duelwise-offline', store 'uploads', written by lib/upload-queue.ts).

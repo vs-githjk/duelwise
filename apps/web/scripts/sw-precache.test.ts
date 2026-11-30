@@ -96,10 +96,10 @@ describe('the worker routes requests', () => {
   const route = (path: string, method = 'GET', mode = 'cors', origin = 'https://duelwise.test') =>
     (sandbox.strategyFor as (u: URL, m: string, mode: string, o: string) => string)(new URL(path, origin), method, mode, 'https://duelwise.test')
 
-  test('pages go network first; the player\'s own pages are never kept', () => {
+  test('every page goes network first through one path that never keeps what it fetched', () => {
     expect(route('/play/four-in-a-row', 'GET', 'navigate')).toBe('navigate')
     expect(route('/leaderboard/chess', 'GET', 'navigate')).toBe('navigate')
-    for (const p of ['/settings', '/owner', '/signin', '/report/abc', '/report-card/abc']) expect(route(p, 'GET', 'navigate')).toBe('navigate-private')
+    for (const p of ['/settings', '/owner', '/signin', '/friends', '/account', '/report/abc', '/report-card/abc']) expect(route(p, 'GET', 'navigate')).toBe('navigate')
   })
 
   test('hashed files, models, fonts and wasm are cache first', () => {
@@ -143,7 +143,7 @@ describe('the worker never mixes deploys on a page load', () => {
     }
     vm.createContext(sandbox)
     vm.runInContext(template + '\nthis.navigate = navigate; this.assetUrlsIn = assetUrlsIn', sandbox)
-    return sandbox as { navigate: (r: Request | { url: string }, keep: boolean) => Promise<Response>; assetUrlsIn: (h: string) => string[] }
+    return sandbox as { navigate: (r: Request | { url: string }) => Promise<Response>; assetUrlsIn: (h: string) => string[] }
   }
   const req = { url: 'https://duelwise.test/play/chess' }
 
@@ -155,22 +155,22 @@ describe('the worker never mixes deploys on a page load', () => {
 
   test('a slow network with a saved copy from THIS deploy serves the copy', async () => {
     const w = load({ pages: { '/play/chess': OLD }, statics: ['/assets/index-OLD.js', '/assets/app-aaa.css'], network: () => new Promise(() => {}) })
-    expect(await (await w.navigate(req, true)).text()).toBe(OLD)
+    expect(await (await w.navigate(req)).text()).toBe(OLD)
   })
 
   test('a slow network with a saved copy from ANOTHER deploy waits for the real page instead of serving the stale one', async () => {
     const w = load({ pages: { '/play/chess': NEW }, statics: ['/assets/index-OLD.js', '/assets/app-aaa.css'], network: () => new Promise((r) => setTimeout(() => r(new Response(OLD)), 80)) })
-    expect(await (await w.navigate(req, true)).text()).toBe(OLD)
+    expect(await (await w.navigate(req)).text()).toBe(OLD)
   })
 
   test('offline with a stale copy shows the calm offline page, never a page whose files are missing', async () => {
     const w = load({ pages: { '/play/chess': NEW }, statics: ['/assets/index-OLD.js', '/assets/app-aaa.css'], network: async () => { throw new TypeError('Failed to fetch') } })
-    expect(await (await w.navigate(req, true)).text()).toContain('You are offline')
+    expect(await (await w.navigate(req)).text()).toContain('You are offline')
   })
 
   test('offline with a usable copy still opens the game', async () => {
     const w = load({ pages: { '/play/chess': OLD }, statics: ['/assets/index-OLD.js', '/assets/app-aaa.css'], network: async () => { throw new TypeError('Failed to fetch') } })
-    expect(await (await w.navigate(req, true)).text()).toBe(OLD)
+    expect(await (await w.navigate(req)).text()).toBe(OLD)
   })
 })
 
@@ -290,5 +290,41 @@ describe('the music is optional', () => {
     expect(res.status).toBe(206)
     expect(res.headers.get('content-range')).toBe('bytes 2-5/10')
     expect(await res.text()).toBe('2345')
+  })
+})
+
+describe('the worker never saves a page it fetched while the player browses', () => {
+  const source = readFileSync(join(import.meta.dirname, '..', 'sw', 'sw.js'), 'utf8').replace('"__DUELWISE_PRECACHE__"', '{"version":"t","required":[],"optional":[],"pages":[]}')
+  const html = '<!doctype html><script type="module" src="/assets/index-a.js"></script><p>signed in as me@example.test, user u-123</p>'
+
+  function run(deleted: string[] = [], existing: string[] = []) {
+    const puts: string[] = []
+    const fakeCache = { match: async () => undefined, put: async (k: string | { url: string }) => void puts.push(typeof k === 'string' ? k : k.url), delete: async () => true }
+    const sandbox: Record<string, unknown> = {
+      self: { addEventListener() {}, location: { origin: 'https://duelwise.test' }, clients: { claim: async () => {} } }, URL, Response, indexedDB: {}, setTimeout, clearTimeout,
+      caches: { open: async () => fakeCache, keys: async () => existing, delete: async (n: string) => void deleted.push(n) },
+      // A real same-origin answer has type 'basic'; the Response constructor makes 'default'.
+      fetch: async () => Object.defineProperty(new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }), 'type', { value: 'basic' }),
+    }
+    vm.createContext(sandbox)
+    vm.runInContext(source + '\nthis.navigate = navigate; this.activate = activate', sandbox)
+    return { puts, sandbox: sandbox as { navigate: (r: { url: string }, keep?: boolean) => Promise<Response>; activate: () => Promise<void> } }
+  }
+
+  test('a navigation to any page, personal or not, is answered but never written to a cache', async () => {
+    for (const path of ['/friends', '/account', '/settings', '/report/abc', '/play/chess', '/']) {
+      const { puts, sandbox } = run()
+      const res = await sandbox.navigate({ url: 'https://duelwise.test' + path }, true)
+      expect(await res.text()).toContain('signed in as')
+      await new Promise((r) => setTimeout(r, 5))
+      expect(puts).toEqual([])
+    }
+  })
+
+  test('on activate every older worker cache is dropped, including the page caches that may hold personal pages', async () => {
+    const deleted: string[] = []
+    const { sandbox } = run(deleted, ['duelwise-pages-OLD', 'duelwise-static-OLD', 'duelwise-pages-t', 'duelwise-static-t', 'other'])
+    await sandbox.activate()
+    expect(deleted.sort()).toEqual(['duelwise-pages-OLD', 'duelwise-static-OLD'])
   })
 })
