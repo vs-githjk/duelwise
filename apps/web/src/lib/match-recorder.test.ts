@@ -467,3 +467,41 @@ describe('openMatch (leaving the page while a match is starting)', () => {
     expect(api.started).toEqual([])
   })
 })
+
+describe('beginSession on a link that hangs', () => {
+  const hang = () => new Promise<never>(() => {})
+  const ctx = (api: MatchApi, startMs: number, giveUp: (id: string) => void = () => {}) =>
+    beginSession(api, 'four', 'easy', undefined, async () => null, undefined, undefined, false, [], { startMs, giveUp })
+
+  test('a start that never answers falls back to an unrated local match after the limit', async () => {
+    const t0 = Date.now()
+    const s = await ctx(fakeApi({ start: hang }), 40)
+    expect(Date.now() - t0).toBeLessThan(1000)
+    expect(s).toMatchObject({ rated: false })
+    expect(s.matchId).toBeUndefined()
+    expect(s.unratedReason).toContain('could not be reached')
+  })
+
+  test('a practice start that hangs falls back to local Practice', async () => {
+    const s = await beginSession(fakeApi({ start: hang }), 'four', 'easy', undefined, async () => null, undefined, undefined, true, [], { startMs: 40 })
+    expect(s).toMatchObject({ rated: false, practice: true })
+  })
+
+  test('a reply that arrives after the limit is given up so no row is left open for the abandon charge', async () => {
+    let answer!: (v: { matchId: string; seed: number; agentVersion: string }) => void
+    const late = new Promise<{ matchId: string; seed: number; agentVersion: string }>((r) => { answer = r })
+    const given: string[] = []
+    const s = await ctx(fakeApi({ start: () => late }), 30, (id) => given.push(id))
+    expect(s.rated).toBe(false)
+    answer({ matchId: 'late-1', seed: 5, agentVersion: 'v1' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(given).toEqual(['late-1'])
+  })
+
+  test('a start that answers in time is used and nothing is given up', async () => {
+    const given: string[] = []
+    const s = await ctx(fakeApi(), 500, (id) => given.push(id))
+    expect(s).toMatchObject({ rated: true, matchId: 'srv-1' })
+    expect(given).toEqual([])
+  })
+})

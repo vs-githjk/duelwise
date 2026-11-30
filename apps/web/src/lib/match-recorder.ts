@@ -188,6 +188,32 @@ function localSession(game: GameId): { seed: number; humanSeat: Seat } {
   return { seed, humanSeat: sideForSeed(game, seed) }
 }
 
+/** How long a start may take before the match falls back to local play. A link with one bar can hold a request open for a minute. */
+export const START_TIMEOUT_MS = 4000
+
+/**
+ * Runs the start call but gives up waiting after `ms` (the caller then plays on the same fallbacks as a failed call).
+ * If the server's answer arrives after that, the match it opened is given up at once, so a start the player never saw is
+ * settled now instead of being left open for the abandon rule to score as a loss 45 to 105 minutes later.
+ */
+async function startWithin(ms: number, giveUp: (matchId: string) => void, call: () => Promise<StartBody>): Promise<StartBody> {
+  let gaveUpWaiting = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const started = call()
+  started.then(
+    (s) => { if (gaveUpWaiting && s && typeof s.matchId === 'string') giveUp(s.matchId) },
+    () => {},
+  )
+  try {
+    return await Promise.race([
+      started,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => { gaveUpWaiting = true; reject(new Error('The server did not answer in time.')) }, ms) }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * The seed for a new match, on every page. A counted match takes its seed from the server (startMatch),
  * so a player cannot choose the position. `devSeed` (the ?seed query) makes an unrated match for tests
@@ -203,6 +229,7 @@ export async function beginSession(
   options?: MatchRecordV1['options'],
   practiceAsked = false,
   noTickets: readonly GameId[] = NO_OFFLINE_TICKETS,
+  limits: { startMs?: number; giveUp?: (matchId: string) => void } = {},
 ): Promise<Session> {
   // A game with no rated path is stored as Practice by the server whatever the start asks (match-handlers.ts); the page must read it the same way.
   const practice = practiceAsked || RATED_NOT_OPEN.includes(game)
@@ -210,7 +237,7 @@ export async function beginSession(
   try {
     // `sides: 1` tells the server this page plays whatever side it is given; a page without it is refused a random-side game (match-handlers.ts).
     // `puckSync: 1` tells the server this Glasscut page plays the opponent on the tick it decides, so the server can replay it (a start without it is stored as Practice).
-    const s = await api.start({ game, level, sides: 1, ...(game === 'puck' ? { puckSync: 1 as const } : {}), ...(call ? { call } : {}), ...(options ? { options } : {}), ...(practice ? { practice: true } : {}) })
+    const s = await startWithin(limits.startMs ?? START_TIMEOUT_MS, limits.giveUp ?? ((id) => void beaconResign(id, 0)), () => api.start({ game, level, sides: 1, ...(game === 'puck' ? { puckSync: 1 as const } : {}), ...(call ? { call } : {}), ...(options ? { options } : {}), ...(practice ? { practice: true } : {}) }))
     if (typeof s.matchId !== 'string' || typeof s.seed !== 'number') throw new Error('bad reply')
     return { seed: s.seed, humanSeat: hasRandomSide(game) ? (s.humanSeat === 1 ? 1 : 0) : 0, matchId: s.matchId, agentVersion: s.agentVersion, rated: true, ...(practice ? { practice: true } : {}), ...(s.sealed === true ? { sealed: true } : {}) }
   } catch {
