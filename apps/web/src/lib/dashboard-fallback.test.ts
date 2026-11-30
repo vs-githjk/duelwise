@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { PRODUCT } from '@duelwise/core/src/product'
-import { loadDashboard, offlineDashboard } from './dashboard-fallback'
+import { dashboardNote, loadDashboard, offlineDashboard } from './dashboard-fallback'
 
 const hang = () => new Promise<never>(() => {})
 
@@ -35,5 +35,40 @@ describe('loadDashboard', () => {
   })
   test('a real server error is not hidden as offline', async () => {
     await expect(loadDashboard(async () => { throw new Error('boom') }, 200, { onLine: true })).rejects.toThrow('boom')
+  })
+})
+
+describe('a dashboard that answers after the limit on a working link', () => {
+  const real = () => ({ ...offlineDashboard(), mine: null, learning: { headline: 'real', body: 'real' } })
+
+  test('is marked slow, not offline, when the browser says it is online, and the late data is handed back', async () => {
+    const data = real()
+    const r = await loadDashboard(() => new Promise((res) => setTimeout(() => res(data), 60)), 20, { onLine: true })
+    expect(r.offline).toBe(true)
+    expect(r.slow).toBe(true)
+    expect(await r.late).toBe(data)
+  })
+
+  test('is plain offline when the browser says it has no connection', async () => {
+    const r = await loadDashboard(hang, 20, { onLine: false })
+    expect(r.offline).toBe(true)
+    expect(r.slow).toBe(false)
+  })
+
+  test('a late failure resolves the late promise to null instead of throwing', async () => {
+    const r = await loadDashboard(() => new Promise((_, rej) => setTimeout(() => rej(new Error('boom')), 40)), 10, { onLine: true })
+    expect(await r.late).toBeNull()
+  })
+
+  test('an answer in time has no late promise and no slow mark', async () => {
+    const r = await loadDashboard(async () => real(), 200, { onLine: true })
+    expect(r.slow).toBe(false)
+    expect(r.late).toBeUndefined()
+  })
+
+  test('the note says Slow connection when slow, Offline when offline, nothing otherwise', () => {
+    expect(dashboardNote({ offline: true, slow: true })).toBe('Slow connection. Practice still works.')
+    expect(dashboardNote({ offline: true, slow: false })).toBe('Offline: Practice still works.')
+    expect(dashboardNote({ offline: false, slow: false })).toBeNull()
   })
 })

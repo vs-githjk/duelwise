@@ -68,3 +68,16 @@ test('Rated with the server hanging is not dropped: Connecting and a Practice bu
   await expect(page.getByTestId('slow-start-notice')).toContainText('it counts as a loss')
   await expect(page.getByTestId('slow-start-practice')).toHaveCount(0)
 })
+
+test('a dashboard that answers at 3.6 s on a working link says Slow connection, then the note goes when the data lands', async ({ page }) => {
+  await hydratedHome(page)
+  await page.route('**/_serverFn/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 3600))
+    await route.continue().catch(() => {})
+  })
+  await page.getByTestId('step-in').tap()
+  await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible({ timeout: 5000 })
+  await expect(page.getByTestId('dash-offline-note')).toContainText('Slow connection. Practice still works.')
+  await expect(page.getByTestId('dash-offline-note')).toHaveCount(0, { timeout: 10000 })
+  await expect(page.getByTestId('game-card-four')).toBeVisible()
+})

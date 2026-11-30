@@ -23,27 +23,49 @@ export function offlineDashboard(measuredOf: (game: GameId) => number = () => 0)
   return { cards, board: { matches: 0, humanWins: 0, perGame: [], latest: [] }, records: [], learning: { headline: '', body: '' }, mine: null }
 }
 
+export interface LoadedDashboard {
+  dash: DashboardData
+  offline: boolean
+  /** True when the dashboard timed out on a link the browser calls online: slow, not offline. */
+  slow: boolean
+  /** On a timeout: the dashboard when it does arrive (null when it fails), so the page can swap it in. */
+  late?: Promise<DashboardData | null>
+}
+
+/** The line above the game list when the dashboard is missing: Offline, or Slow connection when the browser says it is online. Null when there is nothing to say. */
+export function dashboardNote(r: { offline: boolean; slow: boolean }): string | null {
+  if (!r.offline) return null
+  return r.slow ? 'Slow connection. Practice still works.' : 'Offline: Practice still works.'
+}
+
 /**
  * Loads the dashboard, but never makes the player wait on a weak link: after `ms`, or when the failure is the connection,
- * the game list comes back without the dashboard and `offline` is true. A real server error still throws.
+ * the game list comes back without the dashboard and `offline` is true. A timeout on an online link is `slow`, and `late`
+ * carries the answer when it lands. A real server error still throws.
  */
 export async function loadDashboard(
   fetchDash: () => Promise<DashboardData>,
   ms: number = DASHBOARD_TIMEOUT_MS,
   nav?: { onLine?: boolean },
   measuredOf?: (game: GameId) => number,
-): Promise<{ dash: DashboardData; offline: boolean }> {
+): Promise<LoadedDashboard> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timedOut = Symbol('timeout')
+  const started = fetchDash()
+  // Never an unhandled rejection: a late failure just leaves the game list as it was.
+  const late = started.then((d): DashboardData | null => d, (): DashboardData | null => null)
   try {
     const got = await Promise.race([
-      fetchDash(),
+      started,
       new Promise<typeof timedOut>((resolve) => { timer = setTimeout(() => resolve(timedOut), ms) }),
     ])
-    if (got === timedOut) return { dash: offlineDashboard(measuredOf), offline: true }
-    return { dash: got, offline: false }
+    if (got === timedOut) {
+      const onLine = nav?.onLine ?? (typeof navigator === 'undefined' ? true : navigator.onLine)
+      return { dash: offlineDashboard(measuredOf), offline: true, slow: onLine, late }
+    }
+    return { dash: got, offline: false, slow: false }
   } catch (e) {
-    if (looksOffline(e, nav)) return { dash: offlineDashboard(measuredOf), offline: true }
+    if (looksOffline(e, nav)) return { dash: offlineDashboard(measuredOf), offline: true, slow: false }
     throw e
   } finally {
     clearTimeout(timer)
