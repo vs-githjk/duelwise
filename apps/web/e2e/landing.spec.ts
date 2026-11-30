@@ -136,6 +136,16 @@ test.describe('landing', () => {
     })
   }
 
+  test('with all four cleared, the card names the same opponent the game page opens on (Sable), not Pip', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('duelwise.path', JSON.stringify({ penalty: { easy: true, medium: true, hard: true, champion: true } }))
+    })
+    await page.goto('/play')
+    await expect(page.getByTestId('card-cast-penalty')).toContainText('Up next: Sable')
+    await page.goto('/play/twelve-yards')
+    await expect(page.getByRole('button', { name: 'Start match vs Sable' })).toBeVisible()
+  })
+
   test('how the AI learns names the honest steps and no invented number', async ({ page }) => {
     await page.goto('/')
     const section = page.getByTestId('how-it-learns')

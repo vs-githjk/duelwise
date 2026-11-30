@@ -49,7 +49,7 @@ export function GameCard({ card, week, playable }: GameCardProps) {
   const first = personaFor(firstLevel)
   const pathState = usePath(id)
   // A returning player sees the opponent they will actually face, the same stop the game page opens on.
-  const upNext = pathState.hydrated ? nextUp(pathState.path) : null
+  const upNext = pathState.hydrated ? nextUp(pathState.path, (l) => !published.has(l)) : null
   return (
     <li
       ref={ref}

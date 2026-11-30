@@ -34,7 +34,9 @@ test('nextUp names the next opponent only for a player who has cleared something
   expect(nextUp(none)).toBeNull()
   expect(nextUp({ ...none, easy: true })).toBe('medium')
   expect(nextUp({ easy: true, medium: true, hard: false, champion: false })).toBe('hard')
-  expect(nextUp({ easy: true, medium: true, hard: true, champion: true })).toBeNull()
+  // All four cleared: the card names the opponent the game page opens on, the strongest one not in training.
+  expect(nextUp({ easy: true, medium: true, hard: true, champion: true })).toBe('champion')
+  expect(nextUp({ easy: true, medium: true, hard: true, champion: true }, (l) => l === 'champion')).toBe('hard')
 })
 
 import { allClearedStart } from './progress'

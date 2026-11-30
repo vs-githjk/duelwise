@@ -103,10 +103,11 @@ export function allClearedStart(path: PathMap, inTraining: (level: Level) => boo
   return [...LEVELS].reverse().find((l) => !inTraining(l)) ?? null
 }
 
-/** The stop a returning player faces next, or null for a new player (nothing cleared yet) and for one who has cleared them all. */
-export function nextUp(path: PathMap): Level | null {
+/** The opponent a returning player faces next: the current stop, or once all four are cleared the one the game page opens on. Null for a new player. */
+export function nextUp(path: PathMap, inTraining: (level: Level) => boolean = () => false): Level | null {
   if (!LEVELS.some((l) => path[l])) return null
-  return currentStop(path)
+  // Once every stop is cleared, name the opponent the game page opens on (allClearedStart), never fall back to Pip.
+  return currentStop(path) ?? allClearedStart(path, inTraining)
 }
 
 /** Whether every stop is open: `?any=1` on the page (testing and measurement), remembered for the tab's browser; never linked from the UI. */
