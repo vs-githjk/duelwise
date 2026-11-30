@@ -17,15 +17,15 @@ export { describeAction, describeHand }
 
 export type Phase = 'setup' | 'starting' | 'playing' | 'over'
 
-/**
- * Whether a hand that just ended took all of the human's chips: the bust that ends a rated match. `delta` is what seat 0 gained, so the
- * human's gain is its negation when the human sits in seat 1.
- */
 /** A match is Practice when it was asked as Practice or the session came back as Practice (the player tapped "Play Practice instead"). */
 export function matchIsPractice(asked: boolean, session: { practice?: boolean } | undefined): boolean {
   return asked || session?.practice === true
 }
 
+/**
+ * Whether a hand that just ended took all of the human's chips: the bust that ends a rated match. `delta` is what seat 0 gained, so the
+ * human's gain is its negation when the human sits in seat 1.
+ */
 export function humanBusted(summary: HandSummary, humanSeat: Seat): boolean {
   const gain = humanSeat === 0 ? summary.delta : -summary.delta
   return gain <= -STACK
