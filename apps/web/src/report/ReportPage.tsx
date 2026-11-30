@@ -5,7 +5,7 @@ import { cn } from '../lib/cn'
 import { LEVEL_LABEL } from '../lib/level-info'
 import { Avatar } from '../personas/Avatar'
 import { bioFor, personaFor, styleLine } from '../personas'
-import { RECORD_WINDOW, type ReportView } from '../server/report'
+import { RECORD_WINDOW, type FullReportView, type ReportView } from '../server/report'
 import type { ReportPage as Page } from '../server/report-fns'
 import { saveReportSettings } from '../server/report-fns'
 import { matchesWindow, provisionalNote, unratedRealtimeLine } from '../lib/copy'
@@ -81,9 +81,9 @@ export function ReportPageView({ page }: { page: Page }) {
     if (view.status !== 'writing') return
     return pollWritingReport(() => { void router.invalidate() })
   }, [router, view.status])
+  if (view.status === 'private') return <StateBlock testId="report-private" title="This report is private" text="The player turned this link off. Only they can open it." />
   const persona = personaFor(view.level)
   const cfg = PRODUCT.games[view.game]
-  if (view.status === 'private') return <StateBlock testId="report-private" title="This report is private" text="The player turned this link off. Only they can open it." />
   if (view.status === 'writing') return <StateBlock testId="report-writing" title={view.mode === 'public' ? 'Writing the report' : 'Writing your report'} text="Rating pending. The report appears when the match finishes." />
   if (view.status === 'rejected') {
     return <StateBlock testId="report-rejected" title="No report for this match" text="The record of this match did not replay to the same result, so it was not counted and there is nothing to report." />
@@ -208,7 +208,7 @@ function PublicSide({ game }: { game: GameId }) {
   )
 }
 
-function OwnerSide({ view, delta, link }: { view: ReportView; delta: number | null; link: string }) {
+function OwnerSide({ view, delta, link }: { view: FullReportView; delta: number | null; link: string }) {
   const owner = view.owner!
   const persona = personaFor(view.level)
   const learn = learningCopy(owner.learning, persona.name, view.game)
@@ -253,7 +253,7 @@ const RESULT_WORD = { win: 'W', loss: 'L', draw: 'D' } as const
 const RESULT_NAME = { win: 'win', loss: 'loss', draw: 'draw' } as const
 
 /** The owner's own record against this persona in this game, from their latest settled matches. */
-function RecordCard({ view }: { view: ReportView }) {
+function RecordCard({ view }: { view: FullReportView }) {
   const rec = view.owner!.record
   const persona = personaFor(view.level)
   const total = rec.wins + rec.losses + rec.draws
@@ -278,7 +278,7 @@ function RecordCard({ view }: { view: ReportView }) {
   )
 }
 
-function SharePanel({ view, link }: { view: ReportView; link: string }) {
+function SharePanel({ view, link }: { view: FullReportView; link: string }) {
   const owner = view.owner!
   const router = useRouter()
   const [copied, setCopied] = useState(false)

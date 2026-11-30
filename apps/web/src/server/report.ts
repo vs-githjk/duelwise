@@ -33,7 +33,7 @@ export type ReportStatus = 'ready' | 'resigned' | 'abandoned' | 'rejected' | 'wr
  * account, a guest id, an email, a rating or a device: the only identifier in it is `id`, the match's
  * own random id. The owner view adds the rating, the learning status and the sharing choices.
  */
-export interface ReportView {
+export interface FullReportView {
   id: string
   /** 'owner' only for the player who played the match. */
   mode: 'owner' | 'public'
@@ -56,6 +56,25 @@ export interface ReportView {
     record: VsRecord
   }
 }
+
+/**
+ * What anyone but the player gets for a report whose link is turned off: the id they already hold and nothing else.
+ * No game, level, day, name, seed, body or owner data, so the page cannot say what was played or against whom.
+ */
+export interface PrivateReportView {
+  id: string
+  mode: 'public'
+  status: 'private'
+  game: null
+  level: null
+  day: null
+  body: null
+  seed: null
+  playerName: null
+  owner: null
+}
+
+export type ReportView = FullReportView | PrivateReportView
 
 /** Wins, losses and draws over the player's latest settled matches in this game at this level, newest first in `recent`. */
 export interface VsRecord {
@@ -157,7 +176,7 @@ export async function getReport(db: Db, id: string, viewer: Viewer, deps: Report
     : null
   const base = { id, mode: mine ? ('owner' as const) : ('public' as const), game, level, day, playerName, owner, seed: game === 'arena' && row.status !== 'started' ? row.seed : null }
 
-  if (!mine && !linkPublic) return { ...base, status: 'private', day: null, body: null, playerName: null, seed: null }
+  if (!mine && !linkPublic) return { id, mode: 'public', status: 'private', game: null, level: null, day: null, body: null, seed: null, playerName: null, owner: null }
   if (row.status === 'started') return { ...base, status: 'writing', body: null }
   if (row.status === 'resigned' || row.status === 'abandoned') {
     const ms = row.status === 'resigned' && row.finishedAt ? Math.max(0, row.finishedAt.getTime() - row.startedAt.getTime()) : 0

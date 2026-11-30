@@ -147,6 +147,23 @@ describe('states', () => {
     expect((await getReport(db, id, USER))!.status).toBe('ready')
   })
 
+  test('private: the payload for anyone but the player holds no game, level, day, name, seed or owner data', async () => {
+    const id = await play(USER)
+    await setReportSettings(db, id, USER, { linkPublic: false, showName: true })
+    for (const who of [STRANGER, {}]) {
+      const other = (await getReport(db, id, who))!
+      expect(other).toEqual({ id, mode: 'public', status: 'private', game: null, level: null, day: null, body: null, seed: null, playerName: null, owner: null })
+      const wire = JSON.stringify(other)
+      expect(wire).not.toContain('four')
+      expect(wire).not.toContain('medium')
+    }
+    // The player still sees their own report in full.
+    const own = (await getReport(db, id, USER))!
+    expect(own.status).toBe('ready')
+    expect(own.game).toBe('four')
+    expect(own.level).toBe('medium')
+  })
+
   test('opted out: stats only, and the report still builds', async () => {
     await db.insert(schema.profile).values({ userId: 'u-1', trainingAllowed: false })
     const id = await play(USER)
