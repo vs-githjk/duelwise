@@ -39,6 +39,10 @@ test('ten games with display name and slug, no enabled flag', () => {
   expect(PRODUCT.games.fleet.kind).toBe('turn')
 })
 
+test('every game plays on a phone: Tinderbox and Coldstore have touch controls, so none is marked desktop only', () => {
+  for (const [id, g] of Object.entries(PRODUCT.games)) expect(g.devices, id).toBe('all')
+})
+
 test('name never matches the rejected name', () => {
   expect(PRODUCT.name).not.toMatch(/beat\s*me/i)
   expect(PRODUCT.name).toBe('Duelwise')

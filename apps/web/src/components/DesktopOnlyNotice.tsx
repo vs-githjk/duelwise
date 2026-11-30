@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 
-/** Shown instead of a desktop-only game (fighter, arena) on a narrow or touch-only screen. */
+/** Shown instead of a desktop-only game (none today: every game has touch controls) on a narrow or touch-only screen. */
 export function DesktopOnlyNotice({ game }: { game: GameId }) {
   const name = PRODUCT.games[game].displayName
   return (

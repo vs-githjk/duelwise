@@ -85,7 +85,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
   const epoch = useRef<MatchEpoch>({ epoch: 0, hadResult: false, wasActive: false })
   epoch.current = nextMatchEpoch(epoch.current, { hasResult: Boolean(result), matchActive: Boolean(matchActive) && level !== undefined })
   const isDesktop = useIsDesktop()
-  const blocked = cfg.devices === 'desktop' && !isDesktop && game !== 'fighter' && game !== 'arena'
+  const blocked = cfg.devices === 'desktop' && !isDesktop
   return (
     <OpponentContext.Provider value={{ game, level, practice: level !== undefined && practicePick }}>
     <div className={cn('mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
