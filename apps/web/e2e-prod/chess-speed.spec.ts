@@ -9,7 +9,8 @@ const REPLY_BUDGET_MS = 3000
 const BOARD_BUDGET_MS = 3000
 
 async function firstMove(page: Page) {
-  await page.goto('/play/chess?seed=7')
+  // Seed 8 gives the player White (core/sides.ts); a production build never honours the e2e side switch.
+  await page.goto('/play/chess?seed=8')
   await page.getByRole('radio', { name: /Easy/ }).check()
   const t0 = Date.now()
   await page.getByRole('button', { name: 'Start match' }).click()

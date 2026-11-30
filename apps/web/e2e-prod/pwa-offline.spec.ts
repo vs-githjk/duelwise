@@ -182,7 +182,8 @@ test('Glasscut installs for offline and a whole Practice match plays from the ca
   await page.getByTestId('puck-start').click()
   await expect(page.getByTestId('puck-result')).toBeVisible({ timeout: 120_000 })
   await expect(page.getByTestId('puck-stage')).toHaveAttribute('data-record-ok', 'true')
-  await expect(page.getByTestId('result-practice')).toBeVisible()
+  // Glasscut is rated now, so a fixed-seed match reads as not counted (as in e2e/all-games.spec.ts), not as Practice.
+  await expect(page.getByTestId('result-unrated')).toContainText('not counted')
   await expect(page.getByTestId('result-elo')).toHaveCount(0)
   expect(await queued(page)).toBe(0)
 
