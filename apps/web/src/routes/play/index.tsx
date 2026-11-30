@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { GameCard } from '../../components/GameCard'
+import { PendingBar } from '../../components/PendingBar'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
 import { PreviewBadge } from '../../components/PreviewBadge'
 import { LEVEL_LABEL } from '../../lib/level-info'
@@ -30,6 +31,11 @@ export const Route = createFileRoute('/play/')({
     return { extras, ...(await loadDashboard(() => getDashboardData(), undefined, undefined, measuredOf)) }
   },
   head: () => pageHead({ path: '/play', ...PAGE_SEO.play }),
+  // Step In on a weak link: after 300 ms the tap shows a slim bar and "Loading" instead of looking dead.
+  // Only this page opts in; a router-wide default would also hit pages that hold a live match.
+  pendingComponent: PendingBar,
+  pendingMs: 300,
+  pendingMinMs: 300,
   component: PlayIndex,
 })
 
