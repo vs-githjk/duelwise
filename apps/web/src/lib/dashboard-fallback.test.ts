@@ -33,6 +33,10 @@ describe('loadDashboard', () => {
     const r = await loadDashboard(async () => { throw new TypeError('Failed to fetch') }, 200)
     expect(r.offline).toBe(true)
   })
+  test('a fetch that throws at once (before it returns a promise) falls back the same way', async () => {
+    const r = await loadDashboard(() => { throw new TypeError('Failed to fetch') }, 200)
+    expect(r.offline).toBe(true)
+  })
   test('a real server error is not hidden as offline', async () => {
     await expect(loadDashboard(async () => { throw new Error('boom') }, 200, { onLine: true })).rejects.toThrow('boom')
   })

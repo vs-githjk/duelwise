@@ -51,10 +51,10 @@ export async function loadDashboard(
 ): Promise<LoadedDashboard> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timedOut = Symbol('timeout')
-  const started = fetchDash()
-  // Never an unhandled rejection: a late failure just leaves the game list as it was.
-  const late = started.then((d): DashboardData | null => d, (): DashboardData | null => null)
   try {
+    const started = fetchDash()
+    // Never an unhandled rejection: a late failure just leaves the game list as it was.
+    const late = started.then((d): DashboardData | null => d, (): DashboardData | null => null)
     const got = await Promise.race([
       started,
       new Promise<typeof timedOut>((resolve) => { timer = setTimeout(() => resolve(timedOut), ms) }),
