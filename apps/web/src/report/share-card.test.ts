@@ -36,7 +36,7 @@ describe('share card', () => {
   test('a long permalink fits the left half: it is split or scaled, never overrun', () => {
     const link = 'duelwise-preview-deployment.vercel.app/report/0f8fad5b-d9cb-469f-a165-70867728950e'
     const svg = shareCardSvg({ game: 'four', level: 'easy', outcome: 'win', moves: 12, link })
-    const texts = [...svg.matchAll(/<text x="72" y="\d+" font-family="Menlo[^>]*>([^<]*)<\/text>/g)].map((m) => ({
+    const texts = [...svg.matchAll(/<text data-part="linktext" x="94" y="\d+" font-family="Menlo[^>]*>([^<]*)<\/text>/g)].map((m) => ({
       tag: m[0],
       text: m[1]!,
       fixed: m[0].match(/textLength="(\d+)"/)?.[1],
@@ -71,5 +71,42 @@ describe('share card', () => {
         for (const l of lines) expect(l.length * 76 * 0.5).toBeLessThanOrEqual(688)
       }
     }
+  })
+})
+
+describe('the clubhouse share card', () => {
+  const svg = shareCardSvg({ game: 'four', level: 'easy', outcome: 'win', moves: 4, link: 'duelwise.app/report/4f1c9a' })
+
+  test('carries the real Duelwise logo, drawn from the same file the site header uses, and no green hexagon', async () => {
+    const file = await Bun.file(new URL('../../public/icons/logo-mark.svg', import.meta.url)).text()
+    const { LOGO_MARK_INNER, LOGO_MARK_VIEWBOX } = await import('./logo-mark')
+    const inner = file.replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<!--[\s\S]*?-->/g, '').trim()
+    expect(LOGO_MARK_INNER.trim()).toBe(inner)
+    expect(file).toContain(`viewBox="${LOGO_MARK_VIEWBOX}"`)
+    expect(svg).toContain(LOGO_MARK_INNER.trim().slice(0, 120))
+    expect(svg).not.toContain('<polygon points="72,70')
+    expect(svg).not.toContain('#0f6e56')
+  })
+
+  test('is the clubhouse: wall, wainscot, the opponent in a wood frame with a brass name plate, the link on a brass plate', () => {
+    expect(svg).toContain('data-part="wall"')
+    expect(svg).toContain('data-part="wainscot"')
+    expect(svg).toContain('data-part="frame"')
+    expect(svg).toMatch(/data-part="nameplate"[\s\S]*>Pip</)
+    expect(svg).toMatch(/data-part="linkplate"[\s\S]*duelwise\.app\/report\/4f1c9a/)
+    expect(svg).toContain('Easy level, 4 moves.')
+    // The old white and grey card is gone.
+    expect(svg).not.toContain('fill="#ffffff"/>\n<rect x="760"')
+    expect(svg).not.toContain('#e4ecf2')
+  })
+
+  test('a long link still gets a plate tall enough for every line', () => {
+    const long = shareCardSvg({ game: 'chess', level: 'hard', outcome: 'loss', moves: 41, link: 'duelwise-preview-deployment.vercel.app/report/0f8fad5b-d9cb-469f-a165-70867728950e' })
+    const rows = (long.match(/data-part="linktext"/g) ?? []).length
+    expect(rows).toBeGreaterThan(1)
+    const plate = /data-part="linkplate"[^>]* y="(\d+)"[^>]* height="(\d+)"/.exec(long)
+    expect(plate).not.toBeNull()
+    expect(Number(plate![2])).toBeGreaterThanOrEqual(rows * 32)
+    expect(Number(plate![1]) + Number(plate![2])).toBeLessThanOrEqual(630)
   })
 })

@@ -2,6 +2,7 @@ import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { AVATAR_SVG } from '../personas/avatar-svg'
 import { personaFor } from '../personas'
 import { LEVEL_LABEL } from '../lib/level-info'
+import { LOGO_MARK_INNER, LOGO_MARK_VIEWBOX } from './logo-mark'
 
 export interface CardInput {
   game: GameId
@@ -66,10 +67,29 @@ export function cardHeadline(input: Pick<CardInput, 'game' | 'outcome' | 'level'
   return `${name} and I drew at ${game}.`
 }
 
+/** The clubhouse colours the card is drawn in: the values of the --club-* tokens (clubhouse.css), since a standalone SVG cannot read them. */
+const C = {
+  wall: '#fdf1e5',
+  wainscotHi: '#dcb173',
+  wainscot: '#d2a365',
+  panelLine: '#b98a52',
+  woodMid: '#9a683f',
+  woodDeep: '#8a5a35',
+  woodDark: '#754a2a',
+  paper: '#fffaf2',
+  brassHi: '#f8dcae',
+  brassMid: '#e6b673',
+  brass: '#d9a05b',
+  brassInk: '#4a2f12',
+  ink: '#1f1a17',
+  muted: '#6b5f57',
+  rail: '#3b2a1f',
+}
+
 /**
- * The 1200 by 630 share card as a standalone SVG: product name, a headline that names the persona, one
- * honest line, the link, and the persona's portrait. It is built from the public parts of a report only,
- * so it carries no rating, no name and no ids. Colours are the light theme's token values.
+ * The 1200 by 630 share card as a standalone SVG, in the clubhouse: the wall and its wainscot, the real logo, a headline that names
+ * the persona, one honest line, the opponent's portrait in a wood frame with a brass name plate, and the link on a brass plate.
+ * It is built from the public parts of a report only, so it carries no rating, no name and no ids.
  */
 export function shareCardSvg(input: CardInput): string {
   const persona = personaFor(input.level)
@@ -79,22 +99,39 @@ export function shareCardSvg(input: CardInput): string {
   const avatar = (AVATAR_SVG[persona.avatar] ?? '').replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<!--[\s\S]*?-->/g, '')
   const headline = lines.map((l, i) => `<tspan x="72" dy="${i === 0 ? 0 : 84}">${esc(l)}</tspan>`).join('')
   const linkRows = linkLines(input.link)
-  const firstY = 560 - (linkRows.length - 1) * 32
+  const plateH = linkRows.length * 32 + 22
+  const plateY = 606 - plateH
+  const firstY = plateY + 39
+  const widest = Math.max(...linkRows.map((l) => (l.squeeze ?? l.text.length * LINK_GLYPH)))
   const linkText = linkRows
     .map(
       (l, i) =>
-        `<text x="72" y="${firstY + i * 32}" font-family="Menlo, Consolas, monospace" font-size="${LINK_FONT}" fill="#5e6672"${l.squeeze ? ` textLength="${l.squeeze}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(l.text)}</text>`,
+        `<text data-part="linktext" x="94" y="${firstY + i * 32}" font-family="Menlo, Consolas, monospace" font-size="${LINK_FONT}" fill="${C.brassInk}"${l.squeeze ? ` textLength="${l.squeeze}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(l.text)}</text>`,
     )
     .join('\n')
+  const panels = Array.from({ length: 8 }, (_, i) => `<rect x="${24 + i * 150}" y="548" width="1.5" height="82" fill="${C.panelLine}" opacity="0.55"/>`).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" role="img" aria-label="${esc(cardHeadline(input))}">
-<rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="#ffffff"/>
-<rect x="760" width="440" height="${CARD_HEIGHT}" fill="#e4ecf2"/>
-<polygon points="72,70 88,79 88,97 72,106 56,97 56,79" fill="#0f6e56"/>
-<text x="104" y="102" font-family="Georgia, serif" font-size="34" fill="#15181e">${esc(PRODUCT.name)}</text>
-<text x="72" y="300" font-family="Georgia, serif" font-size="76" fill="#15181e">${headline}</text>
-<text x="72" y="${lines.length > 1 ? 450 : 366}" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#5e6672"${sub.length > 40 ? ' textLength="650" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(sub)}</text>
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.woodMid}"/><stop offset="0.4" stop-color="${C.woodDeep}"/><stop offset="1" stop-color="${C.woodDark}"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.brassHi}"/><stop offset="0.46" stop-color="${C.brassMid}"/><stop offset="1" stop-color="${C.brass}"/></linearGradient>
+<linearGradient id="skirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.wainscotHi}"/><stop offset="1" stop-color="${C.wainscot}"/></linearGradient>
+</defs>
+<rect data-part="wall" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${C.wall}"/>
+<rect data-part="wainscot" y="540" width="${CARD_WIDTH}" height="90" fill="url(#skirt)"/>
+<rect y="540" width="${CARD_WIDTH}" height="2" fill="${C.paper}" opacity="0.7"/><rect y="542" width="${CARD_WIDTH}" height="1.5" fill="${C.panelLine}" opacity="0.7"/>${panels}
+<svg data-part="logo" x="60" y="52" width="60" height="60" viewBox="${LOGO_MARK_VIEWBOX}">${LOGO_MARK_INNER}</svg>
+<text x="130" y="96" font-family="Georgia, serif" font-size="36" fill="${C.ink}">${esc(PRODUCT.name)}</text>
+<text x="72" y="${lines.length > 1 ? 250 : 290}" font-family="Georgia, serif" font-size="76" fill="${C.ink}">${headline}</text>
+<text x="72" y="${lines.length > 1 ? 400 : 356}" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="${C.muted}"${sub.length > 40 ? ' textLength="650" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(sub)}</text>
+<rect data-part="linkplate" x="72" y="${plateY}" width="${Math.min(LINK_MAX_PX + 44, Math.ceil(widest) + 44)}" height="${plateH}" rx="10" fill="url(#brass)" stroke="${C.woodDeep}" stroke-opacity="0.45" stroke-width="1.5"/>
 ${linkText}
-<svg x="840" y="155" width="280" height="280" viewBox="0 0 160 160">${avatar}</svg>
+<rect x="786" y="70" width="352" height="352" rx="24" fill="${C.rail}" opacity="0.18" transform="translate(0 10)"/>
+<rect data-part="frame" x="786" y="64" width="352" height="352" rx="24" fill="url(#wood)" stroke="${C.rail}" stroke-opacity="0.5" stroke-width="2"/>
+<rect x="806" y="84" width="312" height="312" rx="12" fill="${C.paper}" stroke="${C.rail}" stroke-opacity="0.35" stroke-width="2"/>
+<svg x="822" y="100" width="280" height="280" viewBox="0 0 160 160">${avatar}</svg>
+<rect data-part="nameplate" x="872" y="392" width="180" height="50" rx="9" fill="url(#brass)" stroke="${C.woodDeep}" stroke-opacity="0.5" stroke-width="1.5"/>
+<circle cx="884" cy="417" r="3" fill="${C.woodDeep}"/><circle cx="1040" cy="417" r="3" fill="${C.woodDeep}"/>
+<text x="962" y="428" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="${C.brassInk}">${esc(persona.name)}</text>
 </svg>`
 }
 
