@@ -243,8 +243,11 @@ test.describe('the Clubhouse', () => {
     const toggle = page.getByTestId('record-toggle')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(page.getByTestId('medal-row-chess')).toBeHidden()
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    // A tap before the page has hydrated does nothing, so tap until the strip answers.
+    await expect(async () => {
+      if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 1500 })
+    }).toPass({ timeout: 20_000 })
     await expect(page.getByTestId('medal-row-chess')).toBeVisible()
     await noSideScroll(page)
     const tops = await page.getByTestId('club-floor').locator('> li').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)))

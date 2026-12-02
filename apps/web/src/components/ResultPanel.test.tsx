@@ -203,3 +203,18 @@ test('the panel names every server-checked game, so a rated Glasscut match says 
   expect(html).toContain('Saving and checking this match')
   expect(html).not.toContain('Saving this match')
 })
+
+test('the opponent\'s medal hangs on its ribbon only for a win the server counted; a win still being checked or a left match shows no won medal', () => {
+  const medal = (html: string) => /data-won="(\w+)"[^>]*data-testid="result-medal"/.exec(html)?.[1] ?? null
+  expect(medal(renderWith({ status: 'counted', matchId: 'm' }))).toBe('true')
+  expect(medal(renderWith({ status: 'uploading' }))).toBe('plain')
+  expect(medal(renderWith({ status: 'rejected' } as Upload))).toBe('plain')
+  // Leaving the table shows no medal at all.
+  expect(render(4)).not.toContain('result-medal')
+  const lost = renderToStaticMarkup(
+    <OpponentContext.Provider value={{ game: 'holdem', level: 'easy' }}>
+      <ResultPanel result={{ winner: 1, score: [0, 1], reason: 'x' }} humanSeat={0} onRematch={() => {}} upload={{ status: 'counted', matchId: 'm' }} />
+    </OpponentContext.Provider>,
+  )
+  expect(medal(lost)).toBe('false')
+})

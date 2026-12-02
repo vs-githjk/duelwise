@@ -129,8 +129,9 @@ main:has(> .club-pick) + .club-foot, main:has(.club-plain) + .club-foot { displa
 .club-bigmedal::before, .club-bigmedal::after { content: ''; position: absolute; top: 82%; width: 22px; height: 34px; z-index: -1; background: var(--action); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
 .club-bigmedal::before { left: 18%; transform: rotate(14deg); }
 .club-bigmedal::after { right: 18%; transform: rotate(-14deg); background: var(--club-action-deep); }
-.club-bigmedal[data-won='false'] { box-shadow: inset 0 1px 3px rgba(60, 30, 10, 0.35), 0 0 0 4px rgba(138, 90, 53, 0.25); margin-bottom: 6px; }
-.club-bigmedal[data-won='false']::before, .club-bigmedal[data-won='false']::after { display: none; }
+/* the ribbon and the brass ring are for a medal that was really won: a counted win. Anything else is the portrait alone, greyed after a loss. */
+.club-bigmedal:not([data-won='true']) { box-shadow: inset 0 1px 3px rgba(60, 30, 10, 0.35), 0 0 0 4px rgba(138, 90, 53, 0.25); margin-bottom: 6px; }
+.club-bigmedal:not([data-won='true'])::before, .club-bigmedal:not([data-won='true'])::after { display: none; }
 .club-bigmedal[data-won='false'] > :first-child { filter: grayscale(0.7); opacity: 0.85; }
 .club-sharebox { display: grid; gap: 10px; padding: 12px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--club-paper-line); }
 

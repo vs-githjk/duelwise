@@ -306,7 +306,7 @@ export function ResultPanel({ result, humanSeat, onRematch, onChangeLevel, elo: 
       <div className="result-stripe" data-result-stripe aria-hidden="true" />
       <div className="result-verdict grid content-start gap-2">
         {level && !left ? (
-          <span className="club-bigmedal result-medal" data-won={outcome === 'win' && !practice && !notCounted ? 'true' : 'false'} data-testid="result-medal" aria-hidden="true">
+          <span className="club-bigmedal result-medal" data-won={clearable && accepted ? 'true' : outcome === 'loss' ? 'false' : 'plain'} data-testid="result-medal" aria-hidden="true">
             <Avatar level={level} size={104} decorative />
           </span>
         ) : null}

@@ -44,7 +44,8 @@ function MedalBoard({ games, beaten, kind }: { games: readonly GameId[]; beaten:
         <b>
           <GameLink game={g} />
         </b>
-        <Medals states={states} tag={kind !== 'new'} />
+        {/* The Next tag marks only a game the player has started, so a board of untouched games is not ten tags. */}
+        <Medals states={states} tag={kind !== 'new' && states.includes('won')} />
         <i>{guestLine(states, kind)}</i>
       </li>
     )
