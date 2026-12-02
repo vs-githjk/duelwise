@@ -15,9 +15,9 @@ export function GameAbout({ game }: { game: GameId }) {
   const seo = gameSeo(game)
   const guide = guides[game]
   return (
-    <section className="mx-auto mt-10 grid w-full max-w-3xl gap-6 border-t border-line pt-8" aria-labelledby="about-h" data-testid="game-about">
+    <section className="mx-auto mt-10 grid w-full max-w-3xl gap-6 pt-8 shadow-[0_-1px_0_var(--club-paper-line)]" aria-labelledby="about-h" data-testid="game-about">
       <div className="grid gap-2">
-        <h2 id="about-h" className="font-display text-display-md">About {cfg.displayName}</h2>
+        <h2 id="about-h" className="club-h2">About {cfg.displayName}</h2>
         <p className="text-muted">{seo.intro}</p>
       </div>
 

@@ -289,8 +289,8 @@ export function ResultPanel({ result, humanSeat, onRematch, onChangeLevel, elo: 
     : upload?.status === 'rejected' ? <p className={warn} data-testid="result-upload">{upload.elo ? 'This match could not be verified, so it was charged as a loss.' : 'This match could not be verified, so it was not counted.'}</p>
     : upload?.status === 'failed' ? <p className={warn} data-testid="result-upload">{upload.kind === 'resign' ? 'We could not tell the server you resigned. The match will still be scored as a loss.' : 'This match could not be saved yet. It will be sent the next time you open a game. If it never arrives, it counts as a loss once the game time limit has passed.'}</p>
     : null
-  const primary = 'inline-flex min-h-12 items-center justify-center rounded-full bg-action px-6 font-semibold text-action-ink'
-  const outline = 'inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-surface px-5 font-semibold text-ink'
+  const primary = 'club-step min-h-12'
+  const outline = 'club-btn2'
   const textLink = 'inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline'
   const hasReport = (upload?.status === 'counted' || upload?.status === 'uploading' || upload?.status === 'synced') && upload.matchId
   return (
@@ -300,11 +300,16 @@ export function ResultPanel({ result, humanSeat, onRematch, onChangeLevel, elo: 
       aria-label="Match result"
       data-testid="result-panel"
       data-outcome={left ? 'draw' : outcome}
-      className={cn('result-rise result-panel relative grid gap-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5', className)}
+      className={cn('result-rise result-panel club-frame1 relative grid gap-3 p-4 sm:p-5', className)}
     >
       {outcome === 'win' && !left ? <span className="result-chips" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--chip-index': i } as CSSProperties} />)}</span> : null}
       <div className="result-stripe" data-result-stripe aria-hidden="true" />
       <div className="result-verdict grid content-start gap-2">
+        {level && !left ? (
+          <span className="club-bigmedal result-medal" data-won={outcome === 'win' && !practice && !notCounted ? 'true' : 'false'} data-testid="result-medal" aria-hidden="true">
+            <Avatar level={level} size={104} decorative />
+          </span>
+        ) : null}
         <span className={cn('inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold', outcome === 'win' ? 'bg-good-soft text-good-ink' : outcome === 'loss' ? 'bg-bad-soft text-bad-ink' : 'bg-neutral-soft text-neutral-ink')} data-testid="result-chip">
           <span className="size-2 rounded-full bg-current" aria-hidden="true" />
           {left ? 'Left early' : outcome === 'win' ? ((game === 'penalty' || game === 'puck') && margin ? `Won ${margin.replace(' goals', '')}` : `Win${margin ? ` in ${margin}` : ''}`) : outcome === 'loss' ? 'Loss' : 'Draw'}

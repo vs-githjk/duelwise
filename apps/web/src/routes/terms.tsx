@@ -10,8 +10,8 @@ export const Route = createFileRoute('/terms')({
 
 function Page() {
   return (
-    <article className="grid max-w-2xl gap-6 py-8" data-testid="terms">
-      <h1 className="font-display text-display-md">Terms</h1>
+    <article className="mx-auto grid max-w-[760px] gap-6 py-8" data-testid="terms">
+      <h1 className="club-pagetitle">Terms</h1>
       <p className="text-muted">By using {PRODUCT.name} you agree to these terms. They are short on purpose.</p>
 
       <section className="grid gap-2" data-testid="terms-chips">

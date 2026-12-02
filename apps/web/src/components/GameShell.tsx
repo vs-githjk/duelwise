@@ -101,13 +101,13 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
     <SetupSlotContext.Provider value={setup ? stageSlot : null}>
     <div className={cn(setup && 'club-split', 'mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Link to="/play" data-testid="game-back" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+        <Link to="/play" data-testid="game-back" className="club-btn2 sm">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           All games
         </Link>
         <h1 className="font-display text-display-md [@media(max-height:700px)]:text-2xl">{cfg.displayName}</h1>
         {level ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pl-0.5 pr-2.5 text-xs font-semibold text-ink" data-testid="header-persona">
+          <span className="club-placecard" data-testid="header-persona">
             <Avatar level={level} size={22} decorative />
             {`${personaFor(level).name} (${LEVEL_LABEL[level]})`}
           </span>
@@ -116,10 +116,10 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
         {level && practicePick ? <PracticeBadge /> : null}
         <ThinkingIndicator active={thinking} label={level ? `${personaFor(level).name} is thinking` : 'Thinking'} className="ml-1 max-lg:sr-only lg:min-w-44" />
         <div className="ml-auto flex items-center gap-2">
-          {cfg.kind !== 'realtime' || (RATED_REALTIME.includes(game) && !friends) ? <Link to="/leaderboard/$game" params={{ game: cfg.slug }} preload={friends ? false : undefined} className="inline-flex min-h-11 items-center px-2 text-sm text-muted hover:text-ink" data-testid="game-leaderboard-link">
+          {cfg.kind !== 'realtime' || (RATED_REALTIME.includes(game) && !friends) ? <Link to="/leaderboard/$game" params={{ game: cfg.slug }} preload={friends ? false : undefined} className="club-link text-sm" data-testid="game-leaderboard-link">
             Leaderboard
           </Link> : null}
-          <button type="button" onClick={openGuide} aria-label={level ? "How to play" : undefined} className="min-h-11 min-w-11 rounded-control border border-line bg-surface px-3 text-sm font-semibold">{level ? "?" : "How to play"}</button>
+          <button type="button" onClick={openGuide} aria-label={level ? "How to play" : undefined} className="club-btn2 sm min-w-11">{level ? "?" : "How to play"}</button>
           <GameSoundControl />
           {actions}
         </div>

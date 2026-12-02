@@ -43,13 +43,16 @@ export function Welcome({ onDone, intro, cta = 'Pick a game' }: { onDone: () => 
     finish()
   }
   return (
-    <section className="mx-auto grid max-w-lg gap-5 py-10 text-center md:py-16" aria-labelledby={`${id}-h`} data-testid="welcome">
-      <p className="font-mono text-xs uppercase tracking-[.16em] text-peach-deep">Welcome in</p>
-      <h1 id={`${id}-h`} className="font-display text-display-md md:text-display-lg">What should we call you?</h1>
+    <section className="club-dialog mx-auto my-10 grid max-w-lg md:my-16" aria-labelledby={`${id}-h`} data-testid="welcome">
+      <div className="club-dialog-rail">
+        <p className="club-brassplate">Welcome in</p>
+      </div>
+      <div className="grid gap-4 p-5 text-center sm:p-6">
+      <h1 id={`${id}-h`} className="club-pagetitle">What should we call you?</h1>
       {intro && <p className="font-semibold" data-testid="welcome-intro">{intro}</p>}
       <p className="text-muted">A name for the leaderboard, nothing else. No account, no email. You can change it any time in Settings.</p>
       <form
-        className="grid gap-3 rounded-card border border-line bg-surface p-5 text-left shadow-card"
+        className="grid gap-3 text-left"
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -70,21 +73,22 @@ export function Welcome({ onDone, intro, cta = 'Pick a game' }: { onDone: () => 
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-help`}
-          className="min-h-11 rounded-control border border-line bg-canvas px-3 text-base"
+          className="club-input"
           data-testid="name-field"
         />
         <p id={`${id}-help`} className={cn('text-xs', error ? 'text-bad-ink' : 'text-muted')} role={error ? 'alert' : undefined} data-testid="name-help">
           {error ?? 'Just a name, remembered in this browser.'}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className="inline-flex min-h-12 items-center rounded-full bg-action px-8 text-lg font-semibold text-action-ink disabled:opacity-60" data-testid="welcome-continue">
+          <button type="submit" disabled={busy} className="club-step min-h-12 px-8 text-lg" data-testid="welcome-continue">
             {cta}
           </button>
-          <button type="button" onClick={finish} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-muted hover:text-ink" data-testid="welcome-skip">
+          <button type="button" onClick={finish} className="club-btn2 sm" data-testid="welcome-skip">
             Skip for now
           </button>
         </div>
       </form>
+      </div>
     </section>
   )
 }

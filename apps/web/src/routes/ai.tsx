@@ -1,9 +1,9 @@
 import { ScrollCue } from '../components/ScrollCue'
+import { SEATS } from '../clubhouse/data'
 import { createFileRoute } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { validateRegistry, type Registry } from '@duelwise/agents/src/registry'
 import { LEVELS, LEVEL_LABEL } from '../lib/level-info'
-import { Avatar } from '../personas/Avatar'
 import { buildCast, type CastCell } from '../personas/cast'
 import { personaFor, styleLine } from '../personas'
 import { cn } from '../lib/cn'
@@ -61,21 +61,23 @@ function TheAI() {
   return (
     <div className="grid gap-8 py-8" data-testid="cast-page">
       <header className="grid max-w-prose gap-2">
-        <h1 className="font-display text-display-lg">The AI</h1>
+        <h1 className="club-pagetitle">The AI</h1>
         <p className="text-muted">Four opponents sit down at every table. The same face means the same level in every game, and what each one can do is measured, never promised.</p>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="The four opponents">
         {LEVELS.map((level) => {
           const p = personaFor(level)
           return (
-            <li key={level} className="grid content-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card" data-testid={`cast-card-${level}`}>
-              <div className="flex items-center gap-3">
-                <Avatar level={level} size={64} decorative />
-                <div>
-                  <h2 className="font-display text-display-sm">{p.name}</h2>
-                  <p className="text-sm text-muted">{LEVEL_LABEL[level]}</p>
+            <li key={level} className="club-framed" data-testid={`cast-card-${level}`}>
+              <div className="in grid content-start gap-3 pb-4">
+              <div className="club-portrait">
+                <img src={SEATS[level].src} srcSet={SEATS[level].srcSet} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={`${p.name} at a table in the clubhouse`} loading="lazy" />
+                <div className="club-portrait-plate">
+                  <h2 className="club-brassplate">{p.name}</h2>
+                  <p className="club-placecard !min-h-7 !px-3">{LEVEL_LABEL[level]}</p>
                 </div>
               </div>
+              <div className="grid content-start gap-3 px-4">
               <p className="text-sm">{p.bio}</p>
               <dl className="grid gap-1.5 text-sm">
                 {games.map((g) => (
@@ -85,15 +87,18 @@ function TheAI() {
                   </div>
                 ))}
               </dl>
+              </div>
+              </div>
             </li>
           )
         })}
       </ul>
       <section className="grid gap-3" aria-labelledby="cast-table-title">
-        <h2 id="cast-table-title" className="font-display text-display-md">How strong, measured</h2>
+        <h2 id="cast-table-title" className="club-h2">How strong, measured</h2>
         <p className="max-w-prose text-sm text-muted">These numbers come from tests of each opponent. A level that has not passed its checks says so instead of showing a guess.</p>
         <p className="max-w-prose text-sm text-muted" data-testid="cast-people-note">Where a level says it is tuned to win a share of matches against an average player, that comes from test players built to play like ordinary people, with a person's hands, reaction time and mistakes. It is not yet a record against real players: we will quote one only once a level has 100 real matches.</p>
         <EloExplainer />
+        <div className="club-panel">
         <ScrollCue>
           <table className="w-full table-fixed text-left text-sm sm:min-w-[40rem] max-sm:block" data-testid="cast-table">
             <caption className="sr-only">Measured strength by game and opponent</caption>
@@ -117,6 +122,7 @@ function TheAI() {
             </tbody>
           </table>
         </ScrollCue>
+        </div>
       </section>
     </div>
   )

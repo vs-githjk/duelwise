@@ -5,7 +5,7 @@ import { authClient } from '../lib/auth-client'
 import { DEV_PASSWORD, devEmail } from '../lib/dev-login'
 import { isInAppBrowser } from '../lib/in-app-browser'
 import { LEVELS } from '../lib/level-info'
-import { Avatar } from '../personas/Avatar'
+import { Medal } from '../clubhouse/Medals'
 import { getAuthConfig } from '../server/profile-fns'
 import { noindexHead } from '../lib/site-meta'
 
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/signin')({
   component: Page,
 })
 
-const button = 'inline-flex min-h-11 items-center justify-center gap-3 rounded-control border border-line bg-surface px-4 font-semibold shadow-card'
+const button = 'club-step club-gbtn gap-3'
 
 /** Google's multicolour G, as in their sign-in branding guidelines. */
 function GoogleG() {
@@ -56,16 +56,17 @@ function Page() {
   }
 
   return (
-    <section className="mx-auto grid max-w-lg gap-5 py-10 text-center md:py-16" aria-labelledby="signin-h" data-testid="signin">
-      <p className="font-mono text-xs uppercase tracking-[.16em] text-peach-deep">Sign in</p>
-      <h1 id="signin-h" className="font-display text-display-md md:text-display-lg">Keep your place</h1>
-      <div className="flex justify-center -space-x-2" aria-hidden="true">
+    <section className="mx-auto grid max-w-lg gap-5 py-10 md:py-16" aria-labelledby="signin-h" data-testid="signin">
+      <div className="club-framed">
+      <div className="in grid justify-items-center gap-4 p-5 text-center sm:p-6">
+      <h1 id="signin-h" className="club-brassplate !min-h-10 !text-xl">Keep your place</h1>
+      <div className="club-medals" aria-hidden="true">
         {LEVELS.map((l) => (
-          <Avatar key={l} level={l} size={48} decorative className="rounded-full ring-2 ring-canvas" />
+          <Medal key={l} level={l} state="won" className="!size-12" />
         ))}
       </div>
       <p className="text-muted">Sign in to get a rating and keep your name on every device. Playing never needs it.</p>
-      <div className="grid gap-3 rounded-card border border-line bg-surface p-5 text-left shadow-card" data-testid="signin-card">
+      <div className="grid w-full gap-3 text-left" data-testid="signin-card">
       {inApp ? (
         <p className="rounded-control bg-surface-2 p-3 text-sm" data-testid="signin-in-app">
           Google sign-in does not work inside this app. Open duelwise.app in Safari or Chrome to sign in. You can keep playing here without it.
@@ -90,7 +91,7 @@ function Page() {
             Name
             <input name="name" defaultValue="dev" className="min-h-11 rounded-control border border-line bg-canvas px-3 text-base" autoComplete="off" />
           </label>
-          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-control bg-action px-4 font-semibold text-action-ink">
+          <button type="submit" className="club-step">
             Dev sign in
           </button>
           {error ? (
@@ -101,11 +102,13 @@ function Page() {
         </form>
       ) : null}
       {none ? <p className="text-muted">Sign-in is not set up on this server yet. You can still play as a guest.</p> : null}
-      <Link to="/play" className="inline-flex min-h-11 items-center justify-center font-semibold text-muted underline-offset-4 hover:underline" data-testid="signin-guest">
+      <Link to="/play" className="club-btn2" data-testid="signin-guest">
         Keep playing as a guest
       </Link>
       </div>
-      <p className="text-sm text-muted" data-testid="signin-privacy">
+      </div>
+      </div>
+      <p className="text-center text-sm text-muted" data-testid="signin-privacy">
         We only get your name and email from Google. <Link to="/privacy" className="underline underline-offset-4">Privacy</Link>
       </p>
     </section>

@@ -141,8 +141,9 @@
 
 /* The shared HUD: two seats, a turn mark and the match clock. */
 .play-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.play-hud-seat { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
-.play-hud-seat[data-active] { border-color: var(--action); box-shadow: 0 0 0 3px var(--action-soft); }
+/* the seats are place cards: paper plates with the plate edge, the active one ringed in the action colour */
+.play-hud-seat { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--club-plate); }
+.play-hud-seat[data-active] { box-shadow: var(--club-plate), 0 0 0 2px var(--action), 0 0 0 5px var(--action-soft); }
 .play-hud[data-turn="ai"] .play-hud-seat[data-active] { animation: hud-thinking 1.8s ease-in-out infinite; }
 @keyframes hud-thinking { 50% { box-shadow: 0 0 0 5px var(--action-soft); } }
 .play-hud-clock { font-variant-numeric: tabular-nums; }

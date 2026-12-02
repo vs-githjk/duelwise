@@ -14,8 +14,8 @@ function Page() {
   const notTrained = Route.useLoaderData()
   const optIn = PRODUCT.trainingDataBasis === 'opt-in'
   return (
-    <article className="grid max-w-2xl gap-6 py-8" data-testid="privacy">
-      <h1 className="font-display text-display-md">Privacy</h1>
+    <article className="mx-auto grid max-w-[760px] gap-6 py-8" data-testid="privacy">
+      <h1 className="club-pagetitle">Privacy</h1>
       <p className="text-muted">
         {PRODUCT.name} is a project where you play against agents that learn from the matches people play. This page says what is stored, why, and how to take it back.
       </p>

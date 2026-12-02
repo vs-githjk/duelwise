@@ -61,7 +61,7 @@ export function TrainingToggle({ allowed, busy, onChange, className }: { allowed
   const optIn = PRODUCT.trainingDataBasis === 'opt-in'
   return (
     <label htmlFor={id} className={cn('inline-flex min-h-11 cursor-pointer items-center gap-3', className)}>
-      <input id={id} type="checkbox" role="switch" className="size-5 accent-action" checked={allowed} disabled={busy} onChange={(e) => onChange(e.target.checked)} />
+      <input id={id} type="checkbox" role="switch" className="club-box" checked={allowed} disabled={busy} onChange={(e) => onChange(e.target.checked)} />
       <span className="font-medium">{optIn ? 'Let my matches help train the agents' : 'Use my matches to train the agents'}</span>
     </label>
   )
@@ -93,8 +93,8 @@ export function TrainingNotice({ game, compact = false, matchKey = 0, className 
     const noReport = beganOffline.current.value === true && NO_OFFLINE_TICKETS.includes(game)
     const summary = noReport ? 'You are offline: this match is not saved, so there is no report and nothing is used for training.' : copy.trainable ? (settings.trainingAllowed ? 'This match may train the agents.' : 'This match will not be used for training.') : 'This match is recorded for your report, not for training.'
     return (
-      <section aria-label="How your matches are used" data-testid="training-notice" data-compact className={cn('flex items-center gap-x-3 rounded-card border border-line bg-surface-2 px-4 py-0.5', className)}>
-        <p className="min-w-0 flex-1 line-clamp-2 text-sm text-muted">{summary}</p>
+      <section aria-label="How your matches are used" data-testid="training-notice" data-compact className={cn('club-slipnote flex items-center gap-x-3 !py-0.5', className)}>
+        <p className="min-w-0 flex-1 line-clamp-2 text-sm">{summary}</p>
         <button type="button" onClick={() => setDetail(true)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-action underline">
           Details
         </button>
@@ -109,13 +109,13 @@ export function TrainingNotice({ game, compact = false, matchKey = 0, className 
     <section
       aria-labelledby="training-notice-title"
       data-testid="training-notice"
-      className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-card border border-line bg-surface-2 px-4 py-3', className)}
+      className={cn('club-slipnote flex flex-wrap items-center justify-between gap-x-6 gap-y-2', className)}
     >
       <div className="grid min-w-0 flex-[1_1_28rem] gap-0.5">
         <h2 id="training-notice-title" className="text-base font-semibold">
           How your matches are used
         </h2>
-        <p className="text-sm text-muted">
+        <p className="text-sm">
           {copy.text}{' '}
           <Link to="/privacy" className="text-action underline">
             Privacy
@@ -124,7 +124,7 @@ export function TrainingNotice({ game, compact = false, matchKey = 0, className 
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {copy.trainable ? <TrainingToggle allowed={settings.trainingAllowed} busy={busy} onChange={setAllowed} /> : null}
-        <button type="button" onClick={() => (copy.trainable ? void dismiss() : hideHere())} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
+        <button type="button" onClick={() => (copy.trainable ? void dismiss() : hideHere())} className="club-step min-h-11">
           Got it
         </button>
       </div>

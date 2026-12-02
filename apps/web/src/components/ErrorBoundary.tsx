@@ -21,18 +21,22 @@ export function OfflineState({ reset, path = typeof window === 'undefined' ? '' 
   // On the game list itself a link back to the game list would fail the same way, so it points home instead.
   const away = path === '/play' || path === '/play/' ? { href: '/', label: 'Back to home' } : { href: '/play', label: 'Back to games' }
   return (
-    <section role="status" className="grid max-w-md gap-3 py-10" data-testid="offline-state">
-      <h1 className="font-display text-display-md">{play ? 'The connection is weak' : 'You are offline'}</h1>
+    <section role="status" className="club-panel my-10 grid max-w-md justify-items-start gap-3" data-testid="offline-state">
+      <div className="club-statechalk !m-1.5" aria-hidden="true">
+        <b>Offline</b>
+        <span>Practice games still work.</span>
+      </div>
+      <h1 className="club-h2">{play ? 'The connection is weak' : 'You are offline'}</h1>
       <p className="text-muted">
         {play
           ? 'Practice still works without a connection. Games you have opened can be played as Practice, and rated matches you started online are sent when you are back online.'
           : 'This page needs a connection. Rated matches you started online are sent when you are back online, and games you have opened still work.'}
       </p>
       <div className="flex flex-wrap gap-3">
-        <a href={away.href} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
+        <a href={away.href} className="club-step">
           {away.label}
         </a>
-        <button type="button" onClick={() => (reset ? reset() : window.location.reload())} className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 font-semibold">
+        <button type="button" onClick={() => (reset ? reset() : window.location.reload())} className="club-btn2">
           Try again
         </button>
       </div>
@@ -43,14 +47,14 @@ export function OfflineState({ reset, path = typeof window === 'undefined' ? '' 
 /** A new version of the site went live while this page was open: one fresh load fixes it, and the button does that. */
 export function NewVersionState() {
   return (
-    <section role="alert" className="grid max-w-md gap-3 py-10" data-testid="new-version-fallback">
-      <h1 className="font-display text-display-md">Duelwise just updated</h1>
+    <section role="alert" className="club-panel my-10 grid max-w-md gap-3" data-testid="new-version-fallback">
+      <h1 className="club-h2">Duelwise just updated</h1>
       <p className="text-muted">This page was opened before the update and needs a fresh load. Your finished matches are safe.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => window.location.reload()} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
+        <button type="button" onClick={() => window.location.reload()} className="club-step">
           Reload
         </button>
-        <a href="/play" className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 font-semibold">
+        <a href="/play" className="club-btn2">
           Back to games
         </a>
       </div>
@@ -84,14 +88,14 @@ function ChunkFallback({ reset, error }: { reset?: () => void; error: unknown })
 
 function GenericError({ reset }: { reset?: () => void }) {
   return (
-    <section role="alert" className="grid max-w-md gap-3 py-10" data-testid="error-fallback">
-      <h1 className="font-display text-display-md">Something went wrong</h1>
+    <section role="alert" className="club-panel my-10 grid max-w-md gap-3" data-testid="error-fallback">
+      <h1 className="club-h2">Something went wrong</h1>
       <p className="text-muted">This page hit an error. Your finished matches are safe. Try again, or go back to the games.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => (reset ? reset() : window.location.reload())} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
+        <button type="button" onClick={() => (reset ? reset() : window.location.reload())} className="club-step">
           Try again
         </button>
-        <a href="/play" className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 font-semibold">
+        <a href="/play" className="club-btn2">
           Back to games
         </a>
       </div>

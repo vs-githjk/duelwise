@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from '@tanstack/react-router'
 import type { GameId, Level } from '@duelwise/core/src/product'
@@ -18,6 +18,20 @@ import { SetupSlotContext, SetupStage } from '../clubhouse/SetupStage'
 import { LearnGraph } from './LearnGraph'
 import { PreviewBadge } from './PreviewBadge'
 import { ResignedNotice } from './ResignedNotice'
+
+const WIDE_QUERY = '(min-width: 900px)'
+/** True on a screen wide enough for the seat column. The server and the first paint say no, so the markup matches. */
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(WIDE_QUERY)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  )
+}
 
 const BLURB: Record<Level, string> = {
   easy: 'Relaxed play with human-like slips.',
@@ -77,14 +91,18 @@ export function LevelPicker({ value, onChange, levels = {}, disabled = false, st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gated, current, value])
   const practice = new Set(LEVELS.filter((l) => levels[l]?.practice || (levels[l]?.preview && !levels[l]?.inTraining)))
+  // On a wide screen with the opponent in the side column, the path sits under the seat, so the column beside the long setup list is never empty.
+  const wide = useWide()
+  const pathInSlot = wide && stageSlot !== null && !besideProp
+  const pathCard = game ? <PathCard game={game} state={state} practice={practice} practiceMode={practiceMode} /> : null
   return (
     <div className={cn('grid gap-4', game && (beside ? 'max-lg:contents' : 'max-lg:contents lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start'))} data-testid="setup-picker">
     <div className="grid min-w-0 gap-4">
     {game && stageSlot ? createPortal(<SetupStage game={game} level={value} layout={besideProp ? 'banner' : 'side'} />, stageSlot) : null}
     {game && !ownResignNotice ? <ResignedNotice game={game} /> : null}
-    {game ? <PathCard game={game} state={state} practice={practice} practiceMode={practiceMode} /> : null}
+    {game ? (pathInSlot && stageSlot ? createPortal(pathCard, stageSlot) : pathCard) : null}
     {/* With a game the page has a 340 px side column, so the cards get about 740 px at 1440: two columns left the text a 120 px sliver, one column gives it the whole row. */}
-    <fieldset className={cn('grid gap-2', !beside && !game && 'lg:grid-cols-2', className)} disabled={disabled} data-testid="level-picker">
+    <fieldset className={cn('club-panel club-opplist', !beside && !game && 'lg:grid-cols-2', className)} disabled={disabled} data-testid="level-picker">
       <legend className="sr-only">Opponent level</legend>
       {LEVELS.map((level) => {
         const info = levels[level] ?? { preview: true }
@@ -100,18 +118,19 @@ export function LevelPicker({ value, onChange, levels = {}, disabled = false, st
             data-persona={level}
             data-selected={on}
             className={cn(
-              'persona-row grid min-h-16 cursor-pointer grid-cols-[auto_auto_1fr_auto] items-center gap-3 rounded-control border border-line bg-surface px-3.5 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action',
-              on && 'border-action shadow-[inset_0_0_0_1px_var(--action)]',
+              'persona-row club-opprow grid min-h-16 cursor-pointer grid-cols-[auto_auto_1fr_auto] items-center gap-3 px-2.5 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action',
               locked ? 'cursor-not-allowed' : disabled && 'cursor-not-allowed opacity-60',
               byPath && 'cursor-not-allowed opacity-55',
             )}
             data-path-locked={byPath ? 'true' : undefined}
           >
             <input type="radio" name={name} value={level} checked={on} disabled={locked || byPath || disabled} onChange={() => { touched.current = true; onChange(level) }} className="sr-only" />
-            <span className={cn('level-radio inline-flex size-5 items-center justify-center rounded-full border-2 border-line', on && 'border-action bg-action')} aria-hidden="true">
+            <span className={cn('level-radio inline-flex size-5 items-center justify-center rounded-full shadow-[inset_0_0_0_2px_var(--line)]', on && 'bg-action shadow-none')} aria-hidden="true">
               {on && <span className="size-[7px] rounded-full bg-action-ink" />}
             </span>
-            <Avatar level={level} size={40} decorative dim={locked} />
+            <span className="club-face" data-s={game && path[level] ? 'won' : game && current === level && !byPath ? 'next' : 'open'}>
+              <Avatar level={level} size={40} decorative dim={locked} />
+            </span>
             {/* On a phone the description drops under the row and uses the full card width, instead of a narrow column beside the avatar. */}
             <span className="grid gap-px max-sm:contents">
               <span className="flex flex-wrap items-baseline gap-x-2">
@@ -141,9 +160,9 @@ export function LevelPicker({ value, onChange, levels = {}, disabled = false, st
                 )}
               </span>
             </span>
-            <span className="grid justify-items-end gap-1 text-right font-mono text-xs text-muted tabular">
+            <span className="grid justify-items-end gap-1 text-right font-mono text-sm text-muted tabular">
               {practice ? <PreviewBadge label="In training" /> : showsPreviewBadge(info) ? <PreviewBadge /> : null}
-              {info.strength}
+              {info.strength?.startsWith('site Elo ') ? <span className="club-elo">{info.strength}</span> : info.strength}
             </span>
           </label>
         )

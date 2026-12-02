@@ -98,7 +98,7 @@ export function ReportPageView({ page }: { page: Page }) {
     <article className="grid gap-6 py-8" data-testid="report" data-mode={view.mode} data-status={view.status} data-outcome={body.outcome}>
       <header className="grid gap-3 border-b border-line pb-6">
         <p className="text-sm text-muted">{view.mode === 'owner' ? 'Match report' : 'Shared match'}</p>
-        <h1 className="font-display text-display-lg" data-testid="report-title">{title}</h1>
+        <h1 className="club-pagetitle" data-testid="report-title">{title}</h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
           <Avatar level={view.level} size={36} decorative />
           <span className="font-semibold">{persona.name}</span>
