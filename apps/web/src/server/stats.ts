@@ -19,6 +19,8 @@ const DAY_MS = 86_400_000
 export const WEEK_MS = 7 * DAY_MS
 /** The win-rate chart covers this many 7-day buckets ending at "now". */
 export const WEEK_COUNT = 8
+/** Humans against Hard are tallied over the same 30 days as the leaderboard and the house score. */
+export const HARD_WINDOW_MS = 30 * DAY_MS
 
 export interface Tally {
   games: number
@@ -63,8 +65,8 @@ export interface GameStats {
   /** Valid finished matches, all time. */
   counted: number
   weekly: WeekBucket[]
-  /** Human results against Hard over the last 7 days and the 7 days before that. */
-  vsHard: { last7: Tally; previous7: Tally }
+  /** Human results against Hard over the last 30 days (the window of every public score) and the 30 days before that. */
+  vsHard: { last30: Tally; previous30: Tally }
   funnel: Funnel
   runs: RunRow[]
 }
@@ -146,7 +148,9 @@ export async function getGameStats(db: Db, game: GameId, now: Date = new Date(),
     start: new Date(now.getTime() - (weeks - i) * WEEK_MS).toISOString(),
     levels: {},
   }))
-  const windowStart = new Date(now.getTime() - weeks * WEEK_MS)
+  // The chart needs its weeks; the Hard tally needs 30 days and the 30 before, whatever the chart's length.
+  const windowStart = new Date(now.getTime() - Math.max(weeks * WEEK_MS, 2 * HARD_WINDOW_MS))
+  const hard = { last30: tally(), previous30: tally() }
   const recent = await db
     .select({ level: schema.match.level, result: schema.match.result, record: schema.match.record, finishedAt: schema.match.finishedAt })
     .from(schema.match)
@@ -160,6 +164,11 @@ export async function getGameStats(db: Db, game: GameId, now: Date = new Date(),
       continue
     }
     const age = Math.max(0, now.getTime() - m.finishedAt.getTime())
+    if (m.level === 'hard' && age < 2 * HARD_WINDOW_MS) {
+      const h = age < HARD_WINDOW_MS ? hard.last30 : hard.previous30
+      h.games++
+      if (m.result.winner === humanSeat) h.wins++
+    }
     const idx = weeks - 1 - Math.floor(age / WEEK_MS)
     const b = buckets[idx]
     if (!b) continue
@@ -167,8 +176,6 @@ export async function getGameStats(db: Db, game: GameId, now: Date = new Date(),
     t.games++
     if (m.result.winner === humanSeat) t.wins++
   }
-
-  const hard = (i: number): Tally => ({ ...(buckets[i]?.levels.hard ?? tally()) })
 
   const runs = await db
     .select()
@@ -182,7 +189,7 @@ export async function getGameStats(db: Db, game: GameId, now: Date = new Date(),
     game,
     counted,
     weekly: buckets,
-    vsHard: { last7: hard(weeks - 1), previous7: weeks >= 2 ? hard(weeks - 2) : tally() },
+    vsHard: hard,
     funnel,
     runs: runs.map((r) => ({
       id: r.id,

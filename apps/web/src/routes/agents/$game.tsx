@@ -14,6 +14,7 @@ import { EloExplainer } from '../../components/SiteElo'
 import { LearnGraph } from '../../components/LearnGraph'
 import { getLearnView, type LearnView } from '../../server/learn-fns'
 import { agentAnswer, agentQuestion } from '../../lib/agent-answer'
+import { Medal } from '../../clubhouse/Medals'
 
 export const Route = createFileRoute('/agents/$game')({
   beforeLoad: async ({ params }) => {
@@ -31,13 +32,13 @@ export const Route = createFileRoute('/agents/$game')({
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard', 'champion']
 const GAME_IDS = Object.keys(PRODUCT.games) as GameId[]
-const LEVEL_COLOR: Record<Level, string> = { easy: '#007e75', medium: '#b14c36', hard: '#7355b5', champion: '#a06a00' }
+const LEVEL_COLOR: Record<Level, string> = { easy: 'var(--series-easy)', medium: 'var(--series-medium)', hard: 'var(--series-hard)', champion: 'var(--series-champion)' }
 
 function Card({ title, note, children, testId, className }: { title: string; note?: string; children: ReactNode; testId?: string; className?: string }) {
   return (
-    <section className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 rounded-card border border-line bg-surface p-4 shadow-card md:p-5', className)} data-testid={testId}>
+    <section className={cn('club-panel grid grid-cols-[minmax(0,1fr)] content-start gap-4', className)} data-testid={testId}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-display text-display-sm">{title}</h3>
+        <h3 className="club-h2s">{title}</h3>
         {note ? <p className="text-sm text-muted">{note}</p> : null}
       </header>
       {children}
@@ -61,9 +62,9 @@ function Delta({ pt }: { pt: number | null }) {
 function Pips({ published }: { published: number }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span aria-hidden className="inline-flex gap-1">
+      <span aria-hidden className="club-medals">
         {LEVELS.map((l, i) => (
-          <span key={l} className="h-1 w-3.5 rounded-full" style={{ background: i < published ? 'var(--action)' : 'var(--line)' }} />
+          <Medal key={l} level={l} state={i < published ? 'won' : 'shut'} className="club-medal-sm" />
         ))}
       </span>
       <span className="text-sm text-muted">{published === LEVELS.length ? 'all four' : published === 0 ? 'In training' : `${published} of ${LEVELS.length} measured`}</span>
@@ -73,24 +74,24 @@ function Pips({ published }: { published: number }) {
 
 function Strip({ rows, current }: { rows: OverviewRow[]; current: GameId }) {
   return (
-    <ul className="hidden lg:grid lg:gap-0 lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-surface lg:shadow-card" data-testid="agent-strip" aria-label={`All ${gameCountWord().toLowerCase()} agents`}>
-      <li className="hidden grid-cols-[1.4fr_0.8fr_1.4fr_1.6fr_1.5fr_1.6fr] gap-4 border-b border-line px-5 py-3 text-sm text-muted lg:grid" aria-hidden>
+    <ul className="club-panel club-ruledlist hidden !p-0 lg:grid lg:gap-0 lg:overflow-hidden" data-testid="agent-strip" aria-label={`All ${gameCountWord().toLowerCase()} agents`}>
+      <li className="hidden grid-cols-[1.4fr_0.8fr_1.4fr_1.6fr_1.5fr_1.6fr] gap-4 px-5 py-3 text-sm font-semibold text-[color:var(--club-step-ink)] lg:grid" aria-hidden>
         <span>Agent</span>
         <span>Version</span>
-        <span>Humans win vs Hard, 7 days</span>
+        <span>Humans win vs Hard, 30 days</span>
         <span>Levels published</span>
         <span>Learns from humans</span>
         <span>Latest challenger</span>
       </li>
       {rows.map((r) => {
-        const hard = rate(r.vsHard.last7)
+        const hard = rate(r.vsHard.last30)
         return (
-          <li key={r.game} className="rounded-full border border-line lg:rounded-none lg:border-0 lg:border-b lg:last:border-b-0" data-testid={`strip-${r.game}`}>
+          <li key={r.game} data-testid={`strip-${r.game}`}>
             <Link
               to="/agents/$game"
               params={{ game: PRODUCT.games[r.game].slug }}
               aria-current={r.game === current ? 'page' : undefined}
-              className={cn('grid min-h-11 items-center gap-x-4 gap-y-2 rounded-full px-4 py-2 hover:bg-surface-2 lg:rounded-none lg:py-3 lg:grid-cols-[1.4fr_0.8fr_1.4fr_1.6fr_1.5fr_1.6fr] lg:px-5', r.game === current && 'bg-action-soft')}
+              className={cn('grid min-h-12 items-center gap-x-4 gap-y-2 px-4 py-2 hover:bg-[color:var(--club-paper)] lg:grid-cols-[1.4fr_0.8fr_1.4fr_1.6fr_1.5fr_1.6fr] lg:px-5', r.game === current && 'bg-action-soft')}
             >
               <span className="inline-flex items-center gap-2 font-semibold">
                 <GameDot game={r.game} />
@@ -101,9 +102,9 @@ function Strip({ rows, current }: { rows: OverviewRow[]; current: GameId }) {
                 {r.version ?? 'none'}
               </span>
               <span className="hidden flex-wrap items-center gap-2 lg:inline-flex" data-testid={`strip-hard-${r.game}`}>
-                <span className="text-muted lg:hidden">Humans win vs Hard, 7 days</span>
+                <span className="text-muted lg:hidden">Humans win vs Hard, 30 days</span>
                 {hard === null ? <span className="text-sm text-muted">no matches yet</span> : <span className="font-mono tabular">{pct(hard, 0)}</span>}
-                {hard === null ? null : <Delta pt={deltaPoints(r.vsHard.last7, r.vsHard.previous7)} />}
+                {hard === null ? null : <Delta pt={deltaPoints(r.vsHard.last30, r.vsHard.previous30)} />}
               </span>
               <span className="hidden lg:block" data-testid={`strip-levels-${r.game}`}>
                 <Pips published={r.publishedCount} />
@@ -124,10 +125,10 @@ function Strip({ rows, current }: { rows: OverviewRow[]; current: GameId }) {
 
 function Tile({ label, value, sub, testId }: { label: string; value: ReactNode; sub?: ReactNode; testId: string }) {
   return (
-    <div className="grid content-start gap-1.5 rounded-card border border-line bg-surface p-4 shadow-card md:p-5" data-testid={testId}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-display-md tabular">{value}</p>
-      {sub ? <p className="text-sm text-muted">{sub}</p> : null}
+    <div className="club-tile" data-testid={testId}>
+      <small>{label}</small>
+      <b>{value}</b>
+      {sub ? <span>{sub}</span> : null}
     </div>
   )
 }
@@ -183,7 +184,7 @@ function Jobs({ jobs }: { jobs: JobRow[] | null }) {
   if (jobs === null) return <p className="text-sm text-muted" data-testid="jobs-unavailable">Training status is only readable where training runs, so it is not shown here.</p>
   if (jobs.length === 0) return <p className="text-sm text-muted" data-testid="jobs-empty">Nothing is training right now.</p>
   return (
-    <ul className="grid divide-y divide-line">
+    <ul className="grid club-ruledlist">
       {jobs.map((j) => (
         <li key={j.name} className="grid gap-0.5 py-2.5 first:pt-0 last:pb-0" data-testid={`job-${j.name}`} data-state={j.state}>
           <span className="inline-flex items-center gap-2 font-semibold">
@@ -199,13 +200,56 @@ function Jobs({ jobs }: { jobs: JobRow[] | null }) {
   )
 }
 
+/** The four number plates beside the headline. */
+function Tiles({ view }: { view: AgentsView }) {
+  const realtime = PRODUCT.games[view.game].kind === 'realtime'
+  const { stats, registry } = view
+  const hard = rate(stats.vsHard.last30)
+  const champion = registry.levels.find((l) => l.level === 'champion')!
+  return (
+    <div className="club-tiles" data-testid="agent-tiles">
+        <Tile
+          testId="tile-hard"
+          label="Humans win vs Hard, last 30 days"
+          value={hard === null ? <span>no matches</span> : pct(hard, 0)}
+          sub={hard === null ? 'No counted Hard matches in 30 days.' : `${stats.vsHard.last30.wins} of ${stats.vsHard.last30.games} counted matches`}
+        />
+        <Tile
+          testId="tile-version"
+          label="Current version"
+          value={registry.version ?? <span>none</span>}
+          sub={registry.promotedAt ? `promoted ${shortDate(registry.promotedAt)}` : registry.version ? 'not promoted' : 'no registry yet'}
+        />
+        <Tile
+          testId="tile-matches"
+          label="Matches vs humans"
+          value={stats.counted}
+          sub={`${stats.funnel.passedFilters} passed the filters`}
+        />
+        {realtime ? (
+          <Tile
+            testId="tile-champion"
+            label="Champion reaction"
+            value={champion.reactionFrames === undefined ? <span>In training</span> : `${Math.round(champion.reactionFrames * 1000 / 60)} ms (${champion.reactionFrames} frames)`}
+            sub={champion.state === 'measured' ? champion.plain : champion.reason}
+          />
+        ) : (
+          <Tile
+            testId="tile-champion"
+            label="Champion strength"
+            value={champion.state === 'measured' ? Math.round(champion.siteElo!) : <span>In training</span>}
+            sub={champion.state === 'measured' ? 'site Elo, measured' : champion.reason}
+          />
+        )}
+      </div>
+  )
+}
+
 function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
   const id = view.game
   const name = PRODUCT.games[id].displayName
   const realtime = PRODUCT.games[id].kind === 'realtime'
   const { stats, registry } = view
-  const hard = rate(stats.vsHard.last7)
-  const champion = registry.levels.find((l) => l.level === 'champion')!
   const weekLabels = stats.weekly.map((w) => shortDate(w.start))
   const series = LEVELS.map((l) => ({
     key: l,
@@ -221,7 +265,7 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5" data-testid="agent-detail" data-game={id}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="font-display text-display-md">{name} agent</h2>
+        <h2 className="club-h2">{name} agent</h2>
         <p className="text-sm text-muted" data-testid="learns-note">
           {learnsNote({
             learns: view.learns,
@@ -232,42 +276,6 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
           })}
         </p>
       </header>
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]">
-        <Tile
-          testId="tile-hard"
-          label="Humans win vs Hard, last 7 days"
-          value={hard === null ? <span className="text-muted">no matches</span> : pct(hard, 0)}
-          sub={hard === null ? 'No counted Hard matches this week.' : `${stats.vsHard.last7.wins} of ${stats.vsHard.last7.games} counted matches`}
-        />
-        <Tile
-          testId="tile-version"
-          label="Current version"
-          value={registry.version ?? <span className="text-muted">none</span>}
-          sub={registry.promotedAt ? `promoted ${shortDate(registry.promotedAt)}` : registry.version ? 'not promoted' : 'no registry yet'}
-        />
-        <Tile
-          testId="tile-matches"
-          label="Matches vs humans"
-          value={stats.counted}
-          sub={`${stats.funnel.passedFilters} passed the filters`}
-        />
-        {realtime ? (
-          <Tile
-            testId="tile-champion"
-            label="Champion reaction"
-            value={champion.reactionFrames === undefined ? <span className="text-muted">In training</span> : `${Math.round(champion.reactionFrames * 1000 / 60)} ms (${champion.reactionFrames} frames)`}
-            sub={champion.state === 'measured' ? champion.plain : champion.reason}
-          />
-        ) : (
-          <Tile
-            testId="tile-champion"
-            label="Champion strength"
-            value={champion.state === 'measured' ? Math.round(champion.siteElo!) : <span className="text-muted">In training</span>}
-            sub={champion.state === 'measured' ? 'site Elo, measured' : champion.reason}
-          />
-        )}
-      </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         <Card title="Human win rate by level" note="weekly, last eight weeks, counted matches only" testId="card-winrate">
@@ -283,7 +291,7 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
             {registry.pairs.length === 0 ? (
               <p className="text-sm text-muted" data-testid="pairs-empty">Head-to-head results are recorded when the levels are measured. None yet.</p>
             ) : (
-              <ul className="grid divide-y divide-line">
+              <ul className="grid club-ruledlist">
                 {registry.pairs.map((p) => (
                   <li key={`${p.lower}-${p.upper}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-2.5 first:pt-0" data-testid={`pair-${p.upper}-${p.lower}`}>
                     <span className="font-semibold">{LEVEL_NAME[p.upper]} vs {LEVEL_NAME[p.lower]}</span>
@@ -299,7 +307,7 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
             {registry.history.length === 0 ? (
               <p className="text-sm text-muted" data-testid="history-empty">No versions recorded yet.</p>
             ) : (
-              <ol className="grid divide-y divide-line">
+              <ol className="grid club-ruledlist">
                 {registry.history.map((h) => (
                   <li key={h.version} className="grid grid-cols-[4rem_1fr_auto] gap-x-3 py-2.5 first:pt-0 last:pb-0" data-testid={`version-${h.version}`}>
                     <span className="font-mono text-sm font-semibold">{h.version}</span>
@@ -317,7 +325,7 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
               </ol>
             )}
             {stats.runs.some((r) => !r.promoted) ? (
-              <ul className="grid gap-1 border-t border-line pt-3 text-sm text-muted" aria-label="Challengers that were not promoted">
+              <ul className="grid gap-1 pt-3 shadow-[0_-1px_0_var(--club-paper-line)] text-sm text-muted" aria-label="Challengers that were not promoted">
                 {stats.runs.filter((r) => !r.promoted).map((r) => (
                   <li key={r.id} data-testid={`rejected-${r.challenger}`}>
                     <span className="font-mono font-semibold text-ink">{r.challenger}</span> was not promoted over {r.champion}, {shortDate(r.createdAt)}.
@@ -340,7 +348,7 @@ function Detail({ view }: { view: AgentsView & { learn: LearnView } }) {
         </Card>
         <Card title={registry.changes ? `What changed in ${registry.changes.version}` : 'What changed'} note="measured, not described" testId="card-changes">
           {registry.changes ? (
-            <ul className="grid divide-y divide-line">
+            <ul className="grid club-ruledlist">
               {registry.changes.items.map((c) => (
                 <li key={c.label} className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-2.5 first:pt-0 last:pb-0" data-testid={`change-${c.label}`}>
                   <span className="font-mono tabular">{c.delta > 0 ? `+${c.delta}` : c.delta}</span>
@@ -365,41 +373,35 @@ function AgentStats() {
   const view = Route.useLoaderData()
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 py-8" data-testid="agent-stats">
-      <header className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div className="grid max-w-3xl gap-2">
-          <h1 className="font-display text-display-md md:text-display-lg">{agentQuestion(view.game)}</h1>
-          <p className="text-lg" data-testid="agent-answer">
+      <header className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-10">
+        <div className="grid min-w-0 gap-3">
+          <h1 className="club-pagetitle">{agentQuestion(view.game)}</h1>
+          <p className="club-lede" data-testid="agent-answer">
             {agentAnswer({
               name: PRODUCT.games[view.game].displayName,
               realtime: PRODUCT.games[view.game].kind === 'realtime',
               measuredCount: view.registry.publishedCount,
               champion: view.registry.levels.find((l) => l.level === 'champion')!,
-              vsHard: view.stats.vsHard.last7,
+              vsHard: view.stats.vsHard.last30,
             })}
           </p>
-          <Link to="/play/$game" params={{ game: PRODUCT.games[view.game].slug }} className="inline-flex min-h-11 w-fit items-center rounded-control bg-action px-5 font-semibold text-action-ink" data-testid="agents-play-link">
+          <Link to="/play/$game" params={{ game: PRODUCT.games[view.game].slug }} className="club-step w-fit" data-testid="agents-play-link">
             Play {PRODUCT.games[view.game].displayName}
           </Link>
-          <p className="text-muted">
+          <p className="club-fineprint">
             One opponent per game. Strength numbers come from tests or counted matches; an unmeasured level is in training.
           </p>
         </div>
-        <nav aria-label="Pick a game" className="flex flex-wrap gap-2">
-          {GAME_IDS.map((g) => (
-            <Link
-              key={g}
-              to="/agents/$game"
-              params={{ game: PRODUCT.games[g].slug }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm hover:bg-surface-2"
-              activeProps={{ className: 'border-ink font-semibold' }}
-              data-testid={`tab-${g}`}
-            >
-              <GameDot game={g} />
-              {PRODUCT.games[g].displayName}
-            </Link>
-          ))}
-        </nav>
+        <Tiles view={view} />
       </header>
+      <nav aria-label="Pick a game" className="club-tabs">
+        {GAME_IDS.map((g) => (
+          <Link key={g} to="/agents/$game" params={{ game: PRODUCT.games[g].slug }} className="gap-2" data-testid={`tab-${g}`}>
+            <GameDot game={g} />
+            {PRODUCT.games[g].displayName}
+          </Link>
+        ))}
+      </nav>
       <LearnGraph game={view.game} initial={view.learn} />
       {PRODUCT.games[view.game].kind === 'realtime' ? null : <EloExplainer />}
       <Strip rows={view.overview} current={view.game} />

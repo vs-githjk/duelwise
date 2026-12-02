@@ -82,8 +82,8 @@ describe('getGameStats', () => {
     await put({ game: 'fighter', outcome: 'human' })
     const s = await getGameStats(db, 'four', NOW)
     expect(s.counted).toBe(4)
-    expect(s.vsHard.last7).toEqual({ games: 4, wins: 1 })
-    expect(s.vsHard.previous7).toEqual({ games: 0, wins: 0 })
+    expect(s.vsHard.last30).toEqual({ games: 4, wins: 1 })
+    expect(s.vsHard.previous30).toEqual({ games: 0, wins: 0 })
     expect(s.weekly).toHaveLength(WEEK_COUNT)
     const last = s.weekly[WEEK_COUNT - 1]!
     expect(last.levels.hard).toEqual({ games: 4, wins: 1 })
@@ -94,17 +94,18 @@ describe('getGameStats', () => {
     await put({ humanSeat: 1, outcome: 'human' })
     await put({ humanSeat: 1, outcome: 'agent' })
     const s = await getGameStats(db, 'four', NOW)
-    expect(s.vsHard.last7).toEqual({ games: 2, wins: 1 })
+    expect(s.vsHard.last30).toEqual({ games: 2, wins: 1 })
   })
 
-  test('weeks are 7-day buckets ending now; the previous week feeds the delta', async () => {
+  test('weeks are 7-day buckets ending now; Hard is tallied over 30 days', async () => {
     await put({ ageDays: 2, outcome: 'human' })
     await put({ ageDays: 9, outcome: 'agent' })
     await put({ ageDays: 10, outcome: 'human', level: 'easy' })
     await put({ ageDays: 200, outcome: 'human' })
     const s = await getGameStats(db, 'four', NOW)
-    expect(s.vsHard.last7).toEqual({ games: 1, wins: 1 })
-    expect(s.vsHard.previous7).toEqual({ games: 1, wins: 0 })
+    // Hard is read over the same 30 days as every other public score: both recent matches are inside it, the 200-day-old one is not.
+    expect(s.vsHard.last30).toEqual({ games: 2, wins: 1 })
+    expect(s.vsHard.previous30).toEqual({ games: 0, wins: 0 })
     expect(s.weekly[WEEK_COUNT - 2]!.levels.hard).toEqual({ games: 1, wins: 0 })
     expect(s.weekly[WEEK_COUNT - 2]!.levels.easy).toEqual({ games: 1, wins: 1 })
     expect(s.counted).toBe(4)
@@ -141,6 +142,18 @@ describe('getGameStats', () => {
     expect(s.funnel.passedFilters).toBe(3)
   })
 
+  test('Hard over 30 days: a match 29 days old counts, one 31 days old belongs to the 30 days before, one past 60 days to neither', async () => {
+    await put({ ageDays: 29, outcome: 'human' })
+    await put({ ageDays: 12, outcome: 'agent' })
+    await put({ ageDays: 31, outcome: 'human' })
+    await put({ ageDays: 59, outcome: 'agent' })
+    await put({ ageDays: 61, outcome: 'human' })
+    await put({ ageDays: 3, outcome: 'human', level: 'easy' })
+    const s = await getGameStats(db, 'four', NOW)
+    expect(s.vsHard.last30).toEqual({ games: 2, wins: 1 })
+    expect(s.vsHard.previous30).toEqual({ games: 2, wins: 1 })
+  })
+
   test('the deferred-check bookkeeping flag is never a public filter reason', async () => {
     await put({ allowed: false, flags: { deferredCheckAt: 1, deferredTrainingRevoked: true } })
     await put({ flags: { deferredCheckAt: 1, deferredTrainingRevoked: false } })
@@ -149,7 +162,7 @@ describe('getGameStats', () => {
     expect(f.passedFilters).toBe(0)
     const stats = await getGameStats(db, 'four', NOW)
     expect(stats.counted).toBe(0)
-    expect(stats.vsHard.last7.games).toBe(0)
+    expect(stats.vsHard.last30.games).toBe(0)
   })
 
   test('a game whose agent does not learn from people counts its flag-off matches as not learning, not opted out', async () => {
@@ -190,7 +203,7 @@ describe('getGameStats', () => {
   test('a game with no matches is all zeros, never NaN', async () => {
     const s = await getGameStats(db, 'fighter', NOW)
     expect(s.counted).toBe(0)
-    expect(s.vsHard.last7).toEqual({ games: 0, wins: 0 })
+    expect(s.vsHard.last30).toEqual({ games: 0, wins: 0 })
     expect(s.funnel).toMatchObject({ played: 0, finished: 0, passedFilters: 0, allowed: 0, used: 0 })
   })
 })

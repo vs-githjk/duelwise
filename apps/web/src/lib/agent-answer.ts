@@ -11,7 +11,7 @@ export interface AgentAnswerInput {
   /** Levels with a published, measured strength (of four). */
   measuredCount: number
   champion: { state: 'measured' | 'in-training'; siteElo?: number; reactionFrames?: number }
-  /** Counted human matches against Hard in the last seven days. */
+  /** Counted human matches against Hard in the last 30 days. */
   vsHard: { wins: number; games: number }
 }
 
@@ -24,6 +24,6 @@ export function agentAnswer(a: AgentAnswerInput): string {
   else if (a.realtime && a.champion.reactionFrames !== undefined) first = `The ${a.name} AI has ${levels}, and its Champion reacts in about ${Math.round((a.champion.reactionFrames * 1000) / 60)} ms.`
   else if (!a.realtime && a.champion.siteElo !== undefined) first = `The ${a.name} AI has ${levels}, and its Champion rates about ${Math.round(a.champion.siteElo)} on our site Elo scale.`
   else first = `The ${a.name} AI has ${levels}.`
-  const second = a.vsHard.games > 0 ? ` Players won ${a.vsHard.wins} of ${a.vsHard.games} counted matches against Hard in the last 7 days.` : ''
+  const second = a.vsHard.games > 0 ? ` Players won ${a.vsHard.wins} of ${a.vsHard.games} counted matches against Hard in the last 30 days.` : ''
   return first + second
 }

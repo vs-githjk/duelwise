@@ -90,7 +90,7 @@ function readSupervisor(): JobRow[] | null {
 export interface OverviewRow {
   game: GameId
   version: string | null
-  vsHard: { last7: Tally; previous7: Tally }
+  vsHard: { last30: Tally; previous30: Tally }
   publishedCount: number
   /** The one rule: this game's matches are used for training (registry learnsFromHumans). */
   learns: boolean

@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { cn } from '../lib/cn'
 import { axisMax, learnCopy, learnHeading, pointsFor, THIN_UNDER, type Point } from '../lib/learn-copy'
 import { LEVELS } from '../lib/level-info'
 import { personaFor } from '../personas'
 import { shortDate } from './charts/format'
+import { shownLabelIndexes } from './charts/ticks'
 import type { LearnView } from '../server/learn-fns'
 
-const W = 640
-const H = 280
+// Drawn in real pixels (the viewBox is the measured width), so a 12 px label is 12 px on a phone too; the date labels thin out to fit.
+const H = 260
 const M = { l: 44, r: 20, t: 20, b: 36 }
+const FONT = 12
+const LABEL_GAP = 58
 
 interface Marker {
   version: string
@@ -18,6 +21,17 @@ interface Marker {
 
 /** Human win rate against one level, by week. Solid points have 30 or more matches; thin weeks are hollow and dashed. Promotions are vertical dashed lines. */
 export function LearnChart({ points, markers, label, caption }: { points: Point[]; markers: Array<{ version: string; at: number }>; label: string; caption: string }) {
+  const box = useRef<HTMLElement>(null)
+  const [W, setW] = useState(360)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const read = () => setW(Math.max(240, Math.round(el.getBoundingClientRect().width)))
+    read()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  }, [])
   const top = axisMax(points)
   const n = points.length
   const t0 = Date.parse(points[0]?.start ?? '')
@@ -28,27 +42,28 @@ export function LearnChart({ points, markers, label, caption }: { points: Point[
   const placed: Marker[] = markers
     .filter((m) => m.at >= t0 && m.at <= t1)
     .map((m) => ({ version: m.version, x: M.l + ((m.at - t0) / (t1 - t0)) * (W - M.l - M.r) }))
+  const shown = new Set(shownLabelIndexes(n, W - M.l - M.r, LABEL_GAP))
   const have = points.map((p, i) => ({ p, i })).filter(({ p }) => p.rate !== null)
   const first = have[0]
   const last = have[have.length - 1]
   const segs: Array<{ from: (typeof have)[number]; to: (typeof have)[number] }> = []
   for (let k = 1; k < have.length; k++) segs.push({ from: have[k - 1]!, to: have[k]! })
   return (
-    <figure className="grid gap-1" data-testid="learn-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption} className="h-auto w-full">
+    <figure ref={box} className="grid min-w-0 gap-1" data-testid="learn-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={caption} className="block max-w-full">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={M.l} x2={W - M.r} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-            <text x={M.l - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)" fontFamily="var(--font-mono)">{t}%</text>
+            <line x1={M.l} x2={W - M.r} y1={y(t)} y2={y(t)} stroke="var(--club-paper-line)" />
+            <text x={M.l - 8} y={y(t) + 4} textAnchor="end" fontSize={FONT} fill="var(--muted)" fontFamily="var(--font-mono)" data-axis="y">{t}%</text>
           </g>
         ))}
-        {points.map((p, i) => (i % 1 === 0 && (n <= 8 || i % 2 === 0 || i === n - 1) ? (
-          <text key={p.start} x={x(i)} y={H - 12} textAnchor="middle" fontSize={11} fill="var(--muted)" fontFamily="var(--font-mono)">{shortDate(p.start)}</text>
+        {points.map((p, i) => (shown.has(i) ? (
+          <text key={p.start} x={x(i)} y={H - 12} textAnchor="middle" fontSize={FONT} fill="var(--muted)" fontFamily="var(--font-mono)" data-axis="x">{shortDate(p.start)}</text>
         ) : null))}
         {placed.map((m) => (
           <g key={m.version}>
             <line x1={m.x} x2={m.x} y1={M.t} y2={H - M.b} stroke="var(--good)" strokeDasharray="3 3" />
-            <text x={m.x + 5} y={M.t + 12} fontSize={11} fill="var(--good-ink)" fontFamily="var(--font-mono)">{m.version} promoted</text>
+            <text x={m.x + 5} y={M.t + 12} fontSize={FONT} fill="var(--good-ink)" fontFamily="var(--font-mono)">{m.version} promoted</text>
           </g>
         ))}
         {segs.map(({ from, to }) => (
@@ -72,7 +87,7 @@ export function LearnChart({ points, markers, label, caption }: { points: Point[
         {first ? <text x={x(first.i)} y={y(first.p.rate! * 100) - 12} textAnchor="middle" fontSize={12} fill="var(--ink)" fontFamily="var(--font-mono)">{Math.round(first.p.rate! * 100)}%</text> : null}
         {last && last !== first ? <text x={x(last.i)} y={y(last.p.rate! * 100) + 22} textAnchor="middle" fontSize={12} fill="var(--ink)" fontFamily="var(--font-mono)">{Math.round(last.p.rate! * 100)}%</text> : null}
       </svg>
-      <figcaption className="flex flex-wrap justify-between gap-x-4 text-xs text-muted">
+      <figcaption className="flex flex-wrap justify-between gap-x-4 text-sm text-muted">
         <span>{label}</span>
         <span>solid: {THIN_UNDER} or more matches. Dashed and hollow: too few matches to trust.</span>
       </figcaption>
@@ -111,12 +126,13 @@ export function LearnGraph({ game, initial, defaultLevel, compact = false }: { g
   const markers = (view?.versions ?? []).filter((v) => v.parent && v.promotedAt).map((v) => ({ version: v.version, at: Date.parse(v.promotedAt!) }))
   const anyData = points.some((p) => p.rate !== null)
   return (
-    <section className="grid gap-4 rounded-card border border-line bg-surface p-4 shadow-card md:p-5" aria-labelledby={`learn-h-${game}`} data-testid="learn-graph" data-learns={view ? String(view.learns) : undefined}>
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 id={`learn-h-${game}`} className="font-display text-display-sm">{learnHeading(game)}</h2>
-        <div role="radiogroup" aria-label="Opponent level for the graph" className="flex gap-1 rounded-full bg-surface-2 p-1">
+    <section className="club-framed" aria-labelledby={`learn-h-${game}`} data-testid="learn-graph" data-learns={view ? String(view.learns) : undefined}>
+     <div className="in grid gap-4 p-4 md:p-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={`learn-h-${game}`} className="club-brassplate">{learnHeading(game)}</h2>
+        <div role="radiogroup" aria-label="Opponent level for the graph" className="club-tabs">
           {LEVELS.map((l) => (
-            <label key={l} className={cn('inline-flex min-h-8 cursor-pointer items-center rounded-full px-3 text-xs font-semibold focus-within:outline-2 focus-within:outline-action', l === level ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink')}>
+            <label key={l} data-on={l === level ? 'true' : 'false'} className="focus-within:outline-2 focus-within:outline-action">
               <input type="radio" name={`learn-level-${game}`} className="sr-only" checked={l === level} onChange={() => setLevel(l)} />
               {personaFor(l).name}
             </label>
@@ -136,15 +152,15 @@ export function LearnGraph({ game, initial, defaultLevel, compact = false }: { g
         </div>
         {copy ? (
           <div className="grid content-start gap-3">
-            <div className={cn('rounded-control border-l-4 bg-surface-2 p-3.5', view?.learns ? 'border-good' : 'border-peach')} data-testid="learn-copy">
-              <b className="block text-sm">{copy.title}</b>
-              <p className="mt-1 text-sm text-muted">{copy.body}</p>
+            <div className={cn('club-slipnote', view?.learns ? 'learns' : '')} data-testid="learn-copy">
+              <b className="block">{copy.title}</b>
+              <p className="mt-1">{copy.body}</p>
             </div>
             {!compact && view && view.versions.length > 0 ? (
               <ol className="grid gap-2 text-sm" aria-label="Versions" data-testid="learn-versions">
                 {view.versions.map((v) => (
-                  <li key={v.version} className="grid gap-0.5 border-l-2 border-line pl-3">
-                    <span><b className="font-mono">{v.version}</b>{v.isChampion ? ', champion' : ''} <span className="font-mono text-xs text-muted">{v.promotedAt ? shortDate(v.promotedAt) : ''}</span></span>
+                  <li key={v.version} className="grid gap-0.5 pl-3 shadow-[inset_2px_0_0_var(--club-paper-line)]">
+                    <span><b className="font-mono">{v.version}</b>{v.isChampion ? ', champion' : ''} <span className="font-mono text-sm text-muted">{v.promotedAt ? shortDate(v.promotedAt) : ''}</span></span>
                     <span className="text-muted">{v.rule ? `${v.rule.replace(/\.$/, '')}.` : v.parent ? `From ${v.parent}.` : 'First version.'} {v.humanMatchesUsed > 0 ? `${v.humanMatchesUsed.toLocaleString('en-US')} human matches used.` : 'No human matches used.'}</span>
                   </li>
                 ))}
@@ -153,6 +169,7 @@ export function LearnGraph({ game, initial, defaultLevel, compact = false }: { g
           </div>
         ) : null}
       </div>
+     </div>
     </section>
   )
 }
