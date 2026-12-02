@@ -9,7 +9,7 @@ describe('offlineDashboard', () => {
     const d = offlineDashboard()
     expect(d.cards.map((c) => String(c.game)).sort()).toEqual(Object.keys(PRODUCT.games).sort())
     expect(d.mine).toBeNull()
-    expect(d.board).toEqual({ matches: 0, humanWins: 0, perGame: [], latest: [] })
+    expect(d.board).toEqual({ matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] })
     expect(d.records).toEqual([])
     for (const c of d.cards) expect(c.note.length).toBeGreaterThan(5)
   })

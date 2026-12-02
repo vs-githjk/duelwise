@@ -58,6 +58,15 @@ export const getMyPath = createServerFn({ method: 'GET' })
     return getPath(db, who, data.game)
   })
 
+/** The viewer's path in every game, in one request (the game picker groups its tables by the next opponent). */
+export const getMyPaths = createServerFn({ method: 'GET' }).handler(async (): Promise<Record<string, PathMap>> => {
+  const who = await viewerFromRequest()
+  const { db } = await getServerDb()
+  const out: Record<string, PathMap> = {}
+  for (const game of Object.keys(PRODUCT.games) as GameId[]) out[game] = await getPath(db, who, game)
+  return out
+})
+
 /** One game's board: a column per level, everybody, last 30 days. */
 export const getLevelBoardView = createServerFn({ method: 'GET' })
   .validator(gameInput)

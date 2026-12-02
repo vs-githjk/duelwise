@@ -32,6 +32,8 @@ export interface Board {
   /** Valid finished matches in the last 7 days. */
   matches: number
   humanWins: number
+  /** Matches the opponent won: a draw is neither side's win, the same rule as the opponents' records on the landing. */
+  aiWins: number
   perGame: GameWeek[]
   latest: ResultRow[]
 }
@@ -107,6 +109,7 @@ export async function getBoard(db: Db, now: Date = new Date(), latestLimit = 4):
     .limit(latestLimit * 3)
   const seats = await seatsFor(db, [...week, ...newest])
   const tallies = new Map<GameId, Tally>()
+  let aiWins = 0
   for (const m of week) {
     const info = seats.get(m.id)
     if (!info || !m.finishedAt || !isGame(m.game) || !(LEVEL_ORDER as readonly string[]).includes(m.level)) continue
@@ -115,12 +118,14 @@ export async function getBoard(db: Db, now: Date = new Date(), latestLimit = 4):
     const t = tallies.get(m.game) ?? { games: 0, wins: 0 }
     t.games++
     if (m.winner === info.seat) t.wins++
+    else if (m.winner !== null && m.winner !== undefined) aiWins++
     tallies.set(m.game, t)
   }
   const perGame: GameWeek[] = GAMES.map((game) => ({ game, ...(tallies.get(game) ?? { games: 0, wins: 0 }) }))
   return {
     matches: perGame.reduce((n, g) => n + g.games, 0),
     humanWins: perGame.reduce((n, g) => n + g.wins, 0),
+    aiWins,
     perGame,
     latest: toRows(newest as RawRow[], latestLimit, seats),
   }

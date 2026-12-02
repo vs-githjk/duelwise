@@ -116,6 +116,19 @@ describe('getBoard', () => {
   })
 })
 
+describe('getBoard agent wins', () => {
+  test('a draw is neither a human win nor an agent win, so the two tallies match the landing records', async () => {
+    await put({ id: 'w1', outcome: 'human', when: at(1) })
+    await put({ id: 'w2', outcome: 'agent', when: at(1, 1) })
+    await put({ id: 'w3', outcome: 'agent', when: at(1, 2) })
+    await put({ id: 'dr', outcome: 'draw', when: at(1, 3) })
+    const b = await getBoard(db, NOW)
+    expect(b.matches).toBe(4)
+    expect(b.humanWins).toBe(1)
+    expect(b.aiWins).toBe(2)
+  })
+})
+
 describe('getBoardCached', () => {
   test('serves the aggregates from memory inside the TTL and re-reads after it', async () => {
     const t0 = NOW.getTime()

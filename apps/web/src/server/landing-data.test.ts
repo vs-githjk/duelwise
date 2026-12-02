@@ -10,7 +10,7 @@ test('landing database parts fall back to empty when every query throws', async 
   console.error = () => {}
   try {
     const parts = await databaseParts(async () => ({ db: downDb }) as never)
-    expect(parts.board).toEqual({ matches: 0, humanWins: 0, perGame: [], latest: [] })
+    expect(parts.board).toEqual({ matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] })
     expect(parts.records).toEqual([])
   } finally {
     console.error = quiet

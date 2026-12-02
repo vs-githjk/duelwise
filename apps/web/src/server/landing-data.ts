@@ -3,7 +3,7 @@ import { getOpponentRecordsCached, type OpponentRecord } from './board'
 import type { getServerDb } from './server-db'
 
 /** What the landing strip shows while the database cannot be read: no week yet. */
-export const emptyBoard = (): Board => ({ matches: 0, humanWins: 0, perGame: [], latest: [] })
+export const emptyBoard = (): Board => ({ matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] })
 
 /**
  * The parts of the landing and /play that come from the database. Each one falls back to empty when the database is
