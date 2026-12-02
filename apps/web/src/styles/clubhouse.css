@@ -61,7 +61,7 @@
 }
 
 /* ---------- landing ---------- */
-.ch-land .ch-scene { aspect-ratio: 390 / 435; max-height: 800px; }
+.ch-land .ch-scene { height: min(calc(100vw * 435 / 390), 800px); }
 .ch-land .ch-cover { --cx: 34.6%; --cy: 21.3%; --cw: 31%; --ch: 14.75%; }
 .ch-land .ch-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
 .ch-pitch { padding: 16px 16px 0; display: grid; gap: 8px; }
@@ -75,7 +75,7 @@
 .ch-fine { font-size: 13px; text-align: center; }
 
 @media (min-width: 900px) {
-  .ch-land .ch-scene { aspect-ratio: auto; max-height: none; height: clamp(46vw, calc(100svh - 168px), 56vw); }
+  .ch-land .ch-scene { height: clamp(46vw, calc(100svh - 168px), 56vw); }
   .ch-land .ch-cover { top: auto; bottom: 0; aspect-ratio: 1376 / 768; width: max(100cqw, calc(100cqh * 1.7917)); --cx: 38.6%; --cy: 19.6%; --cw: 22.4%; --ch: 20.8%; }
   .ch-land .ch-who { --px: calc(var(--wx) * 1%); --py: calc(var(--wy) * 1%); }
   .ch-bubble { left: 24px; right: auto; top: 20px; max-width: 400px; font-size: 17px; }
@@ -94,7 +94,7 @@
 /* ---------- tables (picker) ---------- */
 .ch-hall { position: relative; background: var(--club-wood); overflow: hidden; isolation: isolate; }
 .ch-hall > .ch-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
-.ch-in { position: relative; z-index: 2; padding: 10px 14px 28px; display: grid; gap: 8px; }
+.ch-in { position: relative; z-index: 2; padding: 10px 14px 28px; display: grid; gap: 8px; max-width: 640px; margin-inline: auto; }
 .ch-tbl { display: grid; justify-items: center; position: relative; padding-top: 4px; border-radius: 12px; transition: transform 0.2s var(--club-ease); isolation: isolate; text-decoration: none; color: inherit; min-width: 0; }
 .ch-tbl:hover { transform: translateY(-3px); }
 .ch-tbl:active { transform: scale(0.96); }
@@ -118,14 +118,14 @@
 .ch-floor > li { display: grid; min-width: 0; }
 
 /* the featured table: the opponent seated, the game on the table, a plate with Play */
-.ch-seatcard { position: relative; width: 100%; height: 196px; overflow: hidden; background: var(--club-chalk-hi); }
+.ch-seatcard { position: relative; width: 100%; aspect-ratio: 390 / 196; max-height: 460px; overflow: hidden; background: var(--club-chalk-hi); }
 .ch-seatcard .ch-seatpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ch-ontable { position: absolute; left: 50%; bottom: var(--tb, 17%); width: 150px; margin-left: -75px; z-index: 1; }
+.ch-ontable { position: absolute; left: 50%; bottom: var(--tb, 17%); width: 38.5%; margin-left: -19.25%; z-index: 1; }
 .ch-ontable .ch-ttop { display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; transform: perspective(520px) rotateX(60deg); transform-origin: 50% 100%; box-shadow: 0 0 0 3px var(--club-rail), 0 14px 14px -6px rgba(70, 35, 8, 0.45); }
 .ch-ontable .ch-ttop > * { width: 100%; height: 100%; display: block; }
 .ch-herotap { display: block; width: 100%; padding: 0; border-radius: 0; text-decoration: none; color: inherit; text-align: left; }
 .ch-herotap:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
-.ch-heroplate { position: relative; z-index: 3; margin: -22px 14px 0; background: var(--surface); border-radius: 16px; box-shadow: var(--club-plate), 0 14px 26px -12px rgba(60, 30, 10, 0.4); padding: 10px 10px 10px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; width: calc(100% - 28px); text-align: left; transition: transform 0.2s var(--club-ease); }
+.ch-heroplate { position: relative; z-index: 3; margin: -22px auto 0; max-width: 612px; background: var(--surface); border-radius: 16px; box-shadow: var(--club-plate), 0 14px 26px -12px rgba(60, 30, 10, 0.4); padding: 10px 10px 10px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; width: calc(100% - 28px); text-align: left; transition: transform 0.2s var(--club-ease); }
 .ch-herotap:hover .ch-heroplate { transform: translateY(-2px); }
 .ch-heroplate b { font: 700 20px/1.1 var(--font-display); grid-column: 1; }
 .ch-heroplate i { font: 500 13.5px/1.25 var(--font-sans); font-style: normal; color: var(--muted); grid-column: 1; }
@@ -141,17 +141,18 @@
 .ch-side { display: none; }
 @media (min-width: 900px) {
   .ch-pick { display: grid; grid-template-columns: 41% minmax(0, 1fr); min-height: calc(100svh - 66px); }
-  .ch-side { display: block; position: relative; overflow: hidden; background: var(--club-chalk-hi); container-type: size; }
+  .ch-side { display: block; position: relative; background: var(--club-chalk-hi); }
+  .ch-sidein { position: sticky; top: 0; height: calc(100svh - 66px); overflow: hidden; container-type: size; }
   .ch-side .ch-cover { top: auto; bottom: 0; --cx: 34.3%; --cy: 21.2%; --cw: 31.6%; --ch: 14.9%; }
   .ch-hall > .ch-plate { object-fit: cover; }
   .ch-hall { display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 28px clamp(24px, 3vw, 56px) 36px; }
-  .ch-hall .ch-in { padding: 0; gap: 22px; }
+  .ch-hall .ch-in { padding: 0; gap: 22px; max-width: none; margin-inline: 0; }
   .ch-seatcard .ch-chalk { display: none; }
   .ch-herod { display: block; }
   .ch-herod { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: center; text-align: left; border-radius: 20px; max-width: 760px; }
   .ch-herod .ch-seatcard { height: auto; aspect-ratio: 16 / 9; border-radius: 18px; box-shadow: 0 0 0 4px var(--surface), 0 18px 30px -12px rgba(8, 32, 36, 0.6); }
   .ch-herod .ch-ontable { width: 44%; margin-left: -22%; }
-  .ch-herod .ch-heroplate { margin: 0; width: auto; grid-template-columns: 1fr; gap: 4px; padding: 18px 20px; }
+  .ch-herod .ch-heroplate { margin: 0; width: auto; max-width: none; grid-template-columns: 1fr; gap: 4px; padding: 18px 20px; }
   .ch-herod .ch-heroplate b { font-size: 28px; }
   .ch-herod .ch-heroplate i { font-size: 16px; }
   .ch-herod .ch-play { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 10px; min-height: 52px; padding: 0 34px; font-size: 17px; }

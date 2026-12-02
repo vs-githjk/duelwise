@@ -187,9 +187,11 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
   return (
     <div className="ch-bleed ch-pick" data-testid="clubhouse-picker">
       <div className="ch-side" aria-hidden="true">
-        <div className="ch-cover" style={{ '--cx': '34.3%', '--cy': '21.2%', '--cw': '31.6%', '--ch': '14.9%' } as CSSProperties}>
-          <img className="ch-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" />
-          <div className="ch-ui">{deskChalk}</div>
+        <div className="ch-sidein">
+          <div className="ch-cover" style={{ '--cx': '34.3%', '--cy': '21.2%', '--cw': '31.6%', '--ch': '14.9%' } as CSSProperties}>
+            <img className="ch-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" loading="lazy" />
+            <div className="ch-ui">{deskChalk}</div>
+          </div>
         </div>
       </div>
       <div className="ch-hall">
