@@ -49,6 +49,7 @@
 
 /* Doors shut until the pictures are ready, only when motion is welcome; the server renders this state so the finished room never flashes first. */
 @media (prefers-reduced-motion: no-preference) {
+  .club-pre .club-cover::before, .club-pre .club-cover::after { visibility: hidden; }
   .club-pre .club-room, .club-pre .club-chalk, .club-pre .club-ui { visibility: hidden; }
   .club-pre .club-room { transform: scale(1.12); transition: none; }
   .club-room { transition: transform 1.9s var(--club-ease); }
@@ -62,8 +63,18 @@
 
 /* ---------- landing ---------- */
 .club-land .club-scene { height: min(calc(100vw * 435 / 390), max(300px, calc(100svh - 280px))); }
-@media (min-width: 600px) { .club-land .club-cover { top: auto; bottom: 0; } }
-.club-land .club-cover { --cx: 34.6%; --cy: 21.3%; --cw: 31%; --chh: 14.75%; }
+.club-land .club-cover {
+  --cx: 34.6%; --cy: 21.3%; --cw: 31%; --chh: 14.75%;
+  /* The subject is the box from the top of the chalkboard frame to the bottom of the name plates (17% to 79% of the portrait picture). It always fits the scene: the picture
+     covers the scene when it can and shrinks to the subject's height when the scene is short, and its mirrored edges fill the sides. */
+  --w: min(max(100cqw, calc(100cqh * 0.7467)), calc(100cqh * 1.2043));
+  --h: calc(var(--w) * 1.3393);
+  top: clamp(calc(100cqh - var(--h)), calc((100cqh - var(--h) * 0.62) / 2 - var(--h) * 0.17), 0px);
+  width: var(--w);
+}
+.club-land .club-cover::before, .club-land .club-cover::after { content: ''; position: absolute; top: 0; width: 100%; height: 100%; background: url('/assets/clubhouse/club34-2x.webp') center / 100% 100% no-repeat; filter: blur(7px); }
+.club-land .club-cover::before { right: 100%; transform: scaleX(-1); }
+.club-land .club-cover::after { left: 100%; transform: scaleX(-1); }
 .club-land .club-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
 .club-pitch { padding: 16px 16px 0; display: grid; gap: 8px; }
 .club-copy, .club-cta { display: grid; gap: 8px; }
@@ -77,11 +88,12 @@
 
 @media (min-width: 900px) {
   .club-land .club-scene { height: min(56vw, max(360px, calc(100svh - 168px))); }
-  .club-land .club-cover { top: auto; bottom: 0; aspect-ratio: 1376 / 768; width: max(100cqw, calc(100cqh * 1.7917)); --cx: 38.6%; --cy: 19.6%; --cw: 22.4%; --chh: 20.8%; }
+  .club-land .club-cover { aspect-ratio: 1376 / 768; --w: min(max(100cqw, calc(100cqh * 1.7917)), calc(100cqh * 2.357)); --h: calc(var(--w) * 0.5581); top: clamp(calc(100cqh - var(--h)), calc((100cqh - var(--h) * 0.76) / 2 - var(--h) * 0.13), 0px); --cx: 38.6%; --cy: 19.6%; --cw: 22.4%; --chh: 20.8%; }
   .club-land .club-who { --px: calc(var(--wx) * 1%); --py: calc(var(--wy) * 1%); }
   .club-bubble { left: 24px; right: auto; top: 20px; max-width: 400px; font-size: 17px; }
   .club-land .club-facade { width: max(100cqw, calc(100cqh * 1.3393)); height: auto; aspect-ratio: 1200 / 896; --L: 24.2%; --T: 21.8%; --W: 25.8%; --H: 64.4%; --lw: 387.6%; --lh: 155.3%; --lyl: 32.6% 61.2%; --lyr: 67.4% 61.2%; }
   .club-land .club-leaf { background-image: url('/assets/clubhouse/door43-2x.webp'); }
+  .club-land .club-cover::before, .club-land .club-cover::after { background-image: url('/assets/clubhouse/club169-2x.webp'); }
   .club-land .club-facade .club-wall { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24.2% 21.8%, 24.2% 86.2%, 75.8% 86.2%, 75.8% 21.8%, 24.2% 21.8%); }
   .club-pitch { display: flex; align-items: center; justify-content: flex-start; gap: 44px; padding: 18px 40px; background: var(--canvas); box-shadow: 0 -1px 0 rgba(96, 58, 24, 0.16); min-height: 104px; }
   .club-pitch h1 { font-size: clamp(30px, 3.1vw, 44px); white-space: nowrap; }

@@ -62,6 +62,14 @@ test.describe('the Clubhouse', () => {
         const hit = await plate.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!t && el.contains(t) })
         expect(hit, `${level} is the top element at its centre`).toBe(true)
       }
+      // The chalkboard with the live counters is whole and inside the scene (the board is a placeholder line when no match is counted, still the same box).
+      const chalk = (await page.locator('.club-land .club-chalk').boundingBox())!
+      const sc = (await page.getByTestId('club-scene').boundingBox())!
+      expect(chalk.y, 'chalkboard top inside the scene').toBeGreaterThanOrEqual(sc.y - 1)
+      expect(chalk.y + chalk.height, 'chalkboard bottom inside the scene').toBeLessThanOrEqual(sc.y + sc.height + 1)
+      expect(chalk.x).toBeGreaterThanOrEqual(0)
+      expect(chalk.x + chalk.width).toBeLessThanOrEqual(w + 1)
+      expect(chalk.height).toBeGreaterThan(20)
       const boxes = await Promise.all(['medium', 'easy', 'hard', 'champion'].map((l) => page.getByTestId(`fighter-${l}`).boundingBox()))
       for (let i = 1; i < boxes.length; i++) expect(boxes[i - 1]!.x + boxes[i - 1]!.width, `plate ${i} clear of the one before`).toBeLessThanOrEqual(boxes[i]!.x + 1)
       expect(scene.width).toBeGreaterThan(0)
