@@ -21,7 +21,7 @@ import { ResignedNotice } from './ResignedNotice'
 
 const BLURB: Record<Level, string> = {
   easy: 'Relaxed play with human-like slips.',
-  medium: 'A steady opponent that punishes obvious mistakes.',
+  medium: 'A steady opponent that catches obvious mistakes.',
   hard: 'Sharp and consistent.',
   champion: 'The strongest version, with no handicap.',
 }
