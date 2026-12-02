@@ -34,7 +34,7 @@ function Count({ end, phase }: { end: number; phase: Phase }) {
 
 /**
  * The clubhouse entrance. The painted doors open, the view pushes into the room, the counters run up, then the name plates appear.
- * The server renders the doors shut (class ch-pre) so the finished room never flashes first; the stylesheet ignores that state when the
+ * The server renders the doors shut (class club-pre) so the finished room never flashes first; the stylesheet ignores that state when the
  * visitor asks for reduced motion, and a noscript rule shows the room when scripting is off.
  */
 export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
@@ -78,16 +78,16 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
   }
 
   return (
-    <section className="ch-land ch-bleed" aria-label="Introduction">
+    <section className="club-land club-bleed" aria-label="Introduction">
       <noscript>
-        <style>{'.ch-pre .ch-room,.ch-pre .ch-chalk,.ch-pre .ch-ui{visibility:visible!important}.ch-pre .ch-room{transform:none!important}.ch-pre .ch-who{opacity:1!important;transform:translate(-50%,0)!important}.ch-pre .ch-facade{display:none!important}'}</style>
+        <style>{'.club-pre .club-room,.club-pre .club-chalk,.club-pre .club-ui{visibility:visible!important}.club-pre .club-room{transform:none!important}.club-pre .club-who{opacity:1!important;transform:translate(-50%,0)!important}.club-pre .club-facade{display:none!important}'}</style>
       </noscript>
-      <div ref={scene} className={`ch-scene${pre ? ' ch-pre' : ''}`} data-testid="club-scene" data-phase={phase}>
-        <div className="ch-cover">
+      <div ref={scene} className={`club-scene${pre ? ' club-pre' : ''}`} data-testid="club-scene" data-phase={phase}>
+        <div className="club-cover">
           <picture>
             <source media="(min-width: 900px)" srcSet={ROOM_WIDE.srcSet} sizes="100vw" />
             <img
-              className="ch-room"
+              className="club-room"
               src={ROOM_PORTRAIT.src}
               srcSet={ROOM_PORTRAIT.srcSet}
               sizes="100vw"
@@ -97,8 +97,8 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
               fetchPriority="high"
             />
           </picture>
-          <div className="ch-ui">
-            <div className="ch-chalk" aria-label={any ? `Wins, last 30 days: agents ${n(agents)}, humans ${n(people)}` : 'Opening week: no matches counted yet'}>
+          <div className="club-ui">
+            <div className="club-chalk" aria-label={any ? `Wins, last 30 days: agents ${n(agents)}, humans ${n(people)}` : 'Opening week: no matches counted yet'}>
               {any ? (
                 <>
                   <span>Wins, last 30 days</span>
@@ -119,7 +119,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
                 <button
                   key={level}
                   type="button"
-                  className="ch-who"
+                  className="club-who"
                   style={{ '--i': i, '--sx': sp[0], '--sy': sp[1], '--wx': sw[0], '--wy': sw[1] } as React.CSSProperties}
                   data-testid={`fighter-${level}`}
                   onClick={() => say(level)}
@@ -132,29 +132,29 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
             })}
           </div>
         </div>
-        <div className="ch-bubble" role="status" data-open={bubble ? 'true' : 'false'}>{bubble?.text}</div>
-        <div className="ch-facade" aria-hidden="true">
+        <div className="club-bubble" role="status" data-open={bubble ? 'true' : 'false'}>{bubble?.text}</div>
+        <div className="club-facade" aria-hidden="true">
           <picture>
             <source media="(min-width: 900px)" srcSet={DOOR_WIDE.srcSet} sizes="100vw" />
-            <img className="ch-wall" src={DOOR_PORTRAIT.src} srcSet={DOOR_PORTRAIT.srcSet} sizes="100vw" alt="" />
+            <img className="club-wall" src={DOOR_PORTRAIT.src} srcSet={DOOR_PORTRAIT.srcSet} sizes="100vw" alt="" />
           </picture>
-          <div className="ch-leaf l" />
-          <div className="ch-leaf r" />
+          <div className="club-leaf l" />
+          <div className="club-leaf r" />
         </div>
       </div>
 
-      <div className="ch-pitch" data-testid="club-pitch">
-        <div className="ch-copy">
+      <div className="club-pitch" data-testid="club-pitch">
+        <div className="club-copy">
           <h1>
             Can you beat <em className="font-black italic text-action">my agents?</em>
           </h1>
           <p>{gameCountWord()} games. Four opponents. No account.</p>
         </div>
-        <div className="ch-cta">
-          <Link to="/play" className="ch-step big" data-testid="step-in">
+        <div className="club-cta">
+          <Link to="/play" className="club-step big" data-testid="step-in">
             Step in
           </Link>
-          <p className="ch-fine">Your first opponent is {first}.</p>
+          <p className="club-fine">Your first opponent is {first}.</p>
         </div>
       </div>
     </section>

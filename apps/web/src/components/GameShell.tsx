@@ -99,7 +99,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
   return (
     <OpponentContext.Provider value={{ game, level, practice: level !== undefined && practicePick }}>
     <SetupSlotContext.Provider value={setup ? stageSlot : null}>
-    <div className={cn(setup && 'ch-split', 'mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
+    <div className={cn(setup && 'club-split', 'mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Link to="/play" data-testid="game-back" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -124,7 +124,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
           {actions}
         </div>
       </header>
-      {setup ? <div ref={setStageSlot} className="ch-setup-slot" data-testid="setup-slot" /> : null}
+      {setup ? <div ref={setStageSlot} className="club-setup-slot" data-testid="setup-slot" /> : null}
       {blocked || friends ? null : <SlowStart game={game} />}
       {blocked || friends ? null : <TrainingNotice game={game} compact={level !== undefined} matchKey={epoch.current.epoch} />}
       {blocked ? (

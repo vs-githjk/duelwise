@@ -65,15 +65,15 @@ function useWaiting(games: GameId[]): Record<string, Level> {
 function Table({ card, level }: { card: CardData; level: Level }) {
   const cfg = PRODUCT.games[card.game]
   return (
-    <Link to="/play/$game" params={{ game: cfg.slug }} className="ch-tbl" aria-label={`Play ${cfg.displayName}. ${KIND[card.game]}. ${personaFor(level).name} is waiting.`} data-testid={`table-${card.game}`}>
-      <span className="ch-tt" aria-hidden="true">
+    <Link to="/play/$game" params={{ game: cfg.slug }} className="club-tbl" aria-label={`Play ${cfg.displayName}. ${KIND[card.game]}. ${personaFor(level).name} is waiting.`} data-testid={`table-${card.game}`}>
+      <span className="club-tt">
         <GameTile game={card.game} className="size-full" />
       </span>
-      <span className="ch-legs" aria-hidden="true" />
-      <span className="ch-tag">
-        <b>{cfg.displayName}</b>
+      <span className="club-legs" />
+      <span className="club-tag">
+        <b role="heading" aria-level={3}>{cfg.displayName}</b>
         <i>{KIND[card.game]}</i>
-        {card.measured === 0 ? <PreviewBadge label="In training" className="ch-badge" /> : null}
+        {card.measured === 0 ? <PreviewBadge label="In training" className="club-badge" /> : null}
       </span>
     </Link>
   )
@@ -87,25 +87,25 @@ function Featured({ card, level, chalk }: { card: CardData; level: Level; chalk:
     <Link
       to="/play/$game"
       params={{ game: cfg.slug }}
-      className="ch-herotap ch-herod"
-      aria-label={`Play ${cfg.displayName}. ${p.name} is waiting.`}
+      className="club-herotap club-herod"
+      aria-label={`Play ${cfg.displayName}. ${KIND[card.game]}. ${p.name} is waiting.`}
       data-testid="table-featured"
     >
-      <span className="ch-seatcard" style={{ display: 'block' }}>
-        <img className="ch-seatpic" src={SEATS[level].src} srcSet={SEATS[level].srcSet} sizes="(min-width: 900px) 40vw, 100vw" alt={`${p.name} sitting at the ${cfg.displayName} table`} />
+      <span className="club-seatcard" style={{ display: 'block' }}>
+        <img className="club-seatpic" src={SEATS[level].src} srcSet={SEATS[level].srcSet} sizes="(min-width: 900px) 40vw, 100vw" alt={`${p.name} sitting at the ${cfg.displayName} table`} />
         {chalk}
-        <span className="ch-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
-          <span className="ch-ttop" aria-hidden="true">
+        <span className="club-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
+          <span className="club-ttop">
             <GameTile game={card.game} className="size-full" />
           </span>
         </span>
       </span>
-      <span className="ch-heroplate">
-        <b>{cfg.displayName}</b>
+      <span className="club-heroplate">
+        <b role="heading" aria-level={3}>{cfg.displayName}</b>
         <i>
           {KIND[card.game]}. {p.name} is waiting.
         </i>
-        <span className="ch-play">Play</span>
+        <span className="club-play">Play</span>
       </span>
     </Link>
   )
@@ -114,7 +114,7 @@ function Featured({ card, level, chalk }: { card: CardData; level: Level; chalk:
 function Chalk({ title, agents, humans }: { title: string; agents: number; humans: number }) {
   const any = agents + humans > 0
   return (
-    <div className="ch-chalk" role="img" aria-label={any ? `${title}: agents won ${n(agents)}, humans won ${n(humans)}` : 'Opening week: no matches counted yet'}>
+    <div className="club-chalk" role="img" aria-label={any ? `${title}: agents won ${n(agents)}, humans won ${n(humans)}` : 'Opening week: no matches counted yet'}>
       {any ? (
         <>
           <span>{title}</span>
@@ -155,20 +155,20 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
   const floor = (
     <>
       {note ? (
-        <p role="status" className="ch-notice" data-testid="dash-offline-note">
+        <p role="status" className="club-notice" data-testid="dash-offline-note">
           {note}
         </p>
       ) : null}
       {groups.map((g) => {
         const p = personaFor(g.level)
         return (
-          <div className="ch-grp" key={g.level} data-testid={`waiting-${g.level}`}>
-            <div className="ch-gh">
+          <div className="club-grp" key={g.level} data-testid={`waiting-${g.level}`}>
+            <div className="club-gh">
               <Avatar level={g.level} size={38} decorative />
               <b>{p.name}</b>
               <span>is waiting at {g.games.length === 1 ? '1 table' : `${g.games.length} tables`}</span>
             </div>
-            <ul className="ch-floor">
+            <ul className="club-floor">
               {g.games.map((game) => {
                 const card = cards.find((c) => c.game === game)!
                 return (
@@ -185,19 +185,23 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
     </>
   )
   return (
-    <div className="ch-bleed ch-pick" data-testid="clubhouse-picker">
-      <div className="ch-side" aria-hidden="true">
-        <div className="ch-sidein">
-          <div className="ch-cover" style={{ '--cx': '34.3%', '--cy': '21.2%', '--cw': '31.6%', '--ch': '14.9%' } as CSSProperties}>
-            <img className="ch-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" loading="lazy" />
-            <div className="ch-ui">{deskChalk}</div>
+    <div className="club-bleed club-pick" data-testid="clubhouse-picker">
+      <div className="club-side">
+        <div className="club-sidein">
+          <div className="club-cover" style={{ '--cx': '34.3%', '--cy': '21.2%', '--cw': '31.6%', '--chh': '14.9%' } as CSSProperties}>
+            <img className="club-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" loading="lazy" />
+            <div className="club-ui">{deskChalk}</div>
           </div>
         </div>
       </div>
-      <div className="ch-hall">
-        <img className="ch-plate" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="(min-width: 900px) 60vw, 100vw" alt="" />
-        {hero ? <Featured card={hero} level={heroLevel} chalk={phoneChalk} /> : null}
-        <div className="ch-in">
+      <div className="club-hall">
+        <img className="club-plate" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="(min-width: 900px) 60vw, 100vw" alt="" />
+        {hero ? (
+          <div className="club-heroslot" data-testid={`game-card-${hero.game}`}>
+            <Featured card={hero} level={heroLevel} chalk={phoneChalk} />
+          </div>
+        ) : null}
+        <div className="club-in">
           {floor}
         </div>
       </div>

@@ -39,18 +39,18 @@ export function SetupStage({ game, level }: { game: GameId; level: Level }) {
   const losses = useSableLosses()
   const seat = SEATS[level]
   return (
-    <div className="ch-setup" data-testid="setup-stage" data-level={level}>
-      <div className="ch-scene">
-        <img className="ch-seatpic" src={seat.src} srcSet={seat.srcSet} sizes="(min-width: 900px) 440px, 100vw" alt={`${p.name} sitting across the table from you`} />
-        <div className="ch-opp">
+    <div className="club-setup" data-testid="setup-stage" data-level={level}>
+      <div className="club-scene">
+        <img className="club-seatpic" src={seat.src} srcSet={seat.srcSet} sizes="(min-width: 900px) 440px, 100vw" alt={`${p.name} sitting across the table from you`} />
+        <div className="club-opp">
           <b>{p.name}</b>
           <i>{LEVEL_LABEL[level]}</i>
         </div>
-        <div className="ch-bubble" data-open="true" aria-live="polite" data-testid="setup-bubble">
+        <div className="club-bubble" data-open="true" aria-live="polite" data-testid="setup-bubble">
           {sayLine(level, losses)}
         </div>
-        <div className="ch-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
-          <span className="ch-ttop" role="img" aria-label={cfg.displayName}>
+        <div className="club-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
+          <span className="club-ttop" role="img" aria-label={cfg.displayName}>
             <GameTile game={game} className="size-full" />
           </span>
         </div>

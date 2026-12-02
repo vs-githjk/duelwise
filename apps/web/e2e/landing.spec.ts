@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product.ts'
 import { webPort } from '../port.ts'
+import { KIND } from '../src/clubhouse/data.ts'
 
 const WEB = join(import.meta.dirname, '..')
 const ROOT = join(WEB, '..', '..')
@@ -53,7 +54,8 @@ test.describe('landing', () => {
       await expect(card).toBeVisible()
       await expect(card).toContainText(PERSONAS[level].name)
       // A record shows only once people have played that opponent; an empty store says so instead of showing zeros.
-      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|[\d,]+ W [\d,]+ L)$/)
+      // The name plates in the club room show how often each opponent lost to people (the stylesheet hides nothing; a plate is a real button).
+      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|[\d,]+ (loss|losses))$/)
     }
     // "Step in" opens the pick-your-game grid, never one game.
     const stepIn = page.getByTestId('step-in')
@@ -116,13 +118,11 @@ test.describe('landing', () => {
         const card = page.getByTestId(`game-card-${game}`)
         await expect(card).toBeVisible()
         await expect(card.getByRole('heading', { name: PRODUCT.games[game].displayName })).toBeVisible()
-        const reg = registryOf(game)
-        // JB2: the opponent is the cast, not a version string.
+        // JB2: the opponent is the cast, not a version string. A table names who is waiting at it and says in plain words what the game is.
         await expect(card).not.toContainText('Opponent')
         await expect(card.getByTestId(`card-version-${game}`)).toHaveCount(0)
-        await expect(card.getByTestId(`card-cast-${game}`)).toContainText(`Start with ${firstName(game)}`)
-        await expect(card.getByTestId(`card-cast-${game}`).locator('[data-testid^="persona-avatar-"]')).toHaveCount(4)
-        await expect(card.getByTestId(`card-levels-${game}`)).toHaveText(`${measuredCount(game)} of 4 levels measured`)
+        await expect(card.getByRole('link').first()).toHaveAttribute('aria-label', new RegExp(`${KIND[game]}\\. ${firstName(game)} is waiting`))
+        await expect(card).toContainText(KIND[game])
         await expect(card.getByTestId('preview-badge')).toHaveCount(measuredCount(game) === 0 ? 1 : 0)
         if (playable(game)) {
           await expect(card.getByRole('link', { name: `Play ${PRODUCT.games[game].displayName}` })).toHaveAttribute('href', `/play/${PRODUCT.games[game].slug}`)
@@ -130,7 +130,6 @@ test.describe('landing', () => {
           await expect(card.getByRole('link', { name: 'Play' })).toHaveCount(0)
           await expect(card).toContainText('In development')
         }
-        await expect(card.getByRole('link', { name: 'The AI' })).toHaveAttribute('href', `/agents/${PRODUCT.games[game].slug}`)
         await expect(card).not.toContainText('Phone and desktop')
       }
     })
@@ -141,7 +140,8 @@ test.describe('landing', () => {
       localStorage.setItem('duelwise.path', JSON.stringify({ penalty: { easy: true, medium: true, hard: true, champion: true } }))
     })
     await page.goto('/play')
-    await expect(page.getByTestId('card-cast-penalty')).toContainText('Up next: Sable')
+    // The picker groups the tables by who is waiting: Twelve Yards now sits under Sable.
+    await expect(page.getByTestId('waiting-champion').getByTestId('game-card-penalty')).toBeVisible()
     await page.goto('/play/twelve-yards')
     await expect(page.getByRole('button', { name: 'Start match vs Sable' })).toBeVisible()
   })

@@ -14,10 +14,6 @@ function registryOf(game: GameId): any | null {
   const p = join(REGISTRY_DIR, `${game}.json`)
   return existsSync(p) ? visibleRegistry(JSON.parse(readFileSync(p, 'utf8'))) : null
 }
-const championPublished = (game: GameId) => {
-  const reg = registryOf(game)
-  return Boolean(reg?.levels?.champion && reg?.measured?.champion)
-}
 
 async function devSignIn(page: Page, name: string) {
   await page.goto('/signin')
@@ -62,16 +58,13 @@ test.describe('demo walk fixes', () => {
     expect(text).not.toMatch(/\d\.\d{4}|interval|games,|\[\d/i)
   })
 
-  test('2. the card promotion line is plain, and hidden for a game without a published Champion', async ({ page }) => {
+  test('2. the picker tables carry plain words only: no promotion line or version on a table (those facts live on the agent pages)', async ({ page }) => {
     await page.goto('/play')
     await page.waitForLoadState('networkidle')
     for (const game of GAMES) {
-      const line = page.getByTestId('game-card-' + game).getByTestId('card-promotion-' + game)
-      if (championPublished(game)) {
-        await expect(line).toHaveText(/^Champion v\d+ promoted [A-Z][a-z]{2} \d{1,2}( after beating the previous version)?\.$/)
-      } else {
-        await expect(line).toHaveCount(0)
-      }
+      const card = page.getByTestId('game-card-' + game)
+      await expect(card.getByTestId('card-promotion-' + game)).toHaveCount(0)
+      await expect(card).not.toContainText(/promoted|Champion v\d/)
     }
     await page.goto('/')
     await page.waitForLoadState('networkidle')

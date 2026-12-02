@@ -24,7 +24,7 @@ export function PathCard({ game, state, practice, practiceMode = false, classNam
   // Practice and a game with no rated matches open every stop, so none reads Locked.
   const open = state.open || practiceMode || (RATED_NOT_OPEN as readonly GameId[]).includes(game)
   return (
-    <section className={cn('ch-steps grid gap-3 rounded-card border border-line bg-surface p-4 shadow-card md:p-5', className)} aria-label={`Your path at ${PRODUCT.games[game].displayName}`} data-testid="path-card">
+    <section className={cn('club-steps grid gap-3 rounded-card border border-line bg-surface p-4 shadow-card md:p-5', className)} aria-label={`Your path at ${PRODUCT.games[game].displayName}`} data-testid="path-card">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="font-display text-display-sm">Your path</h2>
         <p className="text-sm text-muted" data-testid="path-note">{pathNote(game, practiceMode, LEVELS.every((l) => path[l]))}</p>
