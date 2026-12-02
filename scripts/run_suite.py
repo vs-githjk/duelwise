@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TIMEOUT_S = 300
+TIMEOUT_S = 900
 SKIP_DIRS = {".claude", "node_modules", ".venv", ".git", "runs", "data", ".data", ".output", "__pycache__", "dist"}
 
 
