@@ -94,7 +94,7 @@ function Featured({ card, level, chalk }: { card: CardData; level: Level; chalk:
       <span className="club-seatcard" style={{ display: 'block' }}>
         <img className="club-seatpic" src={SEATS[level].src} srcSet={SEATS[level].srcSet} sizes="(min-width: 900px) 40vw, 100vw" alt={`${p.name} sitting at the ${cfg.displayName} table`} />
         {chalk}
-        <span className="club-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
+        <span className="club-ontable" style={{ '--tb': String(TABLE_BOTTOM[level]) } as CSSProperties}>
           <span className="club-ttop">
             <GameTile game={card.game} className="size-full" />
           </span>
@@ -188,7 +188,7 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
     <div className="club-bleed club-pick" data-testid="clubhouse-picker">
       <div className="club-side">
         <div className="club-sidein">
-          <div className="club-cover" style={{ '--cx': '34.3%', '--cy': '21.2%', '--cw': '31.6%', '--chh': '14.9%' } as CSSProperties}>
+          <div className="club-cover">
             <img className="club-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" loading="lazy" />
             <div className="club-ui">{deskChalk}</div>
           </div>

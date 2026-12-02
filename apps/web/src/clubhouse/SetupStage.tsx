@@ -49,7 +49,7 @@ export function SetupStage({ game, level, layout = 'side' }: { game: GameId; lev
         <div className="club-bubble" data-open="true" aria-live="polite" data-testid="setup-bubble">
           {sayLine(level, losses)}
         </div>
-        <div className="club-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
+        <div className="club-ontable" style={{ '--tb': String(TABLE_BOTTOM[level]) } as CSSProperties}>
           <span className="club-ttop" role="img" aria-label={cfg.displayName}>
             <GameTile game={game} className="size-full" />
           </span>

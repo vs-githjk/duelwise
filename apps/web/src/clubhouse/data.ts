@@ -36,7 +36,7 @@ export function helloLine(level: Level, sableLosses: number | null): string {
       return "I'm Vesper. I wait for one little slip. Try not to give me one."
     case 'champion': {
       const b = beatenPhrase(sableLosses)
-      if (b === null) return "I'm Sable, the house champion. Can you beat me?"
+      if (b === null) return "I'm Sable, the house champion. Ready when you are."
       if (sableLosses === 0) return `I'm Sable, the house champion. ${b}. Can you be the first?`
       return `I'm Sable, the house champion. ${b}. Can you make it ${sableLosses! + 1}?`
     }
@@ -76,8 +76,8 @@ export const SPOT_WIDE: ReadonlyArray<readonly [number, number]> = [
   [77.4, 81],
 ]
 
-/** Where the table top sits in each seat picture (percent from the bottom). */
-export const TABLE_BOTTOM: Record<Level, string> = { easy: '17%', medium: '17%', hard: '24%', champion: '17%' }
+/** Where the table top sits in each seat picture (percent of the picture, from the bottom). */
+export const TABLE_BOTTOM: Record<Level, number> = { easy: 17, medium: 17, hard: 24, champion: 17 }
 
 export const SEAT_PIC: Record<Level, string> = { easy: 'seat-pip', medium: 'seat-marlow', hard: 'seat-vesper', champion: 'seat-sable' }
 
