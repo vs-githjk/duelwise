@@ -160,11 +160,14 @@
   .club-herod .club-heroplate i { font-size: 16px; }
   .club-herod .club-play { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 10px; min-height: 52px; padding: 0 34px; font-size: 17px; }
   .club-floor { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; }
-  .club-tag b { font-size: 15px; }
-  .club-tag i { font-size: 12.5px; }
+  .club-tag b { font-size: clamp(12px, 1vw, 15px); }
+  .club-tag i { font-size: clamp(10.5px, 0.85vw, 12.5px); }
   .club-gh b { font-size: 17px; }
   .club-gh span { font-size: 15px; }
   .club-gh .av { width: 38px; height: 38px; }
+}
+@media (min-width: 900px) and (max-width: 1439.98px) {
+  .club-floor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 900px) and (max-width: 1099.98px) {
   .club-floor { grid-template-columns: repeat(3, minmax(0, 1fr)); }

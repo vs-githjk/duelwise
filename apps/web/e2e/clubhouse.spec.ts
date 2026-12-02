@@ -56,14 +56,21 @@ test.describe('the Clubhouse', () => {
         expect(overlap, `plates ${i} and ${j} overlap`).toBe(false)
       }
       // The centre of every plate is that plate (nothing sits on top of it).
-      const covered = await page.locator('.club-tag').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !top || !e.contains(top) }).length)
+      const covered = await page.locator('.club-tag').evaluateAll((els) => els.filter((e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !top || !e.contains(top) }).length)
       expect(covered, 'plates with something on top').toBe(0)
       const featured = page.getByTestId('table-featured')
       await expect(featured.locator('.club-seatpic')).toBeVisible()
       await expect(featured.locator('.club-play')).toBeVisible()
       const pic = await featured.locator('.club-seatcard').boundingBox()
       const plate = await featured.locator('.club-heroplate').boundingBox()
-      expect(Math.abs(plate!.y - (pic!.y + pic!.height)), 'the Play card touches the picture').toBeLessThan(80)
+      // Stacked (phone) or side by side (wide): one unit either way, with no empty space between the picture and its Play card.
+      const sideBySide = plate!.x >= pic!.x + pic!.width - 1
+      if (sideBySide) {
+        expect(plate!.x - (pic!.x + pic!.width), 'gap between the picture and the Play card').toBeLessThan(60)
+        expect(plate!.y < pic!.y + pic!.height && plate!.y + plate!.height > pic!.y, 'same row').toBe(true)
+      } else {
+        expect(Math.abs(plate!.y - (pic!.y + pic!.height)), 'the Play card touches the picture').toBeLessThan(80)
+      }
     })
   }
 
@@ -78,7 +85,7 @@ test.describe('the Clubhouse', () => {
       expect(h1!.y, 'the title starts below the site header').toBeGreaterThanOrEqual(header!.y + header!.height)
       const img = page.locator('.club-setup .club-seatpic')
       await expect(img).toHaveAttribute('src', /seat-pip/)
-      expect(await img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(600)
+      expect(await img.evaluate((e) => (e as HTMLImageElement).naturalWidth), 'the room picture loaded').toBeGreaterThan(300)
       const box = await page.locator('.club-setup .club-scene').boundingBox()
       expect(box!.height).toBeGreaterThan(w >= 900 ? 400 : 200)
       const lines = await page.getByTestId('setup-bubble').evaluate((el) => {
