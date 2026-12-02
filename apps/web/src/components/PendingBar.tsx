@@ -3,7 +3,7 @@ export function PendingBar() {
   return (
     <div role="status" className="grid gap-3 py-6" data-testid="route-pending">
       <span className="pending-bar" aria-hidden="true" />
-      <p className="text-sm text-muted">Loading</p>
+      <p className="text-sm text-muted">Setting up the tables...</p>
     </div>
   )
 }

@@ -5,7 +5,7 @@ import type { CardData } from '../server/landing-fns'
 import type { Board } from '../server/landing'
 import { registryFor } from '../lib/registries'
 import { LEVELS as LEVELS_LIST } from '../lib/level-info'
-import { PROGRESS_EVENT, nextUp, readPath, writePath } from '../lib/progress'
+import { PROGRESS_EVENT, mergeServerPath, nextUp, readPath, writePath } from '../lib/progress'
 import { Avatar } from '../personas/Avatar'
 import { personaFor } from '../personas'
 import { GameTile } from '../components/GameTile'
@@ -19,39 +19,46 @@ function publishedLevels(game: GameId): Set<Level> {
   return new Set(LEVELS_LIST.filter((l) => reg?.levels[l] && reg.measured[l]))
 }
 
-/** The opponent each table shows: the one the player faces next (from the path in this browser), else the first level with a measured strength. */
-function useWaiting(games: GameId[]): Record<string, Level> {
+/** The opponent each table shows: the one the player faces next (from the path in this browser), else the first level with a measured strength. `fresh` is true once the browser is read and no stop is cleared anywhere. */
+function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: boolean } {
   const initial = Object.fromEntries(games.map((g) => [g, LEVELS_LIST.find((l) => publishedLevels(g).has(l)) ?? 'easy'])) as Record<string, Level>
-  const [now, setNow] = useState(initial)
+  const [state, setState] = useState<{ waiting: Record<string, Level>; fresh: boolean }>({ waiting: initial, fresh: false })
   useEffect(() => {
-    const read = () =>
-      setNow(
-        Object.fromEntries(
-          games.map((g) => {
-            const pub = publishedLevels(g)
-            const first = LEVELS_LIST.find((l) => pub.has(l)) ?? 'easy'
-            return [g, nextUp(readPath(g), (l) => !pub.has(l)) ?? first]
-          }),
-        ) as Record<string, Level>,
-      )
+    const read = () => {
+      let any = false
+      const waiting = Object.fromEntries(
+        games.map((g) => {
+          const pub = publishedLevels(g)
+          const first = LEVELS_LIST.find((l) => pub.has(l)) ?? 'easy'
+          const up = nextUp(readPath(g), (l) => !pub.has(l))
+          if (up) any = true
+          return [g, up ?? first]
+        }),
+      ) as Record<string, Level>
+      setState({ waiting, fresh: !any })
+    }
     read()
     window.addEventListener(PROGRESS_EVENT, read)
-    // The signed-in server answer, a beat after the first paint, the same way a game page reads it.
+    // The server's answer for every game in one request, a beat after the first paint; skipped offline. It merges the way a game page does (a win cleared a moment ago stays).
     let alive = true
-    const timer = setTimeout(
-      () =>
-        void import('../server/identity-fns').then(async ({ getMyPath }) => {
+    const timer = setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+      void import('../server/identity-fns')
+        .then(({ getMyPaths }) => getMyPaths())
+        .then((all) => {
+          if (!alive) return
           for (const g of games) {
-            try {
-              const server = await getMyPath({ data: { game: g } })
-              if (alive && LEVELS_LIST.some((l) => server[l] !== readPath(g)[l])) writePath(g, { ...readPath(g), ...server })
-            } catch {
-              /* offline or signed out: the browser's own path stands */
-            }
+            const server = all[g]
+            if (!server) continue
+            const local = readPath(g)
+            const merged = mergeServerPath(server, local, Date.now())
+            if (LEVELS_LIST.some((l) => merged[l] !== local[l])) writePath(g, merged)
           }
-        }),
-      300,
-    )
+        })
+        .catch(() => {
+          /* offline or signed out: the browser's own path stands */
+        })
+    }, 300)
     return () => {
       alive = false
       clearTimeout(timer)
@@ -59,7 +66,7 @@ function useWaiting(games: GameId[]): Record<string, Level> {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games.join('|')])
-  return now
+  return state
 }
 
 function Table({ card, level }: { card: CardData; level: Level }) {
@@ -111,11 +118,25 @@ function Featured({ card, level, chalk }: { card: CardData; level: Level; chalk:
   )
 }
 
-function Chalk({ title, agents, humans }: { title: string; agents: number; humans: number }) {
+/** A plain link to the page about the opponents in this game, outside the table's Play link. */
+function AiLink({ game, hero = false }: { game: GameId; hero?: boolean }) {
+  return (
+    <Link to="/agents/$game" params={{ game: PRODUCT.games[game].slug }} className={`club-ai${hero ? ' club-ai-hero' : ''}`} data-testid={`ai-link-${game}`} aria-label={`The AI in ${PRODUCT.games[game].displayName}`}>
+      The AI
+    </Link>
+  )
+}
+
+function Chalk({ title, agents, humans, offline }: { title: string; agents: number; humans: number; offline?: boolean }) {
   const any = agents + humans > 0
   return (
-    <div className="club-chalk" role="img" aria-label={any ? `${title}: agents won ${n(agents)}, humans won ${n(humans)}` : 'Opening week: no matches counted yet'}>
-      {any ? (
+    <div className="club-chalk" role="img" aria-label={offline ? 'Offline: scores are not available' : any ? `${title}: agents won ${n(agents)}, humans won ${n(humans)}` : 'Opening week: no matches counted yet'}>
+      {offline ? (
+        <>
+          <span>{title}</span>
+          <b>Offline</b>
+        </>
+      ) : any ? (
         <>
           <span>{title}</span>
           <b>Agents <em>{n(agents)}</em></b>
@@ -133,6 +154,12 @@ export interface ClubhousePickerProps {
   board: Board
   /** The game the signed-in player should play next; otherwise Four in a Row leads. */
   heroGame?: GameId
+  /** The opponent the signed-in player's next challenge names; it seats at the featured table, whatever this browser's path says. */
+  heroLevel?: Level
+  /** The dashboard could not be read, so the scoreboard says Offline instead of Opening week. */
+  offline?: boolean
+  /** A visible "Pick a game" title on the picture. Off when the page shows its own heading first. */
+  showTitle?: boolean
   /** Pages in the code folder that are not in the game list yet. */
   extras?: ReactNode
   /** The offline or slow line, when there is one. */
@@ -143,20 +170,25 @@ export interface ClubhousePickerProps {
  * Every game is a table on the rug. One lit table for the next challenge with its opponent seated, the rest grouped by who is waiting.
  * Every table is a real link to its game page, so crawlers and keyboards get them with no script.
  */
-export function ClubhousePicker({ cards, board, heroGame, extras, note }: ClubhousePickerProps) {
-  const waiting = useWaiting(cards.map((c) => c.game))
+export function ClubhousePicker({ cards, board, heroGame, heroLevel: nextLevel, offline = false, showTitle = true, extras, note }: ClubhousePickerProps) {
+  const { waiting, fresh } = useWaiting(cards.map((c) => c.game))
   const hero = cards.find((c) => c.game === heroGame) ?? cards.find((c) => c.game === 'four') ?? cards[0]
   const rest = cards.filter((c) => c !== hero)
   const groups = groupWaiting(rest.map((c) => ({ game: c.game, level: waiting[c.game] ?? 'easy' })))
-  const agents = Math.max(0, board.matches - board.humanWins)
-  const heroLevel = hero ? (waiting[hero.game] ?? 'easy') : 'easy'
-  const phoneChalk = <Chalk title="This week" agents={agents} humans={board.humanWins} />
-  const deskChalk = <Chalk title="Wins this week" agents={agents} humans={board.humanWins} />
+  const agents = board.aiWins
+  const heroLevel: Level = hero ? (heroGame === hero.game && nextLevel ? nextLevel : (waiting[hero.game] ?? 'easy')) : 'easy'
+  const phoneChalk = <Chalk title="This week" agents={agents} humans={board.humanWins} offline={offline} />
+  const deskChalk = <Chalk title="Wins this week" agents={agents} humans={board.humanWins} offline={offline} />
   const floor = (
     <>
       {note ? (
         <p role="status" className="club-notice" data-testid="dash-offline-note">
           {note}
+        </p>
+      ) : null}
+      {fresh && !note ? (
+        <p role="status" className="club-notice" data-testid="first-visit-note">
+          New here? Pip is at every table. Pick any game to start.
         </p>
       ) : null}
       {groups.map((g) => {
@@ -174,6 +206,7 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
                 return (
                   <li key={game} data-testid={`game-card-${game}`}>
                     <Table card={card} level={g.level} />
+                    <AiLink game={game} />
                   </li>
                 )
               })}
@@ -195,11 +228,12 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
         </div>
       </div>
       <div className="club-hall">
-        <h1 className="club-title">Pick a game</h1>
+        {showTitle ? <h1 className="club-title">Pick a game</h1> : null}
         <img className="club-plate" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="(min-width: 900px) 60vw, 100vw" alt="" />
         {hero ? (
           <div className="club-heroslot" data-testid={`game-card-${hero.game}`}>
             <Featured card={hero} level={heroLevel} chalk={phoneChalk} />
+            <AiLink game={hero.game} hero />
           </div>
         ) : null}
         <div className="club-in">

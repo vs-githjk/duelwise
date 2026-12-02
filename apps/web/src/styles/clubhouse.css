@@ -61,7 +61,7 @@
 }
 
 /* ---------- landing ---------- */
-.club-land .club-scene { height: min(calc(100vw * 435 / 390), 800px); }
+.club-land .club-scene { height: calc(100vw * 435 / 390); }
 .club-land .club-cover { --cx: 34.6%; --cy: 21.3%; --cw: 31%; --chh: 14.75%; }
 .club-land .club-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
 .club-pitch { padding: 16px 16px 0; display: grid; gap: 8px; }
@@ -188,6 +188,7 @@
   .club-split:has(.club-setup[data-layout='side']) > * { grid-column: 1 / -1; min-width: 0; }
   .club-split:has(.club-setup[data-layout='side']) > .club-setup-slot { grid-column: 1; grid-row: span 8; position: sticky; top: 16px; align-self: start; }
   .club-split:has(.club-setup[data-layout='side']) > .game-shell-content { grid-column: 2; }
+  @media (max-height: 699px) { .club-setup-slot:has(.club-setup[data-layout='banner']) { display: none; } }
   .club-setup[data-layout='banner'] .club-scene { aspect-ratio: auto; height: clamp(170px, calc(100svh - 548px), 340px); border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
   .club-setup[data-layout='banner'] .club-seatpic { object-position: 50% 28%; }
   @container (max-height: 230px) { .club-setup[data-layout='banner'] .club-ontable { display: none; } }
@@ -229,3 +230,11 @@
   .club-steps [data-testid='path-stops'] { padding-top: 84px; }
 }
 
+
+/* a plain link to the AI page of each game, outside the Play link */
+.club-ai { display: inline-flex; align-items: center; justify-content: center; justify-self: center; min-height: 44px; min-width: 44px; padding: 0 12px; margin-top: -10px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); color: var(--club-action-deep); font: 600 11.5px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 3px; position: relative; z-index: 2; }
+.club-ai:hover { background: var(--surface); }
+.club-ai-hero { margin: 2px 14px 0 auto; width: max-content; margin-top: 2px; }
+@media (min-width: 900px) {
+  .club-ai-hero { margin: -14px 0 0; align-self: flex-start; }
+}

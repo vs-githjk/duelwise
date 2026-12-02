@@ -9,25 +9,28 @@ import { SEATS, TABLE_BOTTOM, sayLine } from './data'
 export const SetupSlotContext = createContext<HTMLElement | null>(null)
 
 let sableLosses: number | null = null
-let asked = false
-/** Sable's losses to people over 30 days, read once per page from the same cached numbers the landing shows. Null until it arrives or when it cannot. */
+let askedAt = 0
+const FRESH_MS = 60_000
+/** Sable's losses to people over 30 days, from the same cached numbers the landing shows. Read when a setup page opens, at most once a minute; null until it arrives or when it cannot. */
 function useSableLosses(): number | null {
   const [v, setV] = useState<number | null>(sableLosses)
   useEffect(() => {
-    if (asked) return
-    asked = true
+    if (Date.now() - askedAt < FRESH_MS) return
+    askedAt = Date.now()
+    let alive = true
     void import('../server/landing-fns')
       .then(({ getOpponentRecordsView }) => getOpponentRecordsView())
       .then((rows) => {
         const r = rows.find((x) => x.level === 'champion')
-        if (r && r.wins + r.losses > 0) {
-          sableLosses = r.losses
-          setV(r.losses)
-        }
+        if (r && r.wins + r.losses > 0) sableLosses = r.losses
+        if (alive && sableLosses !== null) setV(sableLosses)
       })
       .catch(() => {
-        asked = false
+        askedAt = 0
       })
+    return () => {
+      alive = false
+    }
   }, [])
   return v
 }

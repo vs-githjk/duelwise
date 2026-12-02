@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PRODUCT } from '@duelwise/core/src/product.ts'
 
-const WIDTHS = [390, 800, 1024, 1100, 1280, 1440, 1920]
+const WIDTHS = [390, 800, 860, 880, 1024, 1100, 1280, 1440, 1920]
 const HEIGHT = (w: number) => (w < 600 ? 844 : w < 1200 ? 800 : 900)
 
 async function noSideScroll(page: Page) {
@@ -40,6 +40,38 @@ test.describe('the Clubhouse', () => {
     expect(step!.y < h1!.y + h1!.height && step!.y + step!.height > h1!.y, 'same row').toBe(true)
     const cue = await page.locator('.club-fine').boundingBox()
     expect(cue!.height).toBeLessThan(26)
+  })
+
+  for (const [w, h] of [[390, 844], [800, 900], [860, 1180], [880, 1180], [1024, 768], [1366, 657], [1440, 900], [1920, 1080]] as const) {
+    test(`landing at ${w} x ${h}: all four name plates are on the picture and nothing covers them`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h })
+      await page.goto('/')
+      await noSideScroll(page)
+      await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 15_000 })
+      await page.waitForTimeout(3000)
+      const scene = (await page.getByTestId('club-scene').boundingBox())!
+      for (const level of ['easy', 'medium', 'hard', 'champion']) {
+        const plate = page.getByTestId(`fighter-${level}`)
+        await plate.scrollIntoViewIfNeeded()
+        const r = (await plate.boundingBox())!
+        const s2 = (await page.getByTestId('club-scene').boundingBox())!
+        expect(r.y, `${level} inside the scene (top)`).toBeGreaterThanOrEqual(s2.y - 1)
+        expect(r.y + r.height, `${level} inside the scene (bottom)`).toBeLessThanOrEqual(s2.y + s2.height + 1)
+        expect(r.x).toBeGreaterThanOrEqual(0)
+        expect(r.x + r.width).toBeLessThanOrEqual(w + 1)
+        const hit = await plate.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!t && el.contains(t) })
+        expect(hit, `${level} is the top element at its centre`).toBe(true)
+      }
+      expect(scene.width).toBeGreaterThan(0)
+    })
+  }
+
+  test('Stormglass at 1366 x 657: Start match is in the viewport (the banner gives way on a short laptop)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    await page.goto('/play/stormglass')
+    await expect(page.getByTestId('level-picker')).toBeVisible()
+    await expect(page.getByTestId('fleet-ready')).toBeInViewport()
+    await expect(page.getByTestId('setup-stage')).toBeHidden()
   })
 
   for (const w of WIDTHS) {

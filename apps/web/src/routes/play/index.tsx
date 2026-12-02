@@ -6,7 +6,7 @@ import { PendingBar } from '../../components/PendingBar'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
 import { PreviewBadge } from '../../components/PreviewBadge'
 import { LEVEL_LABEL } from '../../lib/level-info'
-import { discoveredGames, extraFolders, isPlayable } from '../../games/registry'
+import { discoveredGames, extraFolders } from '../../games/registry'
 import { getDashboardData, type DashboardData } from '../../server/landing-fns'
 import { dashboardNote, loadDashboard } from '../../lib/dashboard-fallback'
 import { registryFor } from '../../lib/registries'
@@ -166,6 +166,8 @@ function PlayIndex() {
     <>
     <section className={mine ? 'grid gap-6 py-6' : 'grid'} aria-hidden={welcome || undefined} inert={welcome || undefined}>
       
+      {mine && <h1 className="font-display text-display-md md:text-display-lg">Pick a game</h1>}
+
       {mine && <MyDashboard mine={mine} />}
     </section>
     <div aria-hidden={welcome || undefined} inert={welcome || undefined}>
@@ -173,10 +175,13 @@ function PlayIndex() {
       cards={dash.cards}
       board={dash.board}
       heroGame={mine?.nextChallenge?.game}
+      heroLevel={mine?.nextChallenge?.level}
+      offline={offline}
+      showTitle={!mine}
       note={note}
       extras={extras.map((x) => (
-        <div key={x.folder} className="ch-grp" data-testid={`game-card-${x.folder}`}>
-          <Link to="/play/$game" params={{ game: x.folder }} className="ch-notice" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <div key={x.folder} className="club-grp" data-testid={`game-card-${x.folder}`}>
+          <Link to="/play/$game" params={{ game: x.folder }} className="club-notice" style={{ textDecoration: 'none', color: 'inherit' }}>
             <b>{x.title}</b>
             <PreviewBadge label="Experimental" />
             <span className="inline-flex min-h-11 items-center font-semibold text-action">Play</span>
