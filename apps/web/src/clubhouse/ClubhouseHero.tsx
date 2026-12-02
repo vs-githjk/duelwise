@@ -4,7 +4,7 @@ import { gameCountWord, type Level } from '@duelwise/core/src/product'
 import { personaFor } from '../personas'
 import { LEVEL_LABEL } from '../lib/level-info'
 import type { OpponentRecord } from '../server/board'
-import { DOOR_PORTRAIT, DOOR_WIDE, ROOM_PORTRAIT, ROOM_WIDE, ROOM_ORDER, SPOT_PORTRAIT, SPOT_WIDE, helloLine } from './data'
+import { chalkState, DOOR_PORTRAIT, DOOR_WIDE, ROOM_PORTRAIT, ROOM_WIDE, ROOM_ORDER, SPOT_PORTRAIT, SPOT_WIDE, helloLine } from './data'
 
 const n = (v: number) => v.toLocaleString('en-US')
 
@@ -51,9 +51,16 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
     let alive = true
     let wait: ReturnType<typeof setTimeout> | undefined
     const imgs = [...(scene.current?.querySelectorAll('img') ?? [])]
-    void Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => undefined) : undefined))).then(() => {
+    // The doors open when the pictures are ready, but never later than 2.5 s: a stalled picture must not keep the room and the four opponents hidden.
+    const ready = Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => undefined) : undefined))).then(() => 'ready' as const)
+    const late = new Promise<'late'>((res) => {
+      wait = setTimeout(() => res('late'), 2500)
+    })
+    void Promise.race([ready, late]).then((how) => {
       if (!alive) return
-      wait = setTimeout(() => alive && setPhase('open'), 650)
+      clearTimeout(wait)
+      if (how === 'late') setPhase('open')
+      else wait = setTimeout(() => alive && setPhase('open'), 650)
     })
     return () => {
       alive = false
@@ -66,7 +73,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
   const played = (l: Level) => (recOf(l)?.wins ?? 0) + (recOf(l)?.losses ?? 0) > 0
   const agents = records.reduce((s, r) => s + r.wins, 0)
   const people = records.reduce((s, r) => s + r.losses, 0)
-  const any = agents + people > 0
+  const any = chalkState({ matches: agents + people }, false) === 'counts'
   const sable = recOf('champion')
   const first = personaFor('easy').name
   const pre = phase === 'ssr' || phase === 'pre'

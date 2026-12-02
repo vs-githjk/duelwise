@@ -31,7 +31,7 @@
 .club-chalk b em { font-style: normal; color: var(--club-chalk-hi); }
 .club-chalk-line { font-size: 1em; }
 
-.club-who { position: absolute; transform: translate(-50%, 0); min-height: 44px; min-width: 5.2em; padding: 0.4em 0.7em 0.45em; display: grid; justify-items: center; align-content: center; z-index: 2; background: var(--surface); border-radius: 10px; box-shadow: var(--club-plate); white-space: nowrap; left: var(--px); top: var(--py); cursor: pointer; transition: transform 0.5s var(--club-ease), opacity 0.4s var(--club-ease), box-shadow 0.2s var(--club-ease); transition-delay: calc(1.45s + var(--i) * 0.12s); }
+.club-who { position: absolute; transform: translate(-50%, 0); min-height: 44px; min-width: 5.2em;  padding: 0.4em 0.7em 0.45em; display: grid; justify-items: center; align-content: center; z-index: 2; background: var(--surface); border-radius: 10px; box-shadow: var(--club-plate); white-space: nowrap; left: var(--px); top: var(--py); cursor: pointer; transition: transform 0.5s var(--club-ease), opacity 0.4s var(--club-ease), box-shadow 0.2s var(--club-ease); transition-delay: calc(1.45s + var(--i) * 0.12s); }
 .club-who:hover { transform: translate(-50%, -3px); transition-delay: 0s; box-shadow: var(--club-plate), 0 0 0 2px var(--action-soft); }
 .club-who:active { transform: translate(-50%, 0) scale(0.96); transition-delay: 0s; }
 .club-who b { font: 700 1.1em/1.15 var(--font-display); }
@@ -61,7 +61,8 @@
 }
 
 /* ---------- landing ---------- */
-.club-land .club-scene { height: calc(100vw * 435 / 390); }
+.club-land .club-scene { height: min(calc(100vw * 435 / 390), max(300px, calc(100svh - 280px))); }
+@media (min-width: 600px) { .club-land .club-cover { top: auto; bottom: 0; } }
 .club-land .club-cover { --cx: 34.6%; --cy: 21.3%; --cw: 31%; --chh: 14.75%; }
 .club-land .club-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
 .club-pitch { padding: 16px 16px 0; display: grid; gap: 8px; }
@@ -75,7 +76,7 @@
 .club-fine { font-size: 13px; text-align: center; }
 
 @media (min-width: 900px) {
-  .club-land .club-scene { height: clamp(46vw, calc(100svh - 168px), 56vw); }
+  .club-land .club-scene { height: min(56vw, max(360px, calc(100svh - 168px))); }
   .club-land .club-cover { top: auto; bottom: 0; aspect-ratio: 1376 / 768; width: max(100cqw, calc(100cqh * 1.7917)); --cx: 38.6%; --cy: 19.6%; --cw: 22.4%; --chh: 20.8%; }
   .club-land .club-who { --px: calc(var(--wx) * 1%); --py: calc(var(--wy) * 1%); }
   .club-bubble { left: 24px; right: auto; top: 20px; max-width: 400px; font-size: 17px; }
@@ -231,10 +232,13 @@
 }
 
 
-/* a plain link to the AI page of each game, outside the Play link */
-.club-ai { display: inline-flex; align-items: center; justify-content: center; justify-self: center; min-height: 44px; min-width: 44px; padding: 0 12px; margin-top: -10px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); color: var(--club-action-deep); font: 600 11.5px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 3px; position: relative; z-index: 2; }
-.club-ai:hover { background: var(--surface); }
-.club-ai-hero { margin: 2px 14px 0 auto; width: max-content; margin-top: 2px; }
-@media (min-width: 900px) {
-  .club-ai-hero { margin: -14px 0 0; align-self: flex-start; }
+/* the narrowest phones: plates a little smaller so Vesper and Sable never touch */
+@media (max-width: 359.98px) {
+  .club-land .club-ui { font-size: 10.5px; }
+  .club-who { padding: 0.3em 0.4em 0.35em; min-width: 44px; }
 }
+
+/* one quiet row of links to the pages about the AI in each game */
+.club-meet { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; padding: 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.88); box-shadow: var(--club-plate); font: 500 12.5px/1.2 var(--font-sans); color: var(--muted); }
+.club-meet span { flex: none; padding: 0 6px; }
+.club-meet a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--club-action-deep); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

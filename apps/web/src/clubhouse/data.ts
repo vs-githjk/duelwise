@@ -106,3 +106,9 @@ export function groupWaiting(entries: ReadonlyArray<{ game: GameId; level: Level
     .map((level) => ({ level, games: entries.filter((e) => e.level === level).map((e) => e.game) }))
     .filter((g) => g.games.length > 0)
 }
+
+/** What the chalkboard shows: Offline when the dashboard is missing, Opening week while no match is counted (a week of only draws still has counts), else the two tallies. */
+export function chalkState(board: { matches: number }, offline: boolean): 'offline' | 'opening' | 'counts' {
+  if (offline) return 'offline'
+  return board.matches > 0 ? 'counts' : 'opening'
+}

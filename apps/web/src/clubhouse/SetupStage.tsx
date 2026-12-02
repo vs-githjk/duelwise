@@ -10,24 +10,35 @@ export const SetupSlotContext = createContext<HTMLElement | null>(null)
 
 let sableLosses: number | null = null
 let askedAt = 0
+let inflight: Promise<number | null> | null = null
 const FRESH_MS = 60_000
-/** Sable's losses to people over 30 days, from the same cached numbers the landing shows. Read when a setup page opens, at most once a minute; null until it arrives or when it cannot. */
+/** One shared read: every setup page that opens while it runs waits for the same answer, and a later one reuses it for a minute. */
+function readSableLosses(): Promise<number | null> {
+  if (inflight) return inflight
+  if (Date.now() - askedAt < FRESH_MS) return Promise.resolve(sableLosses)
+  inflight = import('../server/landing-fns')
+    .then(({ getOpponentRecordsView }) => getOpponentRecordsView())
+    .then((rows) => {
+      askedAt = Date.now()
+      const r = rows.find((x) => x.level === 'champion')
+      if (r && r.wins + r.losses > 0) sableLosses = r.losses
+      return sableLosses
+    })
+    .catch(() => sableLosses)
+    .finally(() => {
+      inflight = null
+    })
+  return inflight
+}
+
+/** Sable's losses to people over 30 days, from the same cached numbers the landing shows; null until it arrives or when it cannot. */
 function useSableLosses(): number | null {
   const [v, setV] = useState<number | null>(sableLosses)
   useEffect(() => {
-    if (Date.now() - askedAt < FRESH_MS) return
-    askedAt = Date.now()
     let alive = true
-    void import('../server/landing-fns')
-      .then(({ getOpponentRecordsView }) => getOpponentRecordsView())
-      .then((rows) => {
-        const r = rows.find((x) => x.level === 'champion')
-        if (r && r.wins + r.losses > 0) sableLosses = r.losses
-        if (alive && sableLosses !== null) setV(sableLosses)
-      })
-      .catch(() => {
-        askedAt = 0
-      })
+    void readSableLosses().then((n) => {
+      if (alive && n !== null) setV(n)
+    })
     return () => {
       alive = false
     }

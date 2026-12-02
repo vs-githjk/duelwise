@@ -42,8 +42,8 @@ test.describe('the Clubhouse', () => {
     expect(cue!.height).toBeLessThan(26)
   })
 
-  for (const [w, h] of [[390, 844], [800, 900], [860, 1180], [880, 1180], [1024, 768], [1366, 657], [1440, 900], [1920, 1080]] as const) {
-    test(`landing at ${w} x ${h}: all four name plates are on the picture and nothing covers them`, async ({ page }) => {
+  for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [800, 1280], [860, 1180], [880, 1180], [1024, 768], [1280, 720], [1366, 657], [1440, 900], [1920, 1080]] as const) {
+    test(`landing at ${w} x ${h}: all four name plates are on the picture and nothing covers them, none overlaps another${w > 320 ? ', and the headline and Step in are in view' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h })
       await page.goto('/')
       await noSideScroll(page)
@@ -62,9 +62,41 @@ test.describe('the Clubhouse', () => {
         const hit = await plate.evaluate((el) => { const b = el.getBoundingClientRect(); const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!t && el.contains(t) })
         expect(hit, `${level} is the top element at its centre`).toBe(true)
       }
+      const boxes = await Promise.all(['medium', 'easy', 'hard', 'champion'].map((l) => page.getByTestId(`fighter-${l}`).boundingBox()))
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i - 1]!.x + boxes[i - 1]!.width, `plate ${i} clear of the one before`).toBeLessThanOrEqual(boxes[i]!.x + 1)
       expect(scene.width).toBeGreaterThan(0)
+      if (w > 320) {
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 })
+        await expect(page.getByTestId('step-in')).toBeInViewport({ ratio: 1 })
+      }
     })
   }
+
+  test('entrance deadline: a stalled room picture does not keep the four opponents hidden', async ({ page }) => {
+    await page.route(/club34-|club169-/, () => new Promise(() => {}))
+    await page.setViewportSize({ width: 390, height: 844 })
+    const t0 = Date.now()
+    await page.goto('/', { waitUntil: 'commit' })
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 4000 })
+    await page.getByTestId('fighter-easy').click({ timeout: 1500 })
+    expect(Date.now() - t0, 'ms until the plate was clicked').toBeLessThan(5000)
+    await expect(page.locator('.club-bubble')).toContainText("Pip")
+  })
+
+  test('the picker links to the AI page of every game, in one quiet row', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/play')
+    const row = page.getByTestId('meet-the-ai')
+    await expect(row).toContainText('Meet the AI behind each game')
+    for (const g of Object.values(PRODUCT.games)) {
+      const link = page.locator(`a[href="/agents/${g.slug}"]`).first()
+      await expect(link).toBeAttached()
+      await link.scrollIntoViewIfNeeded()
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+    }
+    expect(await page.locator('[data-testid^="ai-link-"]').count()).toBe(Object.keys(PRODUCT.games).length)
+  })
 
   test('Stormglass at 1366 x 657: Start match is in the viewport (the banner gives way on a short laptop)', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 657 })

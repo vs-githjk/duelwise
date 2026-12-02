@@ -177,7 +177,7 @@ function PlayIndex() {
       heroGame={mine?.nextChallenge?.game}
       heroLevel={mine?.nextChallenge?.level}
       offline={offline}
-      showTitle={!mine}
+      signedIn={Boolean(mine)}
       note={note}
       extras={extras.map((x) => (
         <div key={x.folder} className="club-grp" data-testid={`game-card-${x.folder}`}>
