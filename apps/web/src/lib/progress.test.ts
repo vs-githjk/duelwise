@@ -50,11 +50,15 @@ test('once every stop is cleared the picker starts on Sable, or the strongest on
 })
 
 const none = { easy: false, medium: false, hard: false, champion: false }
-test('a win cleared a moment ago survives a stale server answer, and an old local win does not', async () => {
-    const { noteCleared, mergeServerPath } = await import('./progress')
-    noteCleared('chess', 'easy')
-    const local = { ...none, easy: true }
-    expect(mergeServerPath(none, local, Date.now()).easy).toBe(true)
-    expect(mergeServerPath(none, local, Date.now() + 61_000).easy).toBe(false)
-    expect(mergeServerPath({ ...none, medium: true }, local, Date.now())).toEqual({ ...none, easy: true, medium: true })
+test('a win cleared a moment ago survives a stale server answer, only in the game it was won in', async () => {
+  const { noteCleared, mergeServerPath } = await import('./progress')
+  noteCleared('chess', 'easy')
+  const local = { ...none, easy: true }
+  // chess: just cleared, the server has not heard yet, so the local win stays
+  expect(mergeServerPath('chess', none, local, Date.now()).easy).toBe(true)
+  // four has the same stale local flag but nothing was cleared there in this page: the server's answer wins
+  expect(mergeServerPath('four', none, local, Date.now()).easy).toBe(false)
+  // after 60 s the server wins in chess too
+  expect(mergeServerPath('chess', none, local, Date.now() + 61_000).easy).toBe(false)
+  expect(mergeServerPath('chess', { ...none, medium: true }, local, Date.now())).toEqual({ ...none, easy: true, medium: true })
 })

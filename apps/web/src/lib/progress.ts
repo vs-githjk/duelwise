@@ -158,7 +158,7 @@ export function usePath(game: GameId | undefined): PathState {
       .then((server) => {
         if (!alive) return
         // The server wins, except for a win the browser has just recorded that the server has not been told about yet.
-        const merged = mergeServerPath(server, readPath(game), Date.now())
+        const merged = mergeServerPath(game, server, readPath(game), Date.now())
         writePath(game, merged)
         setPath(merged)
       })
@@ -173,15 +173,16 @@ export function usePath(game: GameId | undefined): PathState {
   return { path, current: currentStop(path), open, loaded, hydrated }
 }
 
-let lastClearAt = 0
-/** The server's answer wins, except for a win this browser has just recorded (under 60 s ago) that the server has not been told about yet. */
-export function mergeServerPath(server: PathMap, local: PathMap, now: number, clearedAt: number = lastClearAt): PathMap {
+/** When this browser last cleared each stop, per game and level, so a win in one game never keeps stale local progress alive in another. */
+const clearedAt = new Map<string, number>()
+/** The server's answer wins, except for a win in this game that this browser has just recorded (under 60 s ago) that the server has not been told about yet. */
+export function mergeServerPath(game: GameId, server: PathMap, local: PathMap, now: number): PathMap {
   const merged = { ...server }
-  for (const l of LEVELS) if (!server[l] && local[l] && now - clearedAt < 60_000) merged[l] = true
+  for (const l of LEVELS) if (!server[l] && local[l] && now - (clearedAt.get(`${game}:${l}`) ?? -Infinity) < 60_000) merged[l] = true
   return merged
 }
 export function noteCleared(game: GameId, level: Level): void {
-  lastClearAt = Date.now()
+  clearedAt.set(`${game}:${level}`, Date.now())
   markCleared(game, level)
 }
 
