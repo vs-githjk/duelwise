@@ -437,18 +437,20 @@ test.describe('fleet: a counted match', () => {
     const { matchId } = sero(JSON.parse(started[0]!)).result as { matchId: string }
     const settled = await page.request.post('/api/resign', { data: { matchId, tick: 0 } })
     expect(settled.status()).toBe(200)
-    // The player is mid-match, scrolled down to the last row of the target grid.
+    // The player is mid-match and has scrolled right down the page, far below where the setup page puts its failure line.
     const cell = page.locator('[data-testid^="fleet-cell-"][data-state="open"]').last()
-    await cell.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 8))
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     const scrolled = await page.evaluate(() => scrollY)
-    await cell.click()
-    await cell.click()
+    expect(scrolled).toBeGreaterThan(900)
+    // The page is already scrolled past the cell, so click through the DOM instead of letting the click scroll it back into view.
+    await cell.dispatchEvent('click')
+    await cell.dispatchEvent('click')
     await expect(root).toHaveAttribute('data-phase', 'setup')
     const line = page.getByTestId('fleet-failure')
     await expect(line).toHaveText('This match has ended. Place your fleet to start a new one.')
-    // The player was scrolled to the last row, far from the top of the page. The setup page now opens with the opponent across the table, so it is taller
-    // and the line can already lie below the old scroll; either way it must be on screen, fully, after the return to setup.
-    expect(scrolled).toBeGreaterThan(0)
+    // Where the line sits on the page is above that scroll (the setup page is taller at the top now, with the opponent across the table), so only bringing it into view can put it on screen.
+    const lineBottom = await line.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY)
+    expect(lineBottom).toBeLessThan(scrolled)
     await expect(line).toBeInViewport({ ratio: 1 })
     expect(statuses).toEqual([200, 200, 409])
   })
