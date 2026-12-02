@@ -124,9 +124,9 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
           {actions}
         </div>
       </header>
-      {setup ? <div ref={setStageSlot} className="club-setup-slot" data-testid="setup-slot" /> : null}
       {blocked || friends ? null : <SlowStart game={game} />}
       {blocked || friends ? null : <TrainingNotice game={game} compact={level !== undefined} matchKey={epoch.current.epoch} />}
+      {setup ? <div ref={setStageSlot} className="club-setup-slot" data-testid="setup-slot" /> : null}
       {blocked ? (
         <DesktopOnlyNotice game={game} />
       ) : (

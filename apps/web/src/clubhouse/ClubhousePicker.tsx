@@ -195,6 +195,7 @@ export function ClubhousePicker({ cards, board, heroGame, extras, note }: Clubho
         </div>
       </div>
       <div className="club-hall">
+        <h1 className="club-title">Pick a game</h1>
         <img className="club-plate" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="(min-width: 900px) 60vw, 100vw" alt="" />
         {hero ? (
           <div className="club-heroslot" data-testid={`game-card-${hero.game}`}>

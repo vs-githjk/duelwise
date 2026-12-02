@@ -446,9 +446,9 @@ test.describe('fleet: a counted match', () => {
     await expect(root).toHaveAttribute('data-phase', 'setup')
     const line = page.getByTestId('fleet-failure')
     await expect(line).toHaveText('This match has ended. Place your fleet to start a new one.')
-    // Where the line sits on the page is above that scroll, so only bringing it into view can put it on screen.
-    const lineBottom = await line.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY)
-    expect(lineBottom).toBeLessThan(scrolled)
+    // The player was scrolled to the last row, far from the top of the page. The setup page now opens with the opponent across the table, so it is taller
+    // and the line can already lie below the old scroll; either way it must be on screen, fully, after the return to setup.
+    expect(scrolled).toBeGreaterThan(0)
     await expect(line).toBeInViewport({ ratio: 1 })
     expect(statuses).toEqual([200, 200, 409])
   })

@@ -165,8 +165,7 @@ function PlayIndex() {
   return (
     <>
     <section className={mine ? 'grid gap-6 py-6' : 'grid'} aria-hidden={welcome || undefined} inert={welcome || undefined}>
-      <h1 className="sr-only">Pick a game</h1>
-
+      
       {mine && <MyDashboard mine={mine} />}
     </section>
     <div aria-hidden={welcome || undefined} inert={welcome || undefined}>

@@ -138,6 +138,7 @@
 
 /* phone and tablet picker: one column of the hall, the room on top */
 .club-heroslot { display: contents; }
+.club-title { position: absolute; z-index: 6; left: 12px; top: 12px; margin: 0; padding: 6px 14px 7px; border-radius: 10px; background: var(--surface); box-shadow: var(--club-plate); font: 700 18px/1.15 var(--font-display); letter-spacing: -0.015em; }
 .club-pick { margin-top: 0; margin-bottom: -4rem; }
 .club-side { display: none; }
 @media (min-width: 900px) {
@@ -149,6 +150,7 @@
   .club-hall { display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 28px clamp(24px, 3vw, 56px) 36px; }
   .club-hall .club-in { padding: 0; gap: 22px; max-width: none; margin-inline: 0; }
   .club-seatcard .club-chalk { display: none; }
+  .club-title { position: static; align-self: flex-start; font-size: 22px; }
   .club-herod { display: block; }
   .club-herod { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: center; text-align: left; border-radius: 20px; max-width: 760px; }
   .club-herod .club-seatcard { height: auto; aspect-ratio: 16 / 9; border-radius: 18px; box-shadow: 0 0 0 4px var(--surface), 0 18px 30px -12px rgba(8, 32, 36, 0.6); }
@@ -180,9 +182,9 @@
 .club-opp i { font: 500 11px/1.2 var(--font-sans); font-style: normal; color: var(--muted); }
 @media (min-width: 900px) {
   .club-split:has(.club-setup[data-layout='side']) { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 32px; }
-  .club-split:has(.club-setup[data-layout='side']) > * { grid-column: 2; min-width: 0; }
-  .club-split:has(.club-setup[data-layout='side']) > header { grid-column: 1 / -1; }
-  .club-split:has(.club-setup[data-layout='side']) > .club-setup-slot { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 16px; align-self: start; }
+  .club-split:has(.club-setup[data-layout='side']) > * { grid-column: 1 / -1; min-width: 0; }
+  .club-split:has(.club-setup[data-layout='side']) > .club-setup-slot { grid-column: 1; grid-row: span 8; position: sticky; top: 16px; align-self: start; }
+  .club-split:has(.club-setup[data-layout='side']) > .game-shell-content { grid-column: 2; }
   .club-setup[data-layout='banner'] .club-scene { aspect-ratio: auto; height: clamp(170px, calc(100svh - 548px), 340px); border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
   .club-setup[data-layout='banner'] .club-seatpic { object-position: 50% 28%; }
   @container (max-height: 230px) { .club-setup[data-layout='banner'] .club-ontable { display: none; } }

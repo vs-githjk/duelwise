@@ -126,7 +126,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
                   aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. Lost ${n(r!.losses)} ${r!.losses === 1 ? 'time' : 'times'} to people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. No matches yet.`}
                 >
                   <b>{p.name}</b>
-                  <i data-testid={`fighter-record-${level}`}>{has ? `${n(r!.losses)} ${r!.losses === 1 ? 'loss' : 'losses'}` : 'No matches yet'}</i>
+                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? `${n(r!.losses)} ${r!.losses === 1 ? 'loss' : 'losses'}` : 'No matches yet'}</i>
                 </button>
               )
             })}

@@ -432,7 +432,7 @@ test.describe('Twelve Yards sound, the held end and the report', () => {
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible()
     const tile = page.locator('a[href="/play/twelve-yards"]').first()
     await expect(tile).toBeVisible()
-    await expect(tile).toHaveAttribute('aria-label', 'Play Twelve Yards')
+    await expect(tile).toHaveAttribute('aria-label', /^Play Twelve Yards\. Football penalties\. \w+ is waiting\.$/)
     expect(await page.locator('a[href^="/play/"]').evaluateAll((els) => new Set(els.map((e) => e.getAttribute('href'))).size), 'one tile per playable game on the page').toBe(playableGames())
     await page.goto('/leaderboard/chess')
     await expect(page.locator('a[href="/leaderboard/twelve-yards"]').first()).toContainText('Twelve Yards')
