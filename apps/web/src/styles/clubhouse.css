@@ -100,9 +100,10 @@
   top: clamp(calc(100cqh - var(--h)), calc((100cqh - var(--h) * 0.62) / 2 - var(--h) * 0.17), 0px);
   width: var(--w);
 }
-.club-edge { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; width: min(150px, calc(var(--side) * 3)); }
-.club-edge.l { left: var(--side); background: linear-gradient(to right, var(--club-wall), var(--club-wall-0)); }
-.club-edge.r { right: var(--side); background: linear-gradient(to left, var(--club-wall), var(--club-wall-0)); }
+.club-edge { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; width: min(calc(var(--w) * 0.2 + 2px), calc(var(--side) * 3 + 2px)); }
+/* the fade starts 2px outside the picture so no sliver of its edge shows, and eases out in steps so the picture's own paler wall never reads as a band */
+.club-edge.l { left: calc(var(--side) - 2px); background: linear-gradient(to right, var(--club-wall) 0, var(--club-wall) 2px, rgba(253, 241, 229, 0.92) 14%, rgba(253, 241, 229, 0.72) 32%, rgba(253, 241, 229, 0.42) 52%, rgba(253, 241, 229, 0.16) 76%, var(--club-wall-0) 100%); }
+.club-edge.r { right: calc(var(--side) - 2px); background: linear-gradient(to left, var(--club-wall) 0, var(--club-wall) 2px, rgba(253, 241, 229, 0.92) 14%, rgba(253, 241, 229, 0.72) 32%, rgba(253, 241, 229, 0.42) 52%, rgba(253, 241, 229, 0.16) 76%, var(--club-wall-0) 100%); }
 .club-land .club-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
 .club-pitch { padding: 16px 16px 4px; display: grid; gap: 8px; text-align: center; }
 .club-copy, .club-cta { display: grid; gap: 8px; }
