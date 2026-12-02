@@ -236,7 +236,7 @@ a.club-tbl:hover .club-tag { box-shadow: var(--club-plate), 0 0 0 2px var(--acti
 .club-medal[data-s='next'] img { opacity: 0.7; filter: grayscale(0.5); }
 .club-medal[data-s='shut'] { box-shadow: inset 0 0 0 1.5px rgba(96, 58, 24, 0.28); background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(96, 58, 24, 0.1) 4px 6px); }
 .club-medal > small { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 5px 2px; border-radius: 999px; background: var(--action); color: var(--action-ink); font: 600 12px/1 var(--font-sans); letter-spacing: 0.01em; box-shadow: 0 0 0 1.5px var(--club-paper); }
-.club-stat { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 500 13px/1.3 var(--font-sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.club-stat { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font: 500 13px/1.3 var(--font-sans); color: var(--muted); font-variant-numeric: tabular-nums; }
 .club-stat b { color: var(--ink); font-weight: 600; }
 .club-elo { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 8px; border-radius: 5px; background: var(--club-brass); color: var(--club-brass-ink); font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; box-shadow: var(--club-raised); white-space: nowrap; }
 .club-elo small { font: 600 12px/1 var(--font-sans); letter-spacing: 0.03em; }

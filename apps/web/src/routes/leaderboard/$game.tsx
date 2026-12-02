@@ -92,7 +92,7 @@ function Leaderboard() {
         Signed-in players appear here after {minGames} counted matches. Ratings are against the four AI opponents; a rating earned against an opponent still in training is provisional.
       </p>
       {ranked && me ? (
-        <p className="club-sharebox max-w-xl text-sm" data-testid="leaderboard-me">
+        <p className="max-w-xl rounded-lg bg-surface px-3 py-2 text-sm shadow-[0_0_0_1px_var(--club-paper-line)]" data-testid="leaderboard-me">
           Your rating: <span className="font-mono tabular">{me.elo}</span> after {me.games} counted {me.games === 1 ? 'match' : 'matches'}
           {me.games < minGames ? `. ${minGames - me.games} more to appear on the board.` : '.'}
         </p>
