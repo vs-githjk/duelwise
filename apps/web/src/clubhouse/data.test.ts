@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { KIND, SPOT_PORTRAIT, SPOT_WIDE, ROOM_ORDER, beatenLabel, beatenPhrase, chalkState, floorCols, helloLine, houseScore, sayLine, seatOrder } from './data'
+import { SPOT_PORTRAIT, SPOT_WIDE, ROOM_ORDER, beatenLabel, beatenPhrase, chalkState, helloLine, houseScore } from './data'
+import { KIND, floorCols, sayLine, seatOrder } from './floor'
 
 test('every game has a plain subtitle from the final copy', () => {
   for (const g of Object.keys(PRODUCT.games) as GameId[]) expect(KIND[g]).toBeTruthy()

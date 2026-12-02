@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product.ts'
 import { webPort } from '../port.ts'
-import { KIND } from '../src/clubhouse/data.ts'
+import { KIND } from '../src/clubhouse/floor.ts'
 
 const WEB = join(import.meta.dirname, '..')
 const ROOT = join(WEB, '..', '..')
@@ -55,7 +55,8 @@ test.describe('landing', () => {
       await expect(card).toContainText(PERSONAS[level].name)
       // A record shows only once people have played that opponent; an empty store says so instead of showing zeros.
       // The name plates in the club room show how often each opponent lost to people (the stylesheet hides nothing; a plate is a real button).
-      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|[\d,]+ (loss|losses))$/)
+      // One wording for an opponent's count everywhere: beaten N times.
+      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|Not beaten yet|Beaten once|Beaten [\d,]+ times)$/)
     }
     // "Step in" opens the pick-your-game grid, never one game.
     const stepIn = page.getByTestId('step-in')
@@ -96,12 +97,18 @@ test.describe('landing', () => {
     await expect(page.getByTestId('step-in')).toHaveAttribute('href', '/play')
   })
 
-  test('the landing strip says what it can back: counts from the store or Opening week, and the honest learning line', async ({ page }) => {
+  test('the landing chalkboard says what it can back: 30-day counts from the store or Opening week, and the honest learning line', async ({ page }) => {
     await page.goto('/')
-    const strip = page.getByTestId('landing-strip')
-    await expect(strip).toBeVisible()
-    await expect(strip.getByTestId('strip-count').first()).toHaveText(/^(Opening week|[\d,]+)$/)
+    const chalk = page.getByTestId('landing-chalk')
+    await expect(chalk).toBeVisible()
+    await expect(chalk.getByTestId('chalk-count').first()).toHaveText(/^(Opening week|[\d,]+)$/)
     await expect(page.getByTestId('strip-learning')).toContainText('self-play')
+    // The two weekly tiles are gone: one score, one window, on the whole page.
+    await expect(page.getByTestId('landing-strip')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText(/this week/i)
+    // The leaderboard section keeps its words and now links to the boards.
+    await expect(page.getByTestId('landing-board')).toContainText('Every game has a board with a column for each opponent')
+    await expect(page.getByTestId('see-boards')).toHaveAttribute('href', `/leaderboard/${PRODUCT.games.chess.slug}`)
   })
 
   test('/leaderboard opens the first game\'s board instead of a 404', async ({ page }) => {
@@ -140,8 +147,11 @@ test.describe('landing', () => {
       localStorage.setItem('duelwise.path', JSON.stringify({ penalty: { easy: true, medium: true, hard: true, champion: true } }))
     })
     await page.goto('/play')
-    // The picker groups the tables by who is waiting: Twelve Yards now sits under Sable.
-    await expect(page.getByTestId('waiting-champion').getByTestId('game-card-penalty')).toBeVisible()
+    // Every table carries a place card for who is waiting: Twelve Yards now seats Sable, and the strongest opponent's table comes first on the floor.
+    const table = page.getByTestId('game-card-penalty')
+    await expect(table).toHaveAttribute('data-waiting', 'champion')
+    await expect(table.locator('.club-place')).toHaveText('Sable')
+    await expect(page.getByTestId('club-floor').locator('> li').first()).toHaveAttribute('data-testid', 'game-card-penalty')
     await page.goto('/play/twelve-yards')
     await expect(page.getByRole('button', { name: 'Start match vs Sable' })).toBeVisible()
   })
@@ -188,6 +198,24 @@ test.describe('landing', () => {
     await devSignIn(page, 'Dash Player')
     await expect(page.getByTestId('my-record')).toBeVisible()
     await expect(page.getByTestId('my-record')).toContainText('No matches yet')
+    await expect(page.getByTestId('club-record')).toHaveAttribute('data-kind', 'member')
+  })
+
+  test('a guest has a record too: a new guest is told where to start, and a quiet line offers sign in', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    await page.goto('/play')
+    const record = page.getByTestId('club-record')
+    await expect(record).toHaveAttribute('data-kind', 'new')
+    await expect(record.getByRole('heading', { name: 'Your record starts here' })).toBeVisible()
+    await expect(page.getByTestId('record-summary')).toContainText('Start with Pip')
+    // "Start with Pip" is said once, in the title line, not on every row.
+    expect((await record.innerText()).match(/Start with Pip/g)?.length).toBe(1)
+    await expect(page.getByTestId('record-keep')).toContainText('No account needed')
+    await expect(page.getByTestId('record-keep').getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin')
+    for (const game of GAMES) await expect(page.getByTestId(`medal-row-${game}`)).toBeVisible()
+    // Medals are big enough for a child to read: 32 px or more.
+    const size = await record.locator('.club-medal').first().boundingBox()
+    expect(size!.width).toBeGreaterThanOrEqual(32)
   })
 })
 

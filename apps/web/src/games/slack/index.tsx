@@ -102,11 +102,20 @@ export default function SlackPage() {
   useLayoutEffect(() => {
     if (match.phase !== 'playing') return
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    const reveal = () => {
+    const overBy = () => {
       const bar = document.querySelector('[data-testid="slack-action"]')
-      if (!bar) return
-      const over = bar.getBoundingClientRect().bottom - window.innerHeight + 8
-      if (over > 0) window.scrollBy({ top: over, behavior: 'instant' })
+      return bar ? bar.getBoundingClientRect().bottom - window.innerHeight + 8 : 0
+    }
+    // A bar that looks cut off is measured once more a frame later before the page moves: the match layout can still be settling on the frame
+    // the first measure lands on, and a page that fits must never be scrolled.
+    const reveal = () => {
+      if (overBy() <= 0) return
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          const over = overBy()
+          if (over > 0) window.scrollBy({ top: over, behavior: 'instant' })
+        })
+      })
     }
     let raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(reveal)

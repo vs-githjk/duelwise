@@ -63,7 +63,7 @@ function Leaderboard() {
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6 py-8" data-testid="leaderboard">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h1 className="club-pagetitle min-w-0" data-testid="board-title">{PRODUCT.games[id].displayName} board, last {board.windowDays} days</h1>
-        <nav ref={tabs} aria-label="Choose a game" className="club-tabs" data-testid="leaderboard-switcher">
+        <nav ref={tabs} aria-label="Choose a game" className="club-tabs wrap" data-testid="leaderboard-switcher">
           {(Object.keys(PRODUCT.games) as GameId[]).map((g) => (
             <Link
               key={g}

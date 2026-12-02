@@ -52,9 +52,9 @@ async function tickets(page: Page, game: string, level: string): Promise<number>
 
 async function boardCount(page: Page): Promise<number> {
   await page.goto('/')
-  // The landing strip shows this week's human wins and agent wins or draws (or "Opening week" before the first match); their sum is the matches counted.
-  await expect(page.getByTestId('landing-strip')).toBeVisible()
-  const texts = await page.getByTestId('strip-count').allTextContents()
+  // The landing chalkboard shows the 30-day human wins and agent wins (or "Opening week" before the first match); their sum is the matches counted.
+  await expect(page.getByTestId('landing-chalk')).toBeVisible()
+  const texts = await page.getByTestId('chalk-count').allTextContents()
   return texts.reduce((sum, t) => sum + (Number(t.replaceAll(',', '')) || 0), 0)
 }
 
@@ -89,6 +89,15 @@ test('installs, plays Four in a Row offline from the cache, unrated, and nothing
   await page.reload()
   await expect(page.getByTestId('four-setup')).toBeVisible()
   await expect(page.getByTestId('error-fallback')).toHaveCount(0)
+
+  // A full offline reload of the landing or the game list comes from the saved copy: its chalkboard says Offline, never "Opening week" or an old score.
+  for (const path of ['/', '/play']) {
+    await page.goto(path)
+    await page.reload()
+    await expect(page.getByTestId('house-chalk').first()).toHaveAttribute('data-state', 'offline', { timeout: 20_000 })
+    await expect(page.getByTestId('house-chalk').first()).toContainText('Offline')
+    await expect(page.getByTestId('house-chalk').first()).not.toContainText('Opening week')
+  }
 
   // Pages that need the server say so in plain words instead of an error.
   await page.goto('/leaderboard/four-in-a-row')
@@ -138,7 +147,7 @@ test('installs, plays Four in a Row offline from the cache, unrated, and nothing
   await expect(page.getByTestId('offline-chip')).toHaveCount(0, { timeout: 40_000 })
   expect(await queued(page)).toBe(0)
 
-  // 6. The offline match counted nowhere: the browser never sent a Four in a Row start, finish or ticket call, and the landing strip still shows.
+  // 6. The offline match counted nowhere: the browser never sent a Four in a Row start, finish or ticket call, and the landing chalkboard still shows.
   await page.waitForTimeout(5000)
   expect(sent, 'match start, finish or ticket calls for Four in a Row').toEqual([])
   await boardCount(page)

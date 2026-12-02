@@ -23,7 +23,8 @@ test.describe('KB2 shell', () => {
         expect(fits, `${width}: name fits`).toBe(true)
         // Inject a large count, so the check does not depend on the DB being empty.
         const record = card.locator('[data-testid^="fighter-record-"]')
-        await record.evaluate((el) => { el.removeAttribute('class'); el.textContent = '12,345 losses' })
+        // The same text the plate renders: a line break after the first word (it stacks on a phone).
+        await record.evaluate((el) => { el.removeAttribute('class'); el.textContent = 'Beaten\n12,345 times' })
         const inside = await record.evaluate((el) => {
           const c = el.closest('button')!
           return { sw: el.scrollWidth, cw: el.clientWidth, card: c.clientWidth, right: el.getBoundingClientRect().right, cardRight: c.getBoundingClientRect().right }

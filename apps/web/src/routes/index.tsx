@@ -1,9 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { gameCountWord, PRODUCT } from '@duelwise/core/src/product'
 import { ClubhouseHero } from '../clubhouse/ClubhouseHero'
-import { Table } from '../clubhouse/Tables'
-import { Face } from '../clubhouse/Medals'
-import { FLOOR, FLOOR_WIDE, beatenLabel, chalkState, houseScore } from '../clubhouse/data'
+import { InfoTable } from '../clubhouse/InfoTable'
+import { FLOOR, FLOOR_WIDE, chalkState, houseScore } from '../clubhouse/data'
 import { useOnline } from '../components/OfflineChip'
 import { LEVELS } from '../lib/level-info'
 import { personaFor } from '../personas'
@@ -22,38 +21,39 @@ export const Route = createFileRoute('/')({
 
 const n = (v: number) => v.toLocaleString('en-US')
 
+/** An opponent's portrait as a picture file (the landing keeps its script small). */
+function Face({ level }: { level: (typeof LEVELS)[number] }) {
+  return <img src={`/personas/${personaFor(level).avatar}`} alt="" width={64} height={64} loading="lazy" decoding="async" />
+}
+
 /** The house chalkboard, per opponent: how often people beat each one over the 30 days, and the same two totals as the hall's board. */
 function BigChalk({ records }: { records: OpponentRecord[] }) {
   const offline = !useOnline()
   const score = houseScore(records)
   const state = chalkState(score, offline)
-  const lossesOf = (level: (typeof LEVELS)[number]) => records.find((r) => r.level === level)?.losses ?? 0
   if (state !== 'counts') {
     return (
-      <div className="club-bigchalk" role="img" aria-label={state === 'offline' ? 'Offline: scores are not available' : 'Opening week: no matches counted yet'} data-testid="landing-chalk" data-state={state}>
-        <b data-testid="chalk-count">{state === 'offline' ? 'Offline' : 'Opening week'}</b>
-        <span>{state === 'offline' ? 'The scores come back with the connection.' : 'The first matches land here, with who won them.'}</span>
+      <div className="club-bigchalk" data-testid="landing-chalk" data-state={state}>
+        <b data-testid="chalk-count">{offline ? 'Offline' : 'Opening week'}</b>
+        <span>{offline ? 'The scores come back with the connection.' : 'The first matches land here, with who won them.'}</span>
       </div>
     )
   }
   return (
-    <div
-      className="club-bigchalk"
-      role="img"
-      aria-label={`Beaten by people, last 30 days: ${LEVELS.map((l) => `${personaFor(l).name} ${beatenLabel(lossesOf(l)).toLowerCase()}`).join(', ')}. Humans ${n(score.humans)}, agents ${n(score.agents)}.`}
-      data-testid="landing-chalk"
-      data-state={state}
-    >
+    <div className="club-bigchalk" data-testid="landing-chalk" data-state={state}>
       <span>Beaten by people, last 30 days</span>
       <ul className="club-tally">
-        {LEVELS.map((l) => (
-          <li key={l} data-testid={`chalk-tally-${l}`}>
-            <Face level={l} />
-            <b>{personaFor(l).name}</b>
-            <em>{n(lossesOf(l))}</em>
-            <i>{lossesOf(l) === 1 ? 'time' : 'times'}</i>
-          </li>
-        ))}
+        {LEVELS.map((l) => {
+          const lost = records.find((r) => r.level === l)?.losses ?? 0
+          return (
+            <li key={l} data-testid={`chalk-tally-${l}`}>
+              <Face level={l} />
+              <b>{personaFor(l).name}</b>
+              <em>{n(lost)}</em>
+              <i>{lost === 1 ? 'time' : 'times'}</i>
+            </li>
+          )
+        })}
       </ul>
       <div className="club-totals">
         <span>
@@ -84,7 +84,7 @@ function Landing() {
           <ul className="club-floor">
             {data.cards.map((c) => (
               <li key={c.game}>
-                <Table card={c} level="easy" info />
+                <InfoTable card={c} />
               </li>
             ))}
           </ul>

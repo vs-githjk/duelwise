@@ -31,15 +31,57 @@ test.describe('the Clubhouse', () => {
     await ctx.close()
   })
 
-  test('landing, a5: on a wide screen Step in sits right next to the headline, one line of cue under it', async ({ page }) => {
+  test('landing, a5: on a wide screen Step in sits right next to the headline, the pair is centred, and the old cue line is gone', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const h1 = await page.getByRole('heading', { level: 1 }).boundingBox()
     const step = await page.getByTestId('step-in').boundingBox()
     expect(step!.x - (h1!.x + h1!.width), 'gap between the headline and Step in').toBeLessThan(120)
     expect(step!.y < h1!.y + h1!.height && step!.y + step!.height > h1!.y, 'same row').toBe(true)
-    const cue = await page.locator('.club-fine').boundingBox()
-    expect(cue!.height).toBeLessThan(26)
+    // One centred group: the space left of the headline equals the space right of Step in.
+    expect(Math.abs(h1!.x - (1440 - (step!.x + step!.width))), 'the pitch is centred').toBeLessThan(24)
+    expect(h1!.height, 'the headline is a step bigger').toBeGreaterThanOrEqual(48)
+    expect(step!.height).toBeGreaterThanOrEqual(64)
+    await expect(page.locator('.club-fine')).toHaveCount(0)
+    await expect(page.getByTestId('club-pitch')).not.toContainText('Your first opponent')
+  })
+
+  test('landing at 390: the headline and Step in are centred', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const h1 = page.getByRole('heading', { level: 1 })
+    expect(await h1.evaluate((el) => getComputedStyle(el).textAlign)).toBe('center')
+    const step = (await page.getByTestId('step-in').boundingBox())!
+    expect(Math.abs(step.x + step.width / 2 - 195), 'Step in is centred').toBeLessThan(2)
+  })
+
+  test('landing: beside a picture narrower than the screen the wall is plain wall colour, with no mirrored copy of the room', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    await page.goto('/')
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 15_000 })
+    const facts = await page.evaluate(() => {
+      const scene = document.querySelector<HTMLElement>('[data-testid="club-scene"]')!
+      const cover = scene.querySelector<HTMLElement>('.club-cover')!
+      const wall = getComputedStyle(document.documentElement).getPropertyValue('--club-wall').trim()
+      const probe = document.createElement('i')
+      probe.style.color = wall
+      document.body.appendChild(probe)
+      const wallRgb = getComputedStyle(probe).color
+      probe.remove()
+      return {
+        gap: (scene.getBoundingClientRect().width - cover.getBoundingClientRect().width) / 2,
+        sceneBg: getComputedStyle(scene).backgroundColor,
+        wallRgb,
+        before: getComputedStyle(cover, '::before').content,
+        after: getComputedStyle(cover, '::after').content,
+        pictures: scene.querySelectorAll('.club-cover img.club-room').length,
+      }
+    })
+    expect(facts.gap, 'the picture is narrower than the scene at this size').toBeGreaterThan(20)
+    expect(facts.sceneBg).toBe(facts.wallRgb)
+    expect(facts.before, 'no mirrored copy on the left').toBe('none')
+    expect(facts.after, 'no mirrored copy on the right').toBe('none')
+    expect(facts.pictures).toBe(1)
   })
 
   for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [800, 1280], [860, 1180], [880, 1180], [1024, 768], [1280, 720], [1366, 657], [1440, 900], [1920, 1080]] as const) {
@@ -145,6 +187,94 @@ test.describe('the Clubhouse', () => {
       }
     })
   }
+
+  test('one score everywhere: /play and the landing show the same title and the same two numbers', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 15_000 })
+    const hall = await page.locator('.club-land [data-testid="house-chalk"]').getAttribute('aria-label')
+    await page.goto('/play')
+    const picker = page.getByTestId('clubhouse-picker').getByTestId('house-chalk')
+    await expect(picker).toHaveCount(1)
+    expect(await picker.getAttribute('aria-label')).toBe(hall)
+    await expect(page.getByTestId('clubhouse-picker')).not.toContainText(/this week/i)
+  })
+
+  test('/play offline: the chalkboard says Offline, never Opening week, and comes back with the connection', async ({ page, context }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    await page.goto('/play')
+    const chalk = page.getByTestId('clubhouse-picker').getByTestId('house-chalk')
+    await expect(chalk).not.toHaveAttribute('data-state', 'offline')
+    // The page's scripts must be in before the connection goes, as they are for a page opened from the saved copy.
+    await page.waitForLoadState('networkidle')
+    await context.setOffline(true)
+    await expect(chalk).toHaveAttribute('data-state', 'offline', { timeout: 30_000 })
+    await expect(chalk).toContainText('Offline')
+    await expect(chalk).not.toContainText('Opening week')
+    await context.setOffline(false)
+    await expect(chalk).not.toHaveAttribute('data-state', 'offline', { timeout: 40_000 })
+  })
+
+  test('/play is one room at 1366 x 657: no sticky side room, the next table, the record and the first row of tables are all on the first screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    await page.goto('/play')
+    await expect(page.locator('.club-side')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick a game' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('table-featured').locator('.club-play')).toBeInViewport({ ratio: 1 })
+    const record = (await page.getByTestId('club-record').boundingBox())!
+    expect(record.y + record.height, 'the record ends above the fold').toBeLessThanOrEqual(657)
+    const firstTable = (await page.getByTestId('club-floor').locator('.club-tt').first().boundingBox())!
+    expect(firstTable.y, 'table tops show above the fold').toBeLessThan(657 - 30)
+    expect(await page.evaluate(() => [...document.querySelectorAll('.club-pick *')].filter((e) => getComputedStyle(e).position === 'sticky').length), 'nothing sticky on /play').toBe(0)
+    // Every table but the featured one is on the floor, each with a place card, in balanced rows: 9 tables are 5 + 4, the short row centred.
+    const tops = await page.getByTestId('club-floor').locator('> li').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { y: Math.round(r.y), x: r.x, r: r.x + r.width } }))
+    expect(tops.length).toBe(Object.keys(PRODUCT.games).length - 1)
+    const rows = [...new Set(tops.map((t) => t.y))].map((y) => tops.filter((t) => t.y === y))
+    expect(rows.map((r) => r.length)).toEqual([5, 4])
+    const last = rows[1]!
+    const left = Math.min(...last.map((t) => t.x)), right = 1366 - Math.max(...last.map((t) => t.r))
+    expect(Math.abs(left - right), 'the short row is centred').toBeLessThan(4)
+    expect(await page.getByTestId('club-floor').locator('.club-place').count()).toBe(tops.length)
+  })
+
+  test('/play on a phone: the record is one strip that opens, and the tables stay three across', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/play')
+    const toggle = page.getByTestId('record-toggle')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByTestId('medal-row-chess')).toBeHidden()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByTestId('medal-row-chess')).toBeVisible()
+    await noSideScroll(page)
+    const tops = await page.getByTestId('club-floor').locator('> li').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)))
+    expect([...new Set(tops)].map((y) => tops.filter((t) => t === y).length)).toEqual([3, 3, 3])
+  })
+
+  test('small print is readable: no table line, badge, chip or label on /play and the landing is under 12 px, and no line of words under 13 px', async ({ page }) => {
+    for (const [path, w, h] of [['/play', 1366, 657], ['/play', 390, 844], ['/', 1366, 657], ['/', 390, 844]] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      const small = await page.evaluate(() => {
+        const out: string[] = []
+        const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = (n.textContent ?? '').trim()
+          const el = n.parentElement
+          if (!text || !el || el.closest('.sr-only, svg, noscript, [hidden]')) continue
+          const cs = getComputedStyle(el)
+          if (cs.visibility === 'hidden' || cs.display === 'none' || el.getClientRects().length === 0) continue
+          const px = parseFloat(cs.fontSize)
+          // A label is a word or two (a badge, a chip, a tag); anything longer is a line someone reads.
+          const floor = text.split(/\s+/).length > 3 ? 13 : 12
+          if (px < floor - 0.01) out.push(`${px}px "${text.slice(0, 40)}"`)
+        }
+        return out
+      })
+      expect(small, `${path} at ${w}`).toEqual([])
+    }
+  })
 
   for (const w of [800, 1440]) {
     test(`setup, a2, a3 and a6 at ${w}: the title is below the header, the room sits behind the opponent, the bubble has no one-word last line`, async ({ page }) => {

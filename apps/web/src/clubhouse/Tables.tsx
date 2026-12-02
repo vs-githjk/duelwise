@@ -6,18 +6,18 @@ import { GameTile } from '../components/GameTile'
 import { PreviewBadge } from '../components/PreviewBadge'
 import { personaFor } from '../personas'
 import { Face } from './Medals'
-import { KIND, SEATS, TABLE_BOTTOM } from './data'
+import { KIND, SEATS, TABLE_BOTTOM } from './floor'
 
 /**
  * One table on the rug, with a place card that names who is waiting at it. A game with no page yet is a plain plate marked In development, never a dead link.
- * `info` is the landing's table: the game's own line under its name, no place card and no link (the one way in is Step in).
+ * (The landing's information-only table is InfoTable.)
  */
-export function Table({ card, level, playable = true, info = false }: { card: CardData; level: Level; playable?: boolean; info?: boolean }) {
+export function Table({ card, level, playable = true }: { card: CardData; level: Level; playable?: boolean }) {
   const cfg = PRODUCT.games[card.game]
   const p = personaFor(level)
   const inner = (
     <>
-      {info || !playable ? null : (
+      {!playable ? null : (
         <span className="club-place">
           <Face level={level} />
           {p.name}
@@ -29,13 +29,11 @@ export function Table({ card, level, playable = true, info = false }: { card: Ca
       <span className="club-legs" />
       <span className="club-tag">
         <b role="heading" aria-level={3}>{cfg.displayName}</b>
-        {info ? <i data-testid={`info-note-${card.game}`}>{card.note}</i> : <i>{playable ? KIND[card.game] : 'In development'}</i>}
-        {info && card.learnsFromHumans ? <span className="club-badge good" data-testid={`info-learns-chip-${card.game}`}>Learns from you</span> : null}
-        {!info && card.measured === 0 ? <PreviewBadge label="In training" className="club-badge" /> : null}
+        <i>{playable ? KIND[card.game] : 'In development'}</i>
+        {card.measured === 0 ? <PreviewBadge label="In training" className="club-badge" /> : null}
       </span>
     </>
   )
-  if (info) return <div className="club-tbl" data-testid={`game-info-${card.game}`}>{inner}</div>
   if (!playable) return <span className="club-tbl" data-testid={`table-${card.game}`} aria-label={`${cfg.displayName}. In development.`}>{inner}</span>
   return (
     <Link to="/play/$game" params={{ game: cfg.slug }} className="club-tbl" aria-label={`Play ${cfg.displayName}. ${KIND[card.game]}. ${p.name} is waiting.`} data-testid={`table-${card.game}`}>

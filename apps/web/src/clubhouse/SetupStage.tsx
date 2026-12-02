@@ -3,7 +3,7 @@ import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import { personaFor } from '../personas'
 import { LEVEL_LABEL } from '../lib/level-info'
 import { GameTile } from '../components/GameTile'
-import { SEATS, TABLE_BOTTOM, sayLine } from './data'
+import { SEATS, TABLE_BOTTOM, sayLine } from './floor'
 import { makeLossReader } from './sable-losses'
 
 /** The element at the top of the game page where the setup stage is drawn (set by GameShell, read by the shared level picker). */

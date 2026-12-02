@@ -34,17 +34,6 @@ function Count({ end, phase }: { end: number; phase: Phase }) {
   return <em>{n(phase === 'ssr' || phase === 'still' ? end : shown)}</em>
 }
 
-/** "Beaten 70 times" with the first word on its own line where the plate is narrow (a phone), one line on a wide screen. */
-function BeatenLines({ text }: { text: string }) {
-  const cut = text.indexOf(' ')
-  return (
-    <>
-      <span>{text.slice(0, cut)} </span>
-      {text.slice(cut + 1)}
-    </>
-  )
-}
-
 /**
  * The clubhouse entrance. The painted doors open, the view pushes into the room, the counters run up, then the name plates appear.
  * The server renders the doors shut (class club-pre) so the finished room never flashes first; the stylesheet ignores that state when the
@@ -134,7 +123,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
                   aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. ${beatenLabel(r!.losses)} by people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. ${offline ? 'Scores are offline.' : 'No matches yet.'}`}
                 >
                   <b>{p.name}</b>
-                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? <BeatenLines text={beatenLabel(r!.losses)} /> : offline ? 'Scores are offline' : 'No matches yet'}</i>
+                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? beatenLabel(r!.losses).replace(' ', '\n') : offline ? 'Scores are offline' : 'No matches yet'}</i>
                 </button>
               )
             })}

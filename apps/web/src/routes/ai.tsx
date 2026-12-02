@@ -1,5 +1,5 @@
 import { ScrollCue } from '../components/ScrollCue'
-import { SEATS } from '../clubhouse/data'
+import { SEATS } from '../clubhouse/floor'
 import { createFileRoute } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { validateRegistry, type Registry } from '@duelwise/agents/src/registry'

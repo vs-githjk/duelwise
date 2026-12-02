@@ -394,7 +394,7 @@ function AgentStats() {
         </div>
         <Tiles view={view} />
       </header>
-      <nav aria-label="Pick a game" className="club-tabs">
+      <nav aria-label="Pick a game" className="club-tabs wrap">
         {GAME_IDS.map((g) => (
           <Link key={g} to="/agents/$game" params={{ game: PRODUCT.games[g].slug }} className="gap-2" data-testid={`tab-${g}`}>
             <GameDot game={g} />

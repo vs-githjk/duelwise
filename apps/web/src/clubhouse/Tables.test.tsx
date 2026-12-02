@@ -12,6 +12,7 @@ mock.module('@tanstack/react-router', () => ({
   ),
 }))
 const { Featured, Table } = await import('./Tables')
+const { InfoTable } = await import('./InfoTable')
 
 const card = (measured: number): CardData => ({ game: 'chess', version: null, measured, promotedAt: null, parent: null, championPublished: false, note: '', learnsFromHumans: false })
 
@@ -36,7 +37,7 @@ test('every playable table carries a place card naming who is waiting; the landi
   expect(t).toContain('club-place')
   expect(t).toContain('Vesper')
   expect(t).toContain('Vesper is waiting')
-  const info = renderToStaticMarkup(<Table card={{ ...card(2), note: 'Chess against four levels.', learnsFromHumans: true }} level="easy" info />)
+  const info = renderToStaticMarkup(<InfoTable card={{ ...card(2), note: 'Chess against four levels.', learnsFromHumans: true }} />)
   expect(info).not.toContain('club-place')
   expect(info).not.toContain('<a ')
   expect(info).toContain('Chess against four levels.')

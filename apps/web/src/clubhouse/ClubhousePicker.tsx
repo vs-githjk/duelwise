@@ -10,7 +10,8 @@ import { isPlayable } from '../games/registry'
 import { HouseChalk } from './Chalk'
 import { ClubRecord } from './ClubRecord'
 import { Featured, Table } from './Tables'
-import { FLOOR, FLOOR_WIDE, floorCols, seatOrder } from './data'
+import { FLOOR, FLOOR_WIDE } from './data'
+import { floorCols, seatOrder } from './floor'
 import { publishedLevels } from './published'
 
 /** The opponent each table shows: the one the player faces next (from the path in this browser), else the first level with a measured strength. `fresh` is true once the browser is read and no stop is cleared anywhere. */

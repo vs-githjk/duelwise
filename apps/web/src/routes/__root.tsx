@@ -107,7 +107,7 @@ function RootDocument({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 pb-16 outline-none md:px-10">{children}</main>
-          <div className="club-foot" aria-hidden="true" />
+          <div className="club-foot" />
           <footer>
             <nav className="mx-auto flex max-w-content flex-wrap items-center gap-x-2 px-4 pt-4 text-sm text-muted md:px-10" aria-label="Play links" data-testid="footer-games">
               <span className="px-2 font-semibold text-ink">Games</span>
