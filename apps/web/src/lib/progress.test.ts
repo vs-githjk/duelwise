@@ -48,3 +48,13 @@ test('once every stop is cleared the picker starts on Sable, or the strongest on
   expect(allClearedStart({ ...all, champion: false }, none)).toBeNull()
   expect(allClearedStart({ easy: false, medium: false, hard: false, champion: false }, none)).toBeNull()
 })
+
+const none = { easy: false, medium: false, hard: false, champion: false }
+test('a win cleared a moment ago survives a stale server answer, and an old local win does not', async () => {
+    const { noteCleared, mergeServerPath } = await import('./progress')
+    noteCleared('chess', 'easy')
+    const local = { ...none, easy: true }
+    expect(mergeServerPath(none, local, Date.now()).easy).toBe(true)
+    expect(mergeServerPath(none, local, Date.now() + 61_000).easy).toBe(false)
+    expect(mergeServerPath({ ...none, medium: true }, local, Date.now())).toEqual({ ...none, easy: true, medium: true })
+})
