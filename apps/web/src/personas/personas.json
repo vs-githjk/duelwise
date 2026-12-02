@@ -10,7 +10,7 @@
       "name": "Pip",
       "level": "Easy",
       "avatar": "pip.svg",
-      "bio": "The club's newest member. Misses things, forgets to look again, and is delighted when you punish it.",
+      "bio": "The club's newest member. Misses things, forgets to look again, and is delighted when you catch it out.",
       "style": {
         "chess": "Picks moves like Lichess players in the lowest rating band, rarely from the unlikely long tail apart from taking an immediate checkmate, so its slips are ordinary ones.",
         "four": "Plays its learned policy with a little randomness and a very short look-ahead.",
@@ -28,7 +28,7 @@
       "name": "Marlow",
       "level": "Medium",
       "avatar": "marlow.svg",
-      "bio": "A regular who punishes the obvious and lets the subtle go. Steady, polite, never in a hurry.",
+      "bio": "A regular who spots the obvious and lets the subtle go. Steady, polite, never in a hurry.",
       "style": {
         "chess": "Picks moves like Lichess players in the middle rating band, drawing from the full spread of what they play, but screens out most moves that lose material in a short look ahead.",
         "four": "Plays its learned policy with some randomness, and takes an immediate win or blocks an immediate threat to win.",
@@ -64,7 +64,7 @@
       "name": "Sable",
       "level": "Champion",
       "avatar": "sable.svg",
-      "bio": "The house champion. Human-like play with a carefully recorded reaction limit.",
+      "bio": "The house champion. Plays like a person, within a carefully recorded reaction limit.",
       "style": {
         "chess": "Searches ahead with a learned position evaluator and a fixed search budget.",
         "four": "Searches the most of any level, within about a second and a half a move.",

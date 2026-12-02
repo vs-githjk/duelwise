@@ -164,7 +164,7 @@ test('Stormglass tells the truth about Sable: a scripted solver, not human-like 
     expect(bioFor(level)).toBe(personaFor(level).bio)
   }
   for (const level of ['easy', 'medium', 'hard'] as const) expect(bioFor(level, 'fleet')).toBe(personaFor(level).bio)
-  expect(personaFor('champion').bio).toBe('The house champion. Human-like play with a carefully recorded reaction limit.')
+  expect(personaFor('champion').bio).toBe('The house champion. Plays like a person, within a carefully recorded reaction limit.')
 })
 
 test('A9 retune: the style lines describe the settings the levels now play (Stormglass hunt and follow-up, Four look-ahead, Crosscurrent depth)', () => {

@@ -12,14 +12,14 @@
     "callRightPractice": "You called Pip and beat Pip. Win it in a rated match to open Marlow."
   },
   "medium": {
-    "win": "Marlow punishes the obvious and you were not obvious. Nicely played. Vesper is up.",
+    "win": "Marlow spots the obvious and you were not obvious. Nicely played. Vesper is up.",
     "loss": "Marlow saw it coming. Marlow sees most things coming. Again?",
     "closeLoss": "Marlow by a hair. It will not admit it was close. Rematch?",
     "draw": "Marlow is fine with a draw. You should not be.",
     "callWrong": "You called {call}. Marlow would like a word first.",
     "callRight": "Called Marlow, beat Marlow. That is a good read. Vesper is the one that bites.",
-    "winPlain": "Marlow punishes the obvious and you were not obvious. Nicely played.",
-    "winPractice": "Marlow punishes the obvious and you were not. Win it rated to open Vesper.",
+    "winPlain": "Marlow spots the obvious and you were not obvious. Nicely played.",
+    "winPractice": "Marlow spots the obvious and you were not. Win it rated to open Vesper.",
     "callRightPlain": "Called Marlow, beat Marlow. That is a good read.",
     "callRightPractice": "Called Marlow, beat Marlow. Good read. Win it rated to open Vesper."
   },
