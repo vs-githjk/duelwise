@@ -430,7 +430,8 @@ test.describe('Twelve Yards sound, the held end and the report', () => {
     const errors = watchConsole(page)
     await page.goto('/play')
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible()
-    const tile = page.locator('a[href="/play/twelve-yards"]').first()
+    // The record above the floor may also link to the game once it has been played, so the table is picked by its own card.
+    const tile = page.getByTestId('game-card-penalty').locator('a[href="/play/twelve-yards"]').first()
     await expect(tile).toBeVisible()
     await expect(tile).toHaveAttribute('aria-label', /^Play Twelve Yards\. Football penalties\. \w+ is waiting\.$/)
     expect(await page.locator('a[href^="/play/"]').evaluateAll((els) => new Set(els.map((e) => e.getAttribute('href'))).size), 'one tile per playable game on the page').toBe(playableGames())

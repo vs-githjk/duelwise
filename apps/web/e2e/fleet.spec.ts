@@ -17,7 +17,8 @@ test.describe('fleet dev page and promotion', () => {
   test('is promoted: listed on /play, played at /play/stormglass, no route at the internal id', async ({ page }) => {
     await page.goto('/play')
     await expect(page.getByRole('heading', { name: 'Chess' }).first()).toBeVisible()
-    await expect(page.getByText(/stormglass/i).first()).toBeVisible()
+    // On a phone the record is folded, so the game is found at its table: the link that names the game.
+    await expect(page.getByRole('link', { name: /^Play Stormglass\./ })).toBeVisible()
     await page.goto('/play/stormglass')
     await expect(page.getByTestId('fleet-page')).toBeVisible()
     // The play page sits in the shared shell: back link, guide button and sound control.

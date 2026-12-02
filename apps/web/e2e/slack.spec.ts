@@ -300,8 +300,8 @@ test.describe('the status line is never clipped on a laptop', () => {
       await expect(line).toHaveText(/no move/i)
       const fits = await line.evaluate((el) => ({ w: el.scrollWidth <= el.clientWidth, h: el.scrollHeight <= el.clientHeight, text: el.textContent }))
       expect(fits, fits.text ?? '').toMatchObject({ w: true, h: true })
-      const bar = (await page.getByTestId('slack-action').boundingBox())!
-      expect(bar.y + bar.height).toBeLessThanOrEqual(vh)
+      // The page may scroll the bar into view a few frames after the board appears, so the bar is read until it sits on the screen.
+      await expect.poll(async () => { const bar = (await page.getByTestId('slack-action').boundingBox())!; return bar.y + bar.height }).toBeLessThanOrEqual(vh)
     })
   }
 })

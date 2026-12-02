@@ -48,7 +48,7 @@ test.describe('personas', () => {
     for (const level of LEVELS) {
       const card = page.getByTestId(`cast-card-${level}`)
       await expect(card).toContainText(CAST[level].name)
-      await expect(card.locator('svg')).toBeVisible()
+      await expect(card.locator('img').first()).toBeVisible()
       for (const g of GAMES) {
         const reg = registryOf(g)
         await expect(card).toContainText(reg?.levels?.[level] && reg?.measured?.[level] ? CAST[level].style[g]! : 'In training: this opponent\'s strength is still being checked.')
