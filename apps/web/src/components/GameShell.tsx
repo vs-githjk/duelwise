@@ -20,6 +20,7 @@ import { useSlowStart } from '../lib/slow-start'
 import { GameSoundControl } from './GameSoundControl'
 import { matchMusicWanted, moodForGame, setMatchMusic } from '../lib/music'
 import { hasSeenGuide, markGuideSeen } from './how-to-play-data'
+import { SetupSlotContext } from '../clubhouse/SetupStage'
 
 const DESKTOP_QUERY = '(min-width: 900px) and (pointer: fine)'
 
@@ -92,9 +93,13 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
   epoch.current = nextMatchEpoch(epoch.current, { hasResult: Boolean(result), matchActive: Boolean(matchActive) && level !== undefined })
   const isDesktop = useIsDesktop()
   const blocked = cfg.devices === 'desktop' && !isDesktop
+  // The setup page draws the opponent across the table in this slot (the shared level picker fills it); a running match has none.
+  const [stageSlot, setStageSlot] = useState<HTMLElement | null>(null)
+  const setup = level === undefined && !blocked && !friends
   return (
     <OpponentContext.Provider value={{ game, level, practice: level !== undefined && practicePick }}>
-    <div className={cn('mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
+    <SetupSlotContext.Provider value={setup ? stageSlot : null}>
+    <div className={cn(setup && 'ch-split', 'mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 py-4 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-2', className)} data-testid="game-shell" data-game={game}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Link to="/play" data-testid="game-back" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -119,6 +124,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
           {actions}
         </div>
       </header>
+      {setup ? <div ref={setStageSlot} className="ch-setup-slot" data-testid="setup-slot" /> : null}
       {blocked || friends ? null : <SlowStart game={game} />}
       {blocked || friends ? null : <TrainingNotice game={game} compact={level !== undefined} matchKey={epoch.current.epoch} />}
       {blocked ? (
@@ -132,6 +138,7 @@ export function GameShell({ game, level, preview, previewLabel, thinking = false
       )}
     </div>
     {guideOpen ? <HowToPlay game={game} onClose={closeGuide} /> : null}
+    </SetupSlotContext.Provider>
     </OpponentContext.Provider>
   )
 }

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { gameCountWord } from '@duelwise/core/src/product'
 import { GameInfoCard } from '../components/GameInfoCard'
-import { Hero } from '../components/Hero'
+import { ClubhouseHero } from '../clubhouse/ClubhouseHero'
 import { LEVELS } from '../lib/level-info'
 import { personaFor } from '../personas'
 import { HowItLearns } from '../components/HowItLearns'
@@ -30,7 +30,7 @@ function Landing() {
   const data = Route.useLoaderData()
   return (
     <div className="grid gap-10 md:gap-14">
-      <Hero records={data.records} />
+      <ClubhouseHero records={data.records} />
       <section className="grid gap-4" aria-labelledby="six-games-h" data-testid="landing-games">
         <h2 id="six-games-h" className="font-display text-display-md">
           {gameCountWord()} games waiting

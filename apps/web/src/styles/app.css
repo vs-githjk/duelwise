@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./play.css";
+@import "./clubhouse.css";
 
 /* Read by the inline check in lib/css-guard.ts to know this stylesheet applied. */
 :root { --dw-css: 1; }

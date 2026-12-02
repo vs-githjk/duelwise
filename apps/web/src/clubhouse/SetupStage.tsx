@@ -1,0 +1,60 @@
+import { createContext, useEffect, useState, type CSSProperties } from 'react'
+import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
+import { personaFor } from '../personas'
+import { LEVEL_LABEL } from '../lib/level-info'
+import { GameTile } from '../components/GameTile'
+import { SEATS, TABLE_BOTTOM, sayLine } from './data'
+
+/** The element at the top of the game page where the setup stage is drawn (set by GameShell, read by the shared level picker). */
+export const SetupSlotContext = createContext<HTMLElement | null>(null)
+
+let sableLosses: number | null = null
+let asked = false
+/** Sable's losses to people over 30 days, read once per page from the same cached numbers the landing shows. Null until it arrives or when it cannot. */
+function useSableLosses(): number | null {
+  const [v, setV] = useState<number | null>(sableLosses)
+  useEffect(() => {
+    if (asked) return
+    asked = true
+    void import('../server/landing-fns')
+      .then(({ getOpponentRecordsView }) => getOpponentRecordsView())
+      .then((rows) => {
+        const r = rows.find((x) => x.level === 'champion')
+        if (r && r.wins + r.losses > 0) {
+          sableLosses = r.losses
+          setV(r.losses)
+        }
+      })
+      .catch(() => {
+        asked = false
+      })
+  }, [])
+  return v
+}
+
+/** The opponent sits across the table with the game on it; their line is in a bubble on a solid plate. */
+export function SetupStage({ game, level }: { game: GameId; level: Level }) {
+  const p = personaFor(level)
+  const cfg = PRODUCT.games[game]
+  const losses = useSableLosses()
+  const seat = SEATS[level]
+  return (
+    <div className="ch-setup" data-testid="setup-stage" data-level={level}>
+      <div className="ch-scene">
+        <img className="ch-seatpic" src={seat.src} srcSet={seat.srcSet} sizes="(min-width: 900px) 440px, 100vw" alt={`${p.name} sitting across the table from you`} />
+        <div className="ch-opp">
+          <b>{p.name}</b>
+          <i>{LEVEL_LABEL[level]}</i>
+        </div>
+        <div className="ch-bubble" data-open="true" aria-live="polite" data-testid="setup-bubble">
+          {sayLine(level, losses)}
+        </div>
+        <div className="ch-ontable" style={{ '--tb': TABLE_BOTTOM[level] } as CSSProperties}>
+          <span className="ch-ttop" role="img" aria-label={cfg.displayName}>
+            <GameTile game={game} className="size-full" />
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}

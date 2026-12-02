@@ -1,0 +1,215 @@
+/*
+  The Clubhouse: the landing's entrance, the picker's tables and the setup page's seat.
+  Source of truth: the approved round 3 mock. Colours the base tokens do not have live here as --club-* so the base set stays small.
+  Light theme only (locked). Boxes are drawn with shadows and rings, not borders.
+*/
+:root {
+  --club-wood: #f1c98f;
+  --club-wood-hi: #f8dcae;
+  --club-wood-deep: #8a5a35;
+  --club-rail: #3b2a1f;
+  --club-chalk: #1d5c45;
+  --club-chalk-ink: #f4f1e6;
+  --club-chalk-hi: #ffe9a8;
+  --club-frame: #d9a05b;
+  --club-action-deep: #123f9c;
+  --club-step-ink: #5a4028;
+  --club-plate: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 1px rgba(96, 58, 24, 0.16), 0 6px 10px -4px rgba(60, 30, 10, 0.35);
+  --club-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- the scene: a picture that always covers its box, with its plates placed in percent of the picture ---------- */
+.ch-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+.ch-scene { position: relative; overflow: hidden; isolation: isolate; background: var(--club-chalk-hi); container-type: size; }
+.ch-cover { position: absolute; left: 50%; top: 0; transform: translateX(-50%); container-type: inline-size; aspect-ratio: 896 / 1200; width: max(100cqw, calc(100cqh * 0.7467)); }
+.ch-cover.ch-seat-cover { top: auto; bottom: 0; }
+.ch-room { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
+.ch-ui { position: absolute; inset: 0; font-size: clamp(12.5px, 1.22cqw, 20px); }
+
+.ch-chalk { position: absolute; display: grid; align-content: center; justify-items: center; gap: 0.3em; color: var(--club-chalk-ink); font: 500 0.9em/1.2 var(--font-sans); text-align: center; z-index: 1; left: var(--cx); top: var(--cy); width: var(--cw); height: var(--ch); }
+.ch-chalk b { font: 700 1.45em/1.15 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ch-chalk b em { font-style: normal; color: var(--club-chalk-hi); }
+.ch-chalk-line { font-size: 1em; }
+
+.ch-who { position: absolute; transform: translate(-50%, 0); min-height: 44px; min-width: 5.2em; padding: 0.4em 0.7em 0.45em; display: grid; justify-items: center; align-content: center; z-index: 2; background: var(--surface); border-radius: 10px; box-shadow: var(--club-plate); white-space: nowrap; left: var(--px); top: var(--py); cursor: pointer; transition: transform 0.5s var(--club-ease), opacity 0.4s var(--club-ease), box-shadow 0.2s var(--club-ease); transition-delay: calc(1.45s + var(--i) * 0.12s); }
+.ch-who:hover { transform: translate(-50%, -3px); transition-delay: 0s; box-shadow: var(--club-plate), 0 0 0 2px var(--action-soft); }
+.ch-who:active { transform: translate(-50%, 0) scale(0.96); transition-delay: 0s; }
+.ch-who b { font: 700 1.1em/1.15 var(--font-display); }
+.ch-who i { font: 500 0.82em/1.2 var(--font-sans); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-bubble { position: absolute; z-index: 5; left: 12px; right: 12px; top: 12px; padding: 12px 14px; border-radius: 14px; font: 500 16px/1.4 var(--font-sans); color: var(--ink); background: var(--surface); box-shadow: var(--club-plate), 0 14px 26px -12px rgba(60, 30, 10, 0.45); text-wrap: balance; transition: opacity 0.2s var(--club-ease), transform 0.2s var(--club-ease); }
+.ch-bubble[data-open='false'] { opacity: 0; transform: translateY(6px); pointer-events: none; }
+
+/* the front doors: the painted facade with a hole where the doors are, and two leaves that swing open */
+.ch-facade { position: absolute; left: 50%; top: 50%; z-index: 4; pointer-events: none; perspective: 1300px; transform: translate(-50%, -50%) scale(3.4); transform-origin: 50% 56%; opacity: 0; transition: transform 1.5s var(--club-ease) 0.5s, opacity 0.5s var(--club-ease) 1s; width: 100%; aspect-ratio: 896 / 1200; --L: 20.3%; --T: 19%; --W: 29.7%; --H: 68.5%; --lw: 336.7%; --lh: 146%; --lyl: 28.9% 60.3%; --lyr: 71.1% 60.3%; }
+.ch-facade .ch-wall { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 20.3% 19%, 20.3% 87.5%, 79.7% 87.5%, 79.7% 19%, 20.3% 19%); }
+.ch-leaf { position: absolute; top: var(--T); height: var(--H); width: var(--W); background-repeat: no-repeat; background-size: var(--lw) var(--lh); background-image: url('/assets/clubhouse/door34-2x.webp'); transition: transform 1.15s var(--club-ease); box-shadow: inset 0 0 0 1px rgba(20, 50, 140, 0.25); }
+.ch-leaf.l { left: var(--L); transform-origin: 0 50%; transform: rotateY(-112deg); background-position: var(--lyl); }
+.ch-leaf.l::after { content: ''; position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; background: #1b4fc4; box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.18); }
+.ch-leaf.r { left: 50%; transform-origin: 100% 50%; transform: rotateY(112deg); background-position: var(--lyr); }
+
+/* Doors shut until the pictures are ready, only when motion is welcome; the server renders this state so the finished room never flashes first. */
+@media (prefers-reduced-motion: no-preference) {
+  .ch-pre .ch-room, .ch-pre .ch-chalk, .ch-pre .ch-ui { visibility: hidden; }
+  .ch-pre .ch-room { transform: scale(1.12); transition: none; }
+  .ch-room { transition: transform 1.9s var(--club-ease); }
+  .ch-pre .ch-who { transition: none; opacity: 0; transform: translate(-50%, 12px) scale(0.9); }
+  .ch-pre .ch-facade { transform: translate(-50%, -50%) scale(1); opacity: 1; transition: none; }
+  .ch-pre .ch-leaf { transform: none; transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-facade { display: none; }
+}
+
+/* ---------- landing ---------- */
+.ch-land .ch-scene { aspect-ratio: 390 / 435; max-height: 800px; }
+.ch-land .ch-cover { --cx: 34.6%; --cy: 21.3%; --cw: 31%; --ch: 14.75%; }
+.ch-land .ch-who { --px: calc(var(--sx) * 1%); --py: calc(var(--sy) * 1%); }
+.ch-pitch { padding: 16px 16px 0; display: grid; gap: 8px; }
+.ch-copy, .ch-cta { display: grid; gap: 8px; }
+.ch-pitch h1 { font: 700 36px/1.06 var(--font-display); letter-spacing: -0.015em; }
+.ch-pitch p { color: var(--muted); font-size: 15px; }
+.ch-step { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--action); color: var(--action-ink); font: 600 16px var(--font-sans); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(20, 50, 140, 0.3), 0 8px 18px -6px rgba(33, 102, 240, 0.55); transition: transform 0.12s var(--club-ease), background-color 0.2s var(--club-ease); }
+.ch-step:hover { background: #1a59dc; }
+.ch-step:active { transform: translateY(1px) scale(0.98); }
+.ch-step.big { min-height: 56px; font-size: 18px; width: 100%; border-radius: 14px; margin-top: 6px; }
+.ch-fine { font-size: 13px; text-align: center; }
+
+@media (min-width: 900px) {
+  .ch-land .ch-scene { aspect-ratio: auto; max-height: none; height: clamp(46vw, calc(100svh - 168px), 56vw); }
+  .ch-land .ch-cover { top: auto; bottom: 0; aspect-ratio: 1376 / 768; width: max(100cqw, calc(100cqh * 1.7917)); --cx: 38.6%; --cy: 19.6%; --cw: 22.4%; --ch: 20.8%; }
+  .ch-land .ch-who { --px: calc(var(--wx) * 1%); --py: calc(var(--wy) * 1%); }
+  .ch-bubble { left: 24px; right: auto; top: 20px; max-width: 400px; font-size: 17px; }
+  .ch-land .ch-facade { width: max(100cqw, calc(100cqh * 1.3393)); height: auto; aspect-ratio: 1200 / 896; --L: 24.2%; --T: 21.8%; --W: 25.8%; --H: 64.4%; --lw: 387.6%; --lh: 155.3%; --lyl: 32.6% 61.2%; --lyr: 67.4% 61.2%; }
+  .ch-land .ch-leaf { background-image: url('/assets/clubhouse/door43-2x.webp'); }
+  .ch-land .ch-facade .ch-wall { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24.2% 21.8%, 24.2% 86.2%, 75.8% 86.2%, 75.8% 21.8%, 24.2% 21.8%); }
+  .ch-pitch { display: flex; align-items: center; justify-content: flex-start; gap: 44px; padding: 18px 40px; background: var(--canvas); box-shadow: 0 -1px 0 rgba(96, 58, 24, 0.16); min-height: 104px; }
+  .ch-pitch h1 { font-size: clamp(30px, 3.1vw, 44px); white-space: nowrap; }
+  .ch-pitch p { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .ch-copy { gap: 0; }
+  .ch-cta { gap: 6px; justify-items: start; }
+  .ch-pitch .ch-step { min-height: 60px; padding: 0 44px; font-size: 20px; border-radius: 14px; flex: none; width: auto; margin-top: 0; }
+  .ch-pitch .ch-fine { text-align: left; margin: 0; white-space: nowrap; font-size: 14px; }
+}
+
+/* ---------- tables (picker) ---------- */
+.ch-hall { position: relative; background: var(--club-wood); overflow: hidden; isolation: isolate; }
+.ch-hall > .ch-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
+.ch-in { position: relative; z-index: 2; padding: 10px 14px 28px; display: grid; gap: 8px; }
+.ch-tbl { display: grid; justify-items: center; position: relative; padding-top: 4px; border-radius: 12px; transition: transform 0.2s var(--club-ease); isolation: isolate; text-decoration: none; color: inherit; min-width: 0; }
+.ch-tbl:hover { transform: translateY(-3px); }
+.ch-tbl:active { transform: scale(0.96); }
+.ch-tbl:focus-visible { outline: 3px solid var(--surface); outline-offset: 3px; box-shadow: 0 0 0 8px var(--action); }
+.ch-tt { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; transform: perspective(520px) rotateX(36deg); transform-origin: 50% 100%; box-shadow: 0 0 0 3px var(--club-rail); background: var(--surface-2); }
+.ch-tt > * { width: 100%; height: 100%; display: block; }
+.ch-legs { display: block; position: relative; width: calc(100% + 6px); height: 17px; margin-top: -1px; z-index: -1; }
+.ch-legs::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 9px; border-radius: 0 0 7px 7px; background: linear-gradient(var(--club-wood-deep), #754a2a); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22); }
+.ch-legs::after { content: ''; position: absolute; left: 9%; right: 9%; top: 8px; height: 9px; border-left: 6px solid #754a2a; border-right: 6px solid #754a2a; }
+.ch-tbl::after { content: ''; position: absolute; left: 4%; right: 4%; top: calc(4px + (100% - 4px) * 0.52); height: 16px; border-radius: 50%; background: rgba(8, 32, 36, 0.42); filter: blur(5px); z-index: -2; }
+.ch-tag { margin-top: 5px; display: grid; justify-items: center; line-height: 1.15; text-align: center; background: var(--surface); border-radius: 9px; padding: 5px 6px 6px; max-width: 100%; box-shadow: var(--club-plate); }
+.ch-tag b { font: 600 12px/1.25 var(--font-sans); text-wrap: balance; }
+.ch-tag i { font: 500 10.5px/1.2 var(--font-sans); font-style: normal; color: var(--muted); }
+.ch-badge { font: 600 10px/1 var(--font-sans); color: var(--warn-ink); background: var(--warn-soft); border-radius: 999px; padding: 2px 6px; margin-top: 2px; }
+.ch-grp { display: grid; gap: 6px; }
+.ch-gh { justify-self: start; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px 12px 3px 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--club-plate); }
+.ch-gh .av { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex: none; }
+.ch-gh b { font: 700 15px/1 var(--font-display); }
+.ch-gh span { font: 500 12.5px/1 var(--font-sans); color: var(--muted); }
+.ch-floor { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; margin-top: -6px; list-style: none; padding: 0; margin-bottom: 0; }
+.ch-floor > li { display: grid; min-width: 0; }
+
+/* the featured table: the opponent seated, the game on the table, a plate with Play */
+.ch-seatcard { position: relative; width: 100%; height: 196px; overflow: hidden; background: var(--club-chalk-hi); }
+.ch-seatcard .ch-seatpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ch-ontable { position: absolute; left: 50%; bottom: var(--tb, 17%); width: 150px; margin-left: -75px; z-index: 1; }
+.ch-ontable .ch-ttop { display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; transform: perspective(520px) rotateX(60deg); transform-origin: 50% 100%; box-shadow: 0 0 0 3px var(--club-rail), 0 14px 14px -6px rgba(70, 35, 8, 0.45); }
+.ch-ontable .ch-ttop > * { width: 100%; height: 100%; display: block; }
+.ch-herotap { display: block; width: 100%; padding: 0; border-radius: 0; text-decoration: none; color: inherit; text-align: left; }
+.ch-herotap:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+.ch-heroplate { position: relative; z-index: 3; margin: -22px 14px 0; background: var(--surface); border-radius: 16px; box-shadow: var(--club-plate), 0 14px 26px -12px rgba(60, 30, 10, 0.4); padding: 10px 10px 10px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; width: calc(100% - 28px); text-align: left; transition: transform 0.2s var(--club-ease); }
+.ch-herotap:hover .ch-heroplate { transform: translateY(-2px); }
+.ch-heroplate b { font: 700 20px/1.1 var(--font-display); grid-column: 1; }
+.ch-heroplate i { font: 500 13.5px/1.25 var(--font-sans); font-style: normal; color: var(--muted); grid-column: 1; }
+.ch-play { grid-column: 2; grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--action); color: var(--action-ink); font: 600 16px var(--font-sans); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(20, 50, 140, 0.3), 0 8px 18px -6px rgba(33, 102, 240, 0.55); }
+.ch-herotap:hover .ch-play { background: #1a59dc; }
+.ch-seatcard .ch-chalk { left: auto; right: 10px; top: 10px; width: 112px; height: 68px; background: var(--club-chalk); border-radius: 3px; box-shadow: 0 0 0 4px var(--club-frame), 0 6px 10px rgba(60, 30, 10, 0.18); font-size: 10px; }
+.ch-seatcard .ch-chalk b { font-size: 13px; }
+.ch-notice { justify-self: center; background: var(--surface); border-radius: 10px; padding: 9px 12px; font: 500 13px/1.3 var(--font-sans); box-shadow: var(--club-plate); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ch-notice button { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--action); color: var(--action-ink); font-weight: 600; }
+
+/* phone and tablet picker: one column of the hall, the room on top */
+.ch-pick { margin-top: 0; margin-bottom: -4rem; }
+.ch-side { display: none; }
+@media (min-width: 900px) {
+  .ch-pick { display: grid; grid-template-columns: 41% minmax(0, 1fr); min-height: calc(100svh - 66px); }
+  .ch-side { display: block; position: relative; overflow: hidden; background: var(--club-chalk-hi); container-type: size; }
+  .ch-side .ch-cover { top: auto; bottom: 0; --cx: 34.3%; --cy: 21.2%; --cw: 31.6%; --ch: 14.9%; }
+  .ch-hall > .ch-plate { object-fit: cover; }
+  .ch-hall { display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 28px clamp(24px, 3vw, 56px) 36px; }
+  .ch-hall .ch-in { padding: 0; gap: 22px; }
+  .ch-seatcard .ch-chalk { display: none; }
+  .ch-herod { display: block; }
+  .ch-herod { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: center; text-align: left; border-radius: 20px; max-width: 760px; }
+  .ch-herod .ch-seatcard { height: auto; aspect-ratio: 16 / 9; border-radius: 18px; box-shadow: 0 0 0 4px var(--surface), 0 18px 30px -12px rgba(8, 32, 36, 0.6); }
+  .ch-herod .ch-ontable { width: 44%; margin-left: -22%; }
+  .ch-herod .ch-heroplate { margin: 0; width: auto; grid-template-columns: 1fr; gap: 4px; padding: 18px 20px; }
+  .ch-herod .ch-heroplate b { font-size: 28px; }
+  .ch-herod .ch-heroplate i { font-size: 16px; }
+  .ch-herod .ch-play { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 10px; min-height: 52px; padding: 0 34px; font-size: 17px; }
+  .ch-floor { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; }
+  .ch-tag b { font-size: 15px; }
+  .ch-tag i { font-size: 12.5px; }
+  .ch-gh b { font-size: 17px; }
+  .ch-gh span { font-size: 15px; }
+  .ch-gh .av { width: 38px; height: 38px; }
+}
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  .ch-floor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ch-herod { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- setup: the opponent across the table ---------- */
+.ch-setup { position: relative; display: block; }
+.ch-setup .ch-scene { aspect-ratio: 390 / 226; width: 100%; }
+.ch-setup .ch-seatpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.ch-setup .ch-bubble { left: auto; right: 10px; top: 10px; max-width: min(176px, 58%); font-size: 16px; line-height: 1.3; padding: 9px 11px; }
+.ch-setup .ch-ontable { width: 45%; margin-left: -22.5%; bottom: var(--tb, 17%); }
+.ch-opp { position: absolute; left: 14px; bottom: 12px; z-index: 2; background: var(--surface); border-radius: 10px; padding: 5px 8px 6px; display: grid; justify-items: center; box-shadow: var(--club-plate); }
+.ch-opp b { font: 700 14px/1.15 var(--font-display); }
+.ch-opp i { font: 500 11px/1.2 var(--font-sans); font-style: normal; color: var(--muted); }
+@media (min-width: 900px) {
+  .ch-split:has(.ch-setup-slot > *) { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 32px; }
+  .ch-split:has(.ch-setup-slot > *) > * { grid-column: 2; min-width: 0; }
+  .ch-split:has(.ch-setup-slot > *) > header { grid-column: 1 / -1; }
+  .ch-split:has(.ch-setup-slot > *) > .ch-setup-slot { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 16px; align-self: start; }
+  .ch-setup .ch-scene { aspect-ratio: 440 / 580; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
+  .ch-setup .ch-bubble { right: 16px; left: auto; top: 18px; max-width: 250px; font-size: 18px; }
+  .ch-setup .ch-ontable { width: 62%; margin-left: -31%; bottom: calc(var(--tb, 17%) + 4%); }
+  .ch-setup .ch-opp { left: 20px; bottom: 20px; }
+  .ch-opp b { font-size: 18px; }
+  .ch-opp i { font-size: 14px; }
+}
+.ch-setup-slot:empty { display: none; }
+.ch-setup-slot { min-width: 0; }
+@media (max-width: 899.98px) {
+  .ch-setup-slot .ch-setup { margin-inline: -1rem; }
+}
+
+/* the path as wooden steps */
+.ch-steps [data-testid='path-stops'] { align-items: end; gap: 0; padding-top: 72px; }
+.ch-steps [data-testid='path-stops'] > span[aria-hidden] { display: none; }
+.ch-steps [data-testid='path-stops'] > li { align-self: end; position: relative; align-content: start; gap: 2px; padding: 7px 2px 8px; background: linear-gradient(var(--club-wood-hi), var(--club-wood) 18px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset -1px 0 0 rgba(138, 90, 53, 0.3), inset 0 -1px 0 rgba(138, 90, 53, 0.3); border-radius: 5px 5px 0 0; min-height: 44px; }
+.ch-steps [data-testid='path-stops'] > li:nth-child(2) { height: 64px; }
+.ch-steps [data-testid='path-stops'] > li:nth-child(3) { height: 88px; }
+.ch-steps [data-testid='path-stops'] > li:nth-child(4) { height: 112px; }
+.ch-steps [data-testid='path-stops'] > li:nth-child(5) { height: 136px; }
+.ch-steps [data-testid='path-stops'] > li > span:first-child { position: absolute; top: -56px; left: 50%; transform: translateX(-50%); }
+.ch-steps [data-testid='path-stops'] > li > b { font: 700 14px/1.15 var(--font-display); margin-top: 0; }
+.ch-steps [data-testid='path-stops'] > li > span:last-child { color: var(--club-step-ink); font-size: 12px; line-height: 1.2; }
+.ch-steps [data-testid='path-stops'] > li[data-state='current'] > span:last-child { color: var(--club-action-deep); font-weight: 700; }
+.ch-steps [data-testid='path-stops'] > li[data-state='locked'] > b { color: var(--ink); }
+@media (min-width: 900px) {
+  .ch-steps [data-testid='path-stops'] > li > b { font-size: 17px; }
+  .ch-steps [data-testid='path-stops'] > li > span:first-child { top: -74px; }
+  .ch-steps [data-testid='path-stops'] { padding-top: 84px; }
+}
+

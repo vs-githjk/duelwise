@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from '@tanstack/react-router'
 import type { GameId, Level } from '@duelwise/core/src/product'
 import { RATED_NOT_OPEN } from '@duelwise/core/src/rated-path'
@@ -13,6 +14,7 @@ import { allClearedStart, usePath } from '../lib/progress'
 import { usePractice } from '../lib/practice'
 import { CallPicker } from './IdentityCard'
 import { PathCard } from './PathCard'
+import { SetupSlotContext, SetupStage } from '../clubhouse/SetupStage'
 import { LearnGraph } from './LearnGraph'
 import { PreviewBadge } from './PreviewBadge'
 import { ResignedNotice } from './ResignedNotice'
@@ -47,9 +49,12 @@ export interface LevelPickerProps {
  * gate is shown "in training" with the reason and cannot be picked. Strength strings come from the
  * registry through `levels`; this component never makes one up.
  */
-export function LevelPicker({ value, onChange, levels = {}, disabled = false, statsSlug, className, descriptions, action, beside = false, ownResignNotice = false }: LevelPickerProps) {
+export function LevelPicker({ value, onChange, levels = {}, disabled = false, statsSlug, className, descriptions, action, beside: besideProp = false, ownResignNotice = false }: LevelPickerProps) {
   const name = useId()
   const { game } = useOpponent()
+  const stageSlot = useContext(SetupSlotContext)
+  // With the opponent drawn in the side column the picker is one column, like a page that sets its own block beside it.
+  const beside = besideProp || stageSlot !== null
   const state = usePath(game)
   const { path, current, open } = state
   // A stop is locked until the one before it is cleared; `?any=1` opens them all. Outside a game page (no game in context) nothing is gated.
@@ -75,6 +80,7 @@ export function LevelPicker({ value, onChange, levels = {}, disabled = false, st
   return (
     <div className={cn('grid gap-4', game && (beside ? 'max-lg:contents' : 'max-lg:contents lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start'))} data-testid="setup-picker">
     <div className="grid min-w-0 gap-4">
+    {game && stageSlot ? createPortal(<SetupStage game={game} level={value} />, stageSlot) : null}
     {game && !ownResignNotice ? <ResignedNotice game={game} /> : null}
     {game ? <PathCard game={game} state={state} practice={practice} practiceMode={practiceMode} /> : null}
     {/* With a game the page has a 340 px side column, so the cards get about 740 px at 1440: two columns left the text a 120 px sliver, one column gives it the whole row. */}

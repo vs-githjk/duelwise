@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { GameCard } from '../../components/GameCard'
+import { ClubhousePicker } from '../../clubhouse/ClubhousePicker'
 import { PendingBar } from '../../components/PendingBar'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
 import { PreviewBadge } from '../../components/PreviewBadge'
@@ -164,32 +164,28 @@ function PlayIndex() {
   }, [welcome])
   return (
     <>
-    <section className="grid gap-6 py-6" aria-hidden={welcome || undefined} inert={welcome || undefined}>
-      <h1 className="font-display text-display-md md:text-display-lg">Pick a game</h1>
-
-      {note && (
-        <p role="status" className="rounded-control bg-surface px-3 py-2 text-sm text-muted shadow-card" data-testid="dash-offline-note">
-          {note}
-        </p>
-      )}
+    <section className={mine ? 'grid gap-6 py-6' : 'grid'} aria-hidden={welcome || undefined} inert={welcome || undefined}>
+      <h1 className="sr-only">Pick a game</h1>
 
       {mine && <MyDashboard mine={mine} />}
-
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {dash.cards.map((c) => (
-          <GameCard key={c.game} card={c} week={dash.board.perGame.find((g) => g.game === c.game)} playable={isPlayable(c.game as GameId)} />
-        ))}
-        {extras.map((x) => (
-          <li key={x.folder} className="grid content-start gap-2 rounded-card border border-line bg-surface p-4 shadow-card" data-testid={`game-card-${x.folder}`}>
-            <h3 className="font-display text-display-sm">{x.title}</h3>
-            <PreviewBadge label="Experimental" />
-            <Link to="/play/$game" params={{ game: x.folder }} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
-              Play
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
+    <div aria-hidden={welcome || undefined} inert={welcome || undefined}>
+    <ClubhousePicker
+      cards={dash.cards}
+      board={dash.board}
+      heroGame={mine?.nextChallenge?.game}
+      note={note}
+      extras={extras.map((x) => (
+        <div key={x.folder} className="ch-grp" data-testid={`game-card-${x.folder}`}>
+          <Link to="/play/$game" params={{ game: x.folder }} className="ch-notice" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <b>{x.title}</b>
+            <PreviewBadge label="Experimental" />
+            <span className="inline-flex min-h-11 items-center font-semibold text-action">Play</span>
+          </Link>
+        </div>
+      ))}
+    />
+    </div>
     {welcome && (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas px-4 md:px-10" data-testid="welcome-cover">
         <div className="mx-auto max-w-content">
