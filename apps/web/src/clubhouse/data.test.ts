@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
-import { KIND, SPOT_PORTRAIT, SPOT_WIDE, ROOM_ORDER, beatenPhrase, groupWaiting, helloLine, sayLine } from './data'
+import { KIND, SPOT_PORTRAIT, SPOT_WIDE, ROOM_ORDER, beatenLabel, beatenPhrase, chalkState, floorCols, helloLine, houseScore, sayLine, seatOrder } from './data'
 
 test('every game has a plain subtitle from the final copy', () => {
   for (const g of Object.keys(PRODUCT.games) as GameId[]) expect(KIND[g]).toBeTruthy()
@@ -38,15 +38,51 @@ test('name plates: four spots each, left to right, Marlow Pip Vesper Sable', () 
   for (const spots of [SPOT_PORTRAIT, SPOT_WIDE]) for (let i = 1; i < 4; i++) expect(spots[i]![0]).toBeGreaterThan(spots[i - 1]![0])
 })
 
-test('tables are grouped by who is waiting, strongest opponent first', () => {
-  const g = groupWaiting([
+test('tables are one list, strongest waiting opponent first, the given order kept inside a level', () => {
+  const g = seatOrder([
     { game: 'chess', level: 'medium' },
-    { game: 'word', level: 'medium' },
-    { game: 'penalty', level: 'easy' },
+    { game: 'word', level: 'easy' },
+    { game: 'penalty', level: 'champion' },
     { game: 'puck', level: 'medium' },
+    { game: 'fleet', level: 'hard' },
   ])
-  expect(g.map((x) => [x.level, x.games])).toEqual([
-    ['medium', ['chess', 'word', 'puck']],
-    ['easy', ['penalty']],
-  ])
+  expect(g.map((x) => x.game)).toEqual(['penalty', 'fleet', 'chess', 'puck', 'word'])
+})
+
+test('the floor has balanced rows: never a row of one or two beside full rows', () => {
+  expect(floorCols(9, 5)).toBe(5) // 5 + 4
+  expect(floorCols(8, 5)).toBe(4) // 4 + 4
+  expect(floorCols(7, 5)).toBe(4) // 4 + 3
+  expect(floorCols(10, 5)).toBe(5)
+  expect(floorCols(11, 5)).toBe(4) // 4 + 4 + 3
+  expect(floorCols(9, 3)).toBe(3)
+  expect(floorCols(2, 5)).toBe(2)
+  expect(floorCols(1, 5)).toBe(1)
+  expect(floorCols(0, 5)).toBe(1)
+})
+
+test('one house score: agents are the opponents\' wins and humans their losses over the 30 days, the same sum on the landing and on /play', () => {
+  const records = [
+    { level: 'easy', wins: 200, losses: 70 },
+    { level: 'medium', wins: 120, losses: 42 },
+    { level: 'hard', wins: 70, losses: 26 },
+    { level: 'champion', wins: 39, losses: 11 },
+  ] as const
+  expect(houseScore(records)).toEqual({ agents: 429, humans: 149, matches: 578 })
+  expect(houseScore([])).toEqual({ agents: 0, humans: 0, matches: 0 })
+})
+
+test('the chalkboard: Offline wins over everything, Opening week only when online with no counted match, else the counts', () => {
+  expect(chalkState(houseScore([]), true)).toBe('offline')
+  expect(chalkState(houseScore([{ wins: 3, losses: 1 }]), true)).toBe('offline')
+  expect(chalkState(houseScore([]), false)).toBe('opening')
+  expect(chalkState(houseScore([{ wins: 0, losses: 0 }]), false)).toBe('opening')
+  expect(chalkState(houseScore([{ wins: 0, losses: 1 }]), false)).toBe('counts')
+})
+
+test('one wording for an opponent\'s count: beaten N times', () => {
+  expect(beatenLabel(70)).toBe('Beaten 70 times')
+  expect(beatenLabel(1)).toBe('Beaten once')
+  expect(beatenLabel(0)).toBe('Not beaten yet')
+  expect(beatenLabel(1234)).toBe('Beaten 1,234 times')
 })

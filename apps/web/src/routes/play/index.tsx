@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { PRODUCT, type GameId } from '@duelwise/core/src/product'
+import type { GameId } from '@duelwise/core/src/product'
 import { ClubhousePicker } from '../../clubhouse/ClubhousePicker'
 import { PendingBar } from '../../components/PendingBar'
 import { Welcome, useWelcomeGate } from '../../components/Welcome'
 import { PreviewBadge } from '../../components/PreviewBadge'
-import { LEVEL_LABEL } from '../../lib/level-info'
+import { useOnline } from '../../components/OfflineChip'
 import { discoveredGames, extraFolders } from '../../games/registry'
 import { getDashboardData, type DashboardData } from '../../server/landing-fns'
 import { dashboardNote, loadDashboard } from '../../lib/dashboard-fallback'
 import { registryFor } from '../../lib/registries'
-import type { MyRecord } from '../../server/landing'
-import { lastMatchesLabel } from '../../lib/copy'
-import { dayLabel, localDays, type LocalDay } from '../../lib/local-days'
 import { pageHead } from '../../lib/site-meta'
 import { PAGE_SEO } from '../../lib/seo-pages'
 
@@ -39,103 +36,6 @@ export const Route = createFileRoute('/play/')({
   component: PlayIndex,
 })
 
-const OUTCOME = { human: 'Win', ai: 'Loss', draw: 'Draw' } as const
-
-function MyDashboard({ mine }: { mine: MyRecord }) {
-  // Bucketed in the browser so a late-evening match lands on the viewer's own date; the server cannot know the timezone.
-  const [days, setDays] = useState<LocalDay[] | null>(null)
-  useEffect(() => {
-    setDays(localDays(mine.activity, new Date(), -new Date().getTimezoneOffset()))
-  }, [mine.activity])
-  const peak = Math.max(1, ...(days ?? []).map((d) => d.matches))
-  return (
-    <div className="grid gap-4" data-testid="my-record">
-      {mine.nextChallenge && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card" data-testid="next-challenge">
-          <div className="grid gap-0.5">
-            <span className="text-sm text-muted">Next challenge</span>
-            <span className="text-lg font-semibold">
-              Beat {LEVEL_LABEL[mine.nextChallenge.level]} at {PRODUCT.games[mine.nextChallenge.game].displayName}
-            </span>
-          </div>
-          <Link to="/play/$game" params={{ game: PRODUCT.games[mine.nextChallenge.game].slug }} className="inline-flex min-h-11 items-center rounded-control bg-action px-4 font-semibold text-action-ink">
-            Play
-          </Link>
-        </div>
-      )}
-
-      <div className="grid gap-4 rounded-card border border-line bg-surface p-4 shadow-card md:grid-cols-2 md:p-5">
-        <div className="grid content-start gap-3">
-          <h2 className="text-lg font-semibold">Your record</h2>
-          {mine.ratings.length === 0 && mine.perGame.length === 0 ? (
-            <p className="text-sm text-muted">No rating yet. A rating appears after your first finished match.</p>
-          ) : (
-            <ul className="grid gap-2 text-sm">
-              {Array.from(new Set([...mine.ratings.map((r) => r.game), ...mine.perGame.map((g) => g.game)])).map((game) => {
-                const r = mine.ratings.find((x) => x.game === game)
-                const g = mine.perGame.find((x) => x.game === game)
-                return (
-                  <li key={game} className="grid gap-0.5" data-testid={`my-game-${game}`}>
-                    <div className="flex justify-between gap-3">
-                      <span className="font-medium">{PRODUCT.games[game].displayName}</span>
-                      {r && <span className="tabular text-muted">Elo {r.elo}</span>}
-                    </div>
-                    {g && (
-                      <p className="text-muted">
-                        {mine.window ? `${lastMatchesLabel(mine.window)}: won` : 'Won'} {g.won} of {g.total} ({g.winRate}%)
-                        {g.best ? `, best result: beat ${LEVEL_LABEL[g.best]}` : ', no level beaten yet'}
-                        {g.streak > 1 ? `, ${g.streak} wins in a row` : ''}
-                        {g.lastOutcome ? `. Last: ${OUTCOME[g.lastOutcome]}` : ''}
-                      </p>
-                    )}
-                    {g && (
-                      <p className="text-xs text-muted">
-                        Beaten: {g.beaten.length ? g.beaten.map((l) => LEVEL_LABEL[l]).join(', ') : 'none yet'}
-                      </p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          <div className="grid gap-1" data-testid="my-days">
-            <span className="text-sm text-muted">Matches per day, last 7 days</span>
-            <ol className="grid min-h-16 grid-cols-7 items-end gap-1.5" aria-label="Matches per day, last 7 days">
-              {(days ?? []).map((d) => (
-                <li key={d.day} className="grid justify-items-center gap-1 text-xs text-muted">
-                  <span className="tabular">{d.matches}</span>
-                  <span className="w-full rounded-sm bg-action" style={{ height: `${Math.max(3, (d.matches / peak) * 40)}px`, opacity: d.matches ? 1 : 0.25 }} aria-hidden="true" />
-                  <span className="text-center leading-tight" data-testid="my-day-label">{dayLabel(d.day)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-        <div className="grid content-start gap-2">
-          <h2 className="text-lg font-semibold">Recent matches</h2>
-          {mine.recent.length === 0 ? (
-            <p className="text-sm text-muted">No matches yet. Pick a game below.</p>
-          ) : (
-            <ul className="grid gap-2 text-sm">
-              {mine.recent.map((r) => (
-                <li key={r.id} className="grid gap-0.5" data-testid={`my-match-${r.id}`}>
-                  <div className="flex justify-between gap-3">
-                    <span>
-                      {PRODUCT.games[r.game].displayName}, {LEVEL_LABEL[r.level]}
-                    </span>
-                    {r.outcome && <span className="text-muted">{OUTCOME[r.outcome]}</span>}
-                  </div>
-                  <span className="text-xs text-muted">{r.learning}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function PlayIndex() {
   const { extras, dash: first, offline: firstOffline, slow, late } = Route.useLoaderData()
   // A dashboard that answers after the 3.5 s limit on a working link replaces the empty one the moment it lands.
@@ -151,6 +51,8 @@ function PlayIndex() {
   const offline = got ? false : firstOffline
   const note = dashboardNote({ offline, slow: Boolean(slow) })
   const mine = dash.mine
+  // The connection as the browser sees it now: a page reloaded from the saved copy with no connection shows Offline, never an old or empty score.
+  const online = useOnline()
   const [gate, setGate] = useWelcomeGate()
   // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
   // A first-time visitor gets the welcome as a cover over the picker, not instead of it: the server's picker never visibly swaps for another page, and its links stay for crawlers.
@@ -164,34 +66,26 @@ function PlayIndex() {
   }, [welcome])
   return (
     <>
-    <section className={mine ? 'grid gap-6 py-6' : 'grid'} aria-hidden={welcome || undefined} inert={welcome || undefined}>
-      
-      {mine && <h1 className="font-display text-display-md md:text-display-lg">Pick a game</h1>}
-
-      {mine && <MyDashboard mine={mine} />}
-    </section>
     <div aria-hidden={welcome || undefined} inert={welcome || undefined}>
     <ClubhousePicker
       cards={dash.cards}
-      board={dash.board}
-      heroGame={mine?.nextChallenge?.game}
-      heroLevel={mine?.nextChallenge?.level}
-      offline={offline}
-      signedIn={Boolean(mine)}
-      note={note}
-      extras={extras.map((x) => (
-        <div key={x.folder} className="club-grp" data-testid={`game-card-${x.folder}`}>
+      records={dash.records}
+      mine={mine}
+      offline={offline || !online}
+      note={note ?? (online ? null : dashboardNote({ offline: true, slow: false }))}
+      extras={extras.length ? extras.map((x) => (
+        <div key={x.folder} data-testid={`game-card-${x.folder}`}>
           <Link to="/play/$game" params={{ game: x.folder }} className="club-notice" style={{ textDecoration: 'none', color: 'inherit' }}>
             <b>{x.title}</b>
             <PreviewBadge label="Experimental" />
             <span className="inline-flex min-h-11 items-center font-semibold text-action">Play</span>
           </Link>
         </div>
-      ))}
+      )) : null}
     />
     </div>
     {welcome && (
-      <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas px-4 md:px-10" data-testid="welcome-cover">
+      <div className="club-ground fixed inset-0 z-50 overflow-y-auto px-4 md:px-10" data-testid="welcome-cover">
         <div className="mx-auto max-w-content">
           <Welcome onDone={() => setGate('done')} />
         </div>

@@ -80,8 +80,8 @@ function RootDocument({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-control focus:bg-action focus:px-4 focus:font-semibold focus:text-action-ink" data-testid="skip-link">
           Skip to content
         </a>
-        <div className="flex min-h-dvh flex-col bg-canvas text-ink">
-          <header className="border-b border-line">
+        <div className="club-ground flex min-h-dvh flex-col">
+          <header>
             <div className="group/head mx-auto flex min-h-16 max-w-content flex-wrap items-center gap-x-2 px-4 py-1 sm:flex-nowrap sm:gap-6 md:px-10">
               <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-display text-base sm:text-display-sm" aria-label={`${PRODUCT.name} home`} data-testid="home-link">
                 <img src="/icons/logo-mark.svg" alt="" width={30} height={30} className="size-[30px] shrink-0" data-testid="header-logo" />
@@ -107,7 +107,8 @@ function RootDocument({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 pb-16 outline-none md:px-10">{children}</main>
-          <footer className="border-t border-line">
+          <div className="club-foot" aria-hidden="true" />
+          <footer>
             <nav className="mx-auto flex max-w-content flex-wrap items-center gap-x-2 px-4 pt-4 text-sm text-muted md:px-10" aria-label="Play links" data-testid="footer-games">
               <span className="px-2 font-semibold text-ink">Games</span>
               {Object.values(PRODUCT.games).map((g) => (

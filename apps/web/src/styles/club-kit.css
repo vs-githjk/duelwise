@@ -1,0 +1,150 @@
+/*
+  The clubhouse kit: the parts every inner page is built from (round 5). Materials: wood (frames, rails, steps), paper (panels, cards, slips),
+  brass (title plates, number plates, medals), chalk (the score and the states). Light always comes from the top. Boxes are drawn with shadows
+  and rings, never a 1 px outline border. Tokens live at the top of clubhouse.css.
+  This file is imported outside any cascade layer on purpose: its rules win over the utility classes, so a kit class sets only what it owns.
+*/
+
+/* ---------- the ground: every page stands on the same wall, and the wainscot runs along its foot ---------- */
+.club-ground { background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 260px), var(--club-wall); color: var(--ink); }
+.club-ground > header { box-shadow: 0 1px 0 var(--club-paper-line); }
+.club-ground > footer { background: var(--canvas); position: relative; }
+.club-foot { height: 46px; flex: none; background: var(--club-wainscot-panel); box-shadow: 0 -1px 0 rgba(120, 72, 30, 0.3); }
+main:has(> .club-pick) + .club-foot, main:has(.club-plain) + .club-foot { display: none; }
+@media (min-width: 900px) {
+  .club-foot { height: 58px; }
+}
+.club-me { display: inline-flex; min-height: 44px; min-width: 0; align-items: center; gap: 8px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--surface); box-shadow: var(--club-plate); font: 600 14px var(--font-sans); color: inherit; text-decoration: none; }
+.club-me > i { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--club-brass); display: grid; place-items: center; font: 700 14px var(--font-display); font-style: normal; color: var(--club-brass-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(96, 58, 24, 0.3); }
+.club-pill { display: inline-flex; min-height: 44px; flex: none; align-items: center; white-space: nowrap; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--club-plate); font: 600 14px var(--font-sans); color: inherit; text-decoration: none; border: 0; cursor: pointer; transition: box-shadow 0.2s var(--club-ease), transform 0.12s var(--club-ease); }
+.club-pill:hover { box-shadow: var(--club-plate), 0 0 0 2px var(--action-soft); }
+@media (min-width: 640px) {
+  .club-pill { padding: 0 16px; }
+}
+
+/* ---------- page furniture ---------- */
+.club-pagetitle { font: 700 30px/1.08 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+.club-lede { font-size: 15px; line-height: 1.55; color: var(--ink); max-width: 64ch; margin: 0; }
+.club-panel { background: var(--surface); border-radius: 14px; box-shadow: var(--club-plate); padding: 14px; min-width: 0; }
+.club-panel > h2, .club-panel > header h2, .club-h2s { font: 700 19px/1.15 var(--font-display); margin: 0; }
+.club-framed { border-radius: 16px; padding: 7px; background: var(--club-frame-wood); box-shadow: var(--club-framed); min-width: 0; }
+.club-framed > .in { border-radius: 10px; background: var(--club-paper); box-shadow: var(--club-inset); height: 100%; overflow: hidden; }
+.club-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 15px var(--font-sans); text-decoration: none; border: 0; box-shadow: var(--club-plate); cursor: pointer; transition: transform 0.12s var(--club-ease), box-shadow 0.2s var(--club-ease); }
+.club-btn2:hover { box-shadow: var(--club-plate), 0 0 0 2px var(--action-soft); }
+.club-btn2:active { transform: translateY(1px) scale(0.98); }
+.club-btn2:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.club-btn2[disabled] { opacity: 0.5; cursor: not-allowed; }
+.club-btn2.sm { min-height: 44px; padding: 0 14px; font-size: 14px; }
+.club-back::before { content: ''; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: 2px; flex: none; }
+/* tabs: a wooden rail with paper tabs */
+.club-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 14px; background: linear-gradient(180deg, var(--club-wainscot-hi), var(--club-wainscot)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(120, 72, 30, 0.3), 0 4px 8px -4px rgba(60, 30, 10, 0.35); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.club-tabs::-webkit-scrollbar { display: none; }
+.club-tabs > :is(a, button) { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: none; font: 600 14px var(--font-sans); color: var(--club-brass-ink); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.2s var(--club-ease); }
+.club-tabs > :is(a, button):hover { background: rgba(255, 255, 255, 0.35); }
+.club-tabs > :is([aria-current='page'], [aria-selected='true'], [aria-pressed='true'], [data-on='true']) { background: var(--surface); color: var(--ink); box-shadow: var(--club-plate); }
+.club-tabs > :is(a, button):focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+.club-tabs.even > :is(a, button) { flex: 1; }
+.club-slipnote { position: relative; background: var(--warn-soft); color: var(--warn-ink); border-radius: 4px; padding: 12px 14px; font-size: 14px; line-height: 1.5; box-shadow: 0 0 0 1px rgba(96, 58, 24, 0.14), 0 8px 12px -6px rgba(60, 30, 10, 0.4); }
+.club-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.club-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.club-statechalk { background: var(--club-chalk); color: var(--club-chalk-ink); border-radius: 3px; box-shadow: 0 0 0 5px var(--club-frame), 0 0 0 6px rgba(96, 58, 24, 0.35), 0 8px 12px -6px rgba(60, 30, 10, 0.35); padding: 14px 18px; margin: 6px; display: grid; gap: 4px; justify-items: center; text-align: center; min-width: 170px; }
+.club-statechalk b { font: 700 18px/1.2 var(--font-mono); }
+.club-statechalk span { font-size: 13.5px; }
+.club-statechalk .bar { width: 100%; height: 8px; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(244, 241, 230, 0.75) 0 8px, transparent 8px 12px); opacity: 0.5; }
+
+/* fields on paper */
+.club-field { display: grid; gap: 5px; font: 600 14px var(--font-sans); }
+.club-input, .club-field input { min-height: 48px; border-radius: 10px; border: 0; padding: 0 12px; font: 400 16px var(--font-sans); background: var(--club-paper); box-shadow: inset 0 2px 4px rgba(60, 30, 10, 0.18), inset 0 0 0 1px rgba(59, 42, 31, 0.4); color: var(--ink); }
+.club-input:focus-visible, .club-field input:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+.club-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.club-check input[type='checkbox'], input[type='checkbox'].club-box { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; flex: none; border-radius: 6px; background: var(--club-paper); box-shadow: inset 0 2px 3px rgba(60, 30, 10, 0.2), inset 0 0 0 1px rgba(59, 42, 31, 0.45); position: relative; cursor: pointer; }
+.club-check input[type='checkbox']:checked, input[type='checkbox'].club-box:checked { background: var(--action); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(20, 50, 140, 0.4); }
+.club-check input[type='checkbox']:checked::after, input[type='checkbox'].club-box:checked::after { content: ''; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border-right: 2.5px solid var(--action-ink); border-bottom: 2.5px solid var(--action-ink); transform: rotate(45deg); }
+.club-check input[type='checkbox']:focus-visible, input[type='checkbox'].club-box:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+
+/* dialog: a paper sheet with a wood top rail and a brass title plate */
+.club-dialog { border-radius: 18px; overflow: hidden; background: var(--club-paper); box-shadow: 0 0 0 1px rgba(59, 42, 31, 0.35), 0 30px 60px -20px rgba(60, 30, 10, 0.6); border: 0; padding: 0; color: var(--ink); }
+.club-dialog-rail { background: var(--club-frame-wood); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+.club-dialog-rail .club-brassplate { min-height: 34px; font-size: 16px; line-height: 1.15; padding-block: 4px; }
+
+/* paper tables and ledgers */
+.club-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.club-table th { text-align: left; font: 600 13px var(--font-sans); color: var(--club-step-ink); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--club-paper-line); }
+.club-table td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--club-paper-line); }
+.club-table tr:last-child td { border-bottom: 0; }
+.club-table .r { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; padding-right: 0; }
+
+/* leaderboard: four framed boards, all the same height, ruled like paper, the viewer's own row at the foot */
+.club-cols { display: grid; gap: 16px; }
+.club-col { display: grid; }
+.club-col > .in { display: grid; grid-template-rows: auto 1fr auto; }
+.club-colhead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: linear-gradient(180deg, rgba(248, 220, 174, 0.55), rgba(248, 220, 174, 0.15)); box-shadow: 0 1px 0 var(--club-paper-line); }
+.club-colhead .club-medal { width: 38px; height: 38px; }
+.club-colhead h2 { font: 700 19px/1.1 var(--font-display); margin: 0 auto 0 0; display: grid; }
+.club-colhead h2 small { font: 500 13px/1.2 var(--font-sans); color: var(--club-step-ink); }
+.club-colhead > span { font: 500 13px/1.3 var(--font-mono); color: var(--club-step-ink); text-align: right; }
+.club-ruled { margin: 0; padding: 0; list-style: none; align-self: start; }
+.club-ruled > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 40px; padding: 0 14px; border-top: 1px solid var(--club-paper-line); font-size: 14.5px; }
+.club-ruled > li:first-child { border-top: 0; }
+.club-ruled > li > :first-child { font: 500 13px var(--font-mono); color: var(--muted); }
+.club-ruled > li > :last-child { font: 500 13.5px var(--font-mono); }
+.club-ruled > li > .name { min-width: 0; overflow-wrap: anywhere; }
+.club-ruled > li.me { background: var(--action-soft); font-weight: 600; }
+.club-ruled > li.spare { color: var(--muted); font-style: italic; }
+.club-ruled > li.spare > .name { opacity: 0.75; }
+.club-ruled > li.more { grid-template-columns: 1fr; text-align: center; color: var(--muted); font: 500 13px var(--font-mono); }
+.club-colfoot { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 4px 14px; background: var(--action-soft); box-shadow: 0 -1px 0 var(--club-paper-line); font-size: 14.5px; font-weight: 600; }
+.club-colfoot > :first-child { font: 500 13px var(--font-mono); color: var(--muted); }
+.club-colfoot > :last-child { font: 500 13.5px var(--font-mono); }
+.club-colnote { padding: 10px 14px; font-size: 14px; color: var(--muted); margin: 0; border-top: 1px solid var(--club-paper-line); }
+
+/* agents: number plates, the framed chart, the paper ledger */
+.club-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.club-tile { background: var(--club-brass); color: var(--club-brass-ink); border-radius: 12px; box-shadow: var(--club-raised); padding: 12px 14px; display: grid; gap: 2px; align-content: start; min-width: 0; position: relative; }
+.club-tile small { font: 600 13px/1.3 var(--font-sans); }
+.club-tile b { font: 700 32px/1.1 var(--font-display); font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.club-tile span { font: 500 13px/1.3 var(--font-sans); }
+.club-ledger { display: grid; overflow-x: auto; }
+.club-ledger .row { display: grid; grid-template-columns: 1.4fr 0.6fr 1.5fr 1fr 1.3fr 1.2fr; gap: 12px; align-items: center; min-height: 46px; padding: 0 14px; border-top: 1px solid var(--club-paper-line); font-size: 14.5px; min-width: 860px; text-decoration: none; color: inherit; }
+.club-ledger .row.head { border-top: 0; font: 600 13px var(--font-sans); color: var(--club-step-ink); min-height: 40px; }
+.club-ledger .row[aria-current] { background: var(--action-soft); }
+.club-ledger a.row:hover { background: rgba(248, 220, 174, 0.3); }
+.club-ledger .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+/* setup and result */
+.club-hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.club-placecard { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--surface); box-shadow: var(--club-plate); font: 600 14px/1 var(--font-sans); white-space: nowrap; }
+.club-bigmedal { position: relative; z-index: 0; display: block; width: 84px; height: 84px; flex: none; border-radius: 50%; box-shadow: 0 0 0 5px var(--club-brass-mid), 0 0 0 6px rgba(96, 58, 24, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 10px 14px -4px rgba(60, 30, 10, 0.5); margin: 6px 6px 24px; }
+.club-bigmedal > :first-child { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: block; }
+.club-bigmedal::before, .club-bigmedal::after { content: ''; position: absolute; top: 82%; width: 22px; height: 34px; z-index: -1; background: var(--action); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.club-bigmedal::before { left: 18%; transform: rotate(14deg); }
+.club-bigmedal::after { right: 18%; transform: rotate(-14deg); background: var(--club-action-deep); }
+.club-bigmedal[data-won='false'] { box-shadow: inset 0 1px 3px rgba(60, 30, 10, 0.35), 0 0 0 4px rgba(138, 90, 53, 0.25); margin-bottom: 6px; }
+.club-bigmedal[data-won='false']::before, .club-bigmedal[data-won='false']::after { display: none; }
+.club-bigmedal[data-won='false'] > :first-child { filter: grayscale(0.7); opacity: 0.85; }
+.club-sharebox { display: grid; gap: 10px; padding: 12px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--club-paper-line); }
+
+@media (min-width: 900px) {
+  .club-pagetitle { font-size: 44px; }
+  .club-lede { font-size: 17px; }
+  .club-panel { padding: 18px 20px; }
+  .club-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .club-tiles.four { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .club-tile b { font-size: 38px; }
+  .club-bigmedal { width: 104px; height: 104px; }
+}
+
+/* ---------- the bridge: the old white-card utilities, redrawn in the clubhouse materials, so every page that still uses them is in the same room ---------- */
+/* a card: paper with the plate edge, no outline */
+.rounded-card.border.border-line:is(.bg-surface, .bg-white) { border-color: transparent; box-shadow: var(--club-plate); }
+.rounded-card.border.border-line.bg-surface-2 { border-color: transparent; background: var(--club-paper); box-shadow: 0 0 0 1px var(--club-paper-line); }
+/* the primary button: the action plate with its lit top edge */
+:is(a, button).bg-action:not(.club-plain *) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(20, 50, 140, 0.3), 0 8px 18px -6px rgba(33, 102, 240, 0.55); }
+:is(a, button).bg-action.rounded-control:not(.club-plain *) { border-radius: 12px; }
+:is(a, button).bg-action:disabled { box-shadow: none; }
+/* the secondary button and the pill: a paper plate */
+:is(a, button, summary).border.border-line:is(.rounded-control, .rounded-full):not(.bg-action, .club-plain *) { border-color: transparent; box-shadow: var(--club-plate); }
+:is(a, button, summary).border.border-line:is(.rounded-control, .rounded-full):not(.bg-action, .bg-surface, .bg-surface-2, .bg-canvas, .bg-action-soft, .club-plain *) { background-color: var(--surface); }
+:is(a, button).border.border-line:is(.rounded-control, .rounded-full):not(.bg-action, .club-plain *):hover { box-shadow: var(--club-plate), 0 0 0 2px var(--action-soft); }
+/* fields: paper with an inset edge */
+:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea).border.border-line:not(.club-plain *) { border-color: transparent; background-color: var(--club-paper); box-shadow: inset 0 2px 4px rgba(60, 30, 10, 0.18), inset 0 0 0 1px rgba(59, 42, 31, 0.4); }

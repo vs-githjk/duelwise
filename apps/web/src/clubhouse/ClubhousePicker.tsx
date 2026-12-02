@@ -2,24 +2,16 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
 import type { CardData } from '../server/landing-fns'
-import type { Board } from '../server/landing'
-import { registryFor } from '../lib/registries'
+import type { MyRecord } from '../server/landing'
+import type { OpponentRecord } from '../server/board'
 import { LEVELS as LEVELS_LIST } from '../lib/level-info'
 import { PROGRESS_EVENT, mergeServerPath, nextUp, readPath, writePath } from '../lib/progress'
-import { Avatar } from '../personas/Avatar'
-import { personaFor } from '../personas'
-import { GameTile } from '../components/GameTile'
-import { PreviewBadge } from '../components/PreviewBadge'
 import { isPlayable } from '../games/registry'
+import { HouseChalk } from './Chalk'
+import { ClubRecord } from './ClubRecord'
 import { Featured, Table } from './Tables'
-import { chalkState, FLOOR, KIND, ROOM_PORTRAIT, SEATS, TABLE_BOTTOM, groupWaiting } from './data'
-
-const n = (v: number) => v.toLocaleString('en-US')
-
-function publishedLevels(game: GameId): Set<Level> {
-  const reg = registryFor(game)
-  return new Set(LEVELS_LIST.filter((l) => reg?.levels[l] && reg.measured[l]))
-}
+import { FLOOR, FLOOR_WIDE, floorCols, seatOrder } from './data'
+import { publishedLevels } from './published'
 
 /** The opponent each table shows: the one the player faces next (from the path in this browser), else the first level with a measured strength. `fresh` is true once the browser is read and no stop is cleared anywhere. */
 function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: boolean } {
@@ -71,40 +63,14 @@ function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: b
   return state
 }
 
-function Chalk({ title, agents, humans, state }: { title: string; agents: number; humans: number; state: 'offline' | 'opening' | 'counts' }) {
-  const any = state === 'counts'
-  const offline = state === 'offline'
-  return (
-    <div className="club-chalk" role="img" aria-label={offline ? 'Offline: scores are not available' : any ? `${title}: agents won ${n(agents)}, humans won ${n(humans)}` : 'Opening week: no matches counted yet'}>
-      {offline ? (
-        <>
-          <span>{title}</span>
-          <b>Offline</b>
-        </>
-      ) : any ? (
-        <>
-          <span>{title}</span>
-          <b>Agents <em>{n(agents)}</em></b>
-          <b>Humans <em>{n(humans)}</em></b>
-        </>
-      ) : (
-        <b>Opening week</b>
-      )}
-    </div>
-  )
-}
-
 export interface ClubhousePickerProps {
   cards: CardData[]
-  board: Board
-  /** The game the signed-in player should play next; otherwise Four in a Row leads. */
-  heroGame?: GameId
-  /** The opponent the signed-in player's next challenge names; it seats at the featured table, whatever this browser's path says. */
-  heroLevel?: Level
-  /** The dashboard could not be read, so the scoreboard says Offline instead of Opening week. */
+  /** Each opponent's wins and losses against people over 30 days: the same records the landing's chalkboard shows. */
+  records: OpponentRecord[]
+  /** The signed-in player's record; null for a guest, whose record is read from this browser. */
+  mine?: MyRecord | null
+  /** The scores could not be read (no connection, or the dashboard did not answer), so the chalkboard says Offline instead of Opening week. */
   offline?: boolean
-  /** A signed-in player: the page shows its own heading first and the player's real opponent is seated, so the title plate and the first-visit line stay away. */
-  signedIn?: boolean
   /** Pages in the code folder that are not in the game list yet. */
   extras?: ReactNode
   /** The offline or slow line, when there is one. */
@@ -112,84 +78,67 @@ export interface ClubhousePickerProps {
 }
 
 /**
- * Every game is a table on the rug. One lit table for the next challenge with its opponent seated, the rest grouped by who is waiting.
- * Every table is a real link to its game page, so crawlers and keyboards get them with no script.
+ * /play is one room, read top to bottom. The wall: the title, the house score, the next table with its opponent seated, and the player's record in a frame.
+ * The floor: every other table on the rug in balanced rows, each with a place card for who is waiting. Every table is a real link to its game page,
+ * so crawlers and keyboards get them with no script.
  */
-export function ClubhousePicker({ cards, board, heroGame, heroLevel: nextLevel, offline = false, signedIn = false, extras, note }: ClubhousePickerProps) {
+export function ClubhousePicker({ cards, records, mine = null, offline = false, extras, note }: ClubhousePickerProps) {
   const { waiting, fresh } = useWaiting(cards.map((c) => c.game))
-  const hero = cards.find((c) => c.game === heroGame) ?? cards.find((c) => c.game === 'four') ?? cards[0]
-  const rest = cards.filter((c) => c !== hero)
-  const groups = groupWaiting(rest.map((c) => ({ game: c.game, level: waiting[c.game] ?? 'easy' })))
-  const agents = board.aiWins
-  const heroLevel: Level = hero ? (heroGame === hero.game && nextLevel ? nextLevel : (waiting[hero.game] ?? 'easy')) : 'easy'
-  const phoneChalk = <Chalk title="This week" agents={agents} humans={board.humanWins} state={chalkState(board, offline)} />
-  const deskChalk = <Chalk title="Wins this week" agents={agents} humans={board.humanWins} state={chalkState(board, offline)} />
-  const floor = (
-    <>
-      {note ? (
-        <p role="status" className="club-notice" data-testid="dash-offline-note">
-          {note}
-        </p>
-      ) : null}
-      {fresh && !note && !signedIn ? (
-        <p role="status" className="club-notice" data-testid="first-visit-note">
-          New here? Pip is at every table. Pick any game to start.
-        </p>
-      ) : null}
-      {groups.map((g) => {
-        const p = personaFor(g.level)
-        return (
-          <div className="club-grp" key={g.level} data-testid={`waiting-${g.level}`}>
-            <div className="club-gh">
-              <Avatar level={g.level} size={38} decorative />
-              <b>{p.name}</b>
-              <span>is waiting at {g.games.length === 1 ? '1 table' : `${g.games.length} tables`}</span>
-            </div>
-            <ul className="club-floor">
-              {g.games.map((game) => {
-                const card = cards.find((c) => c.game === game)!
-                return (
-                  <li key={game} data-testid={`game-card-${game}`}>
-                    <Table card={card} level={g.level} playable={isPlayable(game)} />
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )
-      })}
-      {extras}
-    </>
-  )
+  const next = mine?.nextChallenge ?? null
+  const hero = cards.find((c) => c.game === next?.game) ?? cards.find((c) => c.game === 'four') ?? cards[0]
+  const heroLevel: Level = hero ? (next && next.game === hero.game ? next.level : (waiting[hero.game] ?? 'easy')) : 'easy'
+  const rest = seatOrder(cards.filter((c) => c !== hero).map((card) => ({ card, level: waiting[card.game] ?? ('easy' as Level) })))
   return (
     <div className="club-bleed club-pick" data-testid="clubhouse-picker">
-      <div className="club-side">
-        <div className="club-sidein">
-          <div className="club-cover">
-            <img className="club-room" src={ROOM_PORTRAIT.src} srcSet={ROOM_PORTRAIT.srcSet} sizes="41vw" alt="" loading="lazy" />
-            <div className="club-ui">{deskChalk}</div>
+      <div className="club-wallroom">
+        <div className="club-wallin">
+          <div className="club-wallhead">
+            <h1>Pick a game</h1>
+            <HouseChalk records={records} offline={offline} />
+          </div>
+          {hero ? (
+            <div className="club-next" data-testid={`game-card-${hero.game}`}>
+              <Featured card={hero} level={heroLevel} playable={isPlayable(hero.game)} next={Boolean(next && next.game === hero.game)} />
+            </div>
+          ) : null}
+          <div className="club-recslot">
+            <ClubRecord mine={mine} games={cards.map((c) => c.game)} />
           </div>
         </div>
       </div>
       <div className="club-hall">
-        {!signedIn ? <h1 className="club-title">Pick a game</h1> : null}
-        <img className="club-plate" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="(min-width: 900px) 60vw, 100vw" alt="" />
-        {hero ? (
-          <div className="club-heroslot" data-testid={`game-card-${hero.game}`}>
-            <Featured card={hero} level={heroLevel} chalk={phoneChalk} playable={isPlayable(hero.game)} />
-          </div>
-        ) : null}
+        <img className="club-plate tall" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="100vw" alt="" />
+        <img className="club-plate wide" src={FLOOR_WIDE.src} srcSet={FLOOR_WIDE.srcSet} sizes="100vw" alt="" loading="lazy" />
         <div className="club-in">
-          {floor}
-          <nav className="club-meet" aria-label="Meet the AI behind each game" data-testid="meet-the-ai">
-            <span>Meet the AI behind each game</span>
-            {cards.map((c) => (
-              <Link key={c.game} to="/agents/$game" params={{ game: PRODUCT.games[c.game].slug }} data-testid={`ai-link-${c.game}`}>
-                {PRODUCT.games[c.game].displayName}
-              </Link>
+          {note ? (
+            <p role="status" className="club-notice" data-testid="dash-offline-note">
+              {note}
+            </p>
+          ) : null}
+          {fresh && !note && !mine ? (
+            <p role="status" className="club-notice club-narrowonly" data-testid="first-visit-note">
+              New here? Pip is at every table. Pick any game to start.
+            </p>
+          ) : null}
+          <ul className="club-floor" style={{ '--cols-wide': floorCols(rest.length, 5) } as CSSProperties} data-testid="club-floor">
+            {rest.map(({ card, level }) => (
+              <li key={card.game} data-testid={`game-card-${card.game}`} data-waiting={level}>
+                <Table card={card} level={level} playable={isPlayable(card.game)} />
+              </li>
             ))}
-          </nav>
+          </ul>
+          {extras ? <div className="club-extras">{extras}</div> : null}
         </div>
+      </div>
+      <div className="club-meetrow">
+        <nav className="club-meet" aria-label="Meet the AI behind each game" data-testid="meet-the-ai">
+          <span>Meet the AI behind each game</span>
+          {cards.map((c) => (
+            <Link key={c.game} to="/agents/$game" params={{ game: PRODUCT.games[c.game].slug }} data-testid={`ai-link-${c.game}`}>
+              {PRODUCT.games[c.game].displayName}
+            </Link>
+          ))}
+        </nav>
       </div>
     </div>
   )

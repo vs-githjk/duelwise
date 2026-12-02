@@ -28,7 +28,7 @@ export function UserMenu() {
             <span className="min-w-0 truncate">{guestName}</span>
           </Link>
         ) : null}
-        <Link to="/signin" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-surface px-2 text-sm font-semibold sm:px-4">
+        <Link to="/signin" className="club-pill">
           Sign in
         </Link>
       </div>
@@ -41,12 +41,13 @@ export function UserMenu() {
           Owner
         </Link>
       ) : null}
-      <Link to="/settings" title={user.name} className="inline-flex min-h-11 min-w-0 items-center px-2 text-sm font-semibold max-sm:sr-only sm:max-w-72" aria-label={`Signed in as ${user.name}`}>
+      <Link to="/settings" title={user.name} className="club-me max-sm:sr-only sm:max-w-72" aria-label={`Signed in as ${user.name}`}>
+        <i aria-hidden="true">{(user.name.trim()[0] ?? '?').toUpperCase()}</i>
         <span className="min-w-0 truncate">{user.name}</span>
       </Link>
       <button
         type="button"
-        className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold sm:px-4"
+        className="club-pill"
         onClick={async () => {
           await authClient.signOut()
           await forgetPrivateData()

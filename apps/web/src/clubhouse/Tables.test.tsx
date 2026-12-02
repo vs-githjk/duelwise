@@ -1,8 +1,17 @@
-import { expect, test } from 'bun:test'
+import { expect, mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardData } from '../server/landing-fns'
-import { chalkState } from './data'
-import { Featured, Table } from './Tables'
+import { HouseChalk } from './Chalk'
+
+// A plain anchor stands in for the router's Link.
+mock.module('@tanstack/react-router', () => ({
+  Link: ({ to, params, children, ...rest }: { to: string; params?: Record<string, string>; children: unknown } & Record<string, unknown>) => (
+    <a href={params ? to.replace('$game', params.game!) : to} {...(rest as object)}>
+      {children as never}
+    </a>
+  ),
+}))
+const { Featured, Table } = await import('./Tables')
 
 const card = (measured: number): CardData => ({ game: 'chess', version: null, measured, promotedAt: null, parent: null, championPublished: false, note: '', learnsFromHumans: false })
 
@@ -10,20 +19,46 @@ test('a game with no page is a plain plate marked In development: no link, no Pl
   const html = renderToStaticMarkup(<Table card={card(2)} level="easy" playable={false} />)
   expect(html).toContain('In development')
   expect(html).not.toContain('<a ')
-  const f = renderToStaticMarkup(<Featured card={card(2)} level="easy" chalk={null} playable={false} />)
+  const f = renderToStaticMarkup(<Featured card={card(2)} level="easy" playable={false} />)
   expect(f).toContain('In development')
   expect(f).not.toContain('<a ')
   expect(f).not.toContain('club-play')
 })
 
 test('a featured game with no measured level shows the In training badge', () => {
-  const f = renderToStaticMarkup(<Featured card={card(0)} level="easy" chalk={null} playable={false} />)
+  const f = renderToStaticMarkup(<Featured card={card(0)} level="easy" playable={false} />)
   expect(f).toContain('In training')
-  expect(renderToStaticMarkup(<Featured card={card(3)} level="easy" chalk={null} playable={false} />)).not.toContain('In training')
+  expect(renderToStaticMarkup(<Featured card={card(3)} level="easy" playable={false} />)).not.toContain('In training')
 })
 
-test('the chalkboard says Offline when offline, Opening week with no matches, and counts once a week has any match (draws included)', () => {
-  expect(chalkState({ matches: 0 }, true)).toBe('offline')
-  expect(chalkState({ matches: 0 }, false)).toBe('opening')
-  expect(chalkState({ matches: 3 }, false)).toBe('counts')
+test('every playable table carries a place card naming who is waiting; the landing table has the game line and is not a link', () => {
+  const t = renderToStaticMarkup(<Table card={card(2)} level="hard" />)
+  expect(t).toContain('club-place')
+  expect(t).toContain('Vesper')
+  expect(t).toContain('Vesper is waiting')
+  const info = renderToStaticMarkup(<Table card={{ ...card(2), note: 'Chess against four levels.', learnsFromHumans: true }} level="easy" info />)
+  expect(info).not.toContain('club-place')
+  expect(info).not.toContain('<a ')
+  expect(info).toContain('Chess against four levels.')
+  expect(info).toContain('Learns from you')
+})
+
+test('the featured table says Your next challenge only for a signed-in player\'s next game', () => {
+  expect(renderToStaticMarkup(<Featured card={card(2)} level="champion" playable={false} next />)).toContain('Your next challenge')
+  expect(renderToStaticMarkup(<Featured card={card(2)} level="champion" playable={false} />)).not.toContain('Your next challenge')
+})
+
+test('the house chalkboard: one title and one source on every page; Offline and Opening week kept', () => {
+  const records = [{ level: 'easy', wins: 200, losses: 70 }, { level: 'champion', wins: 229, losses: 79 }] as const
+  const counts = renderToStaticMarkup(<HouseChalk records={records} />)
+  expect(counts).toContain('Wins, last 30 days')
+  expect(counts).toContain('aria-label="Wins, last 30 days: agents 429, humans 149"')
+  expect(counts).not.toContain('week')
+  const off = renderToStaticMarkup(<HouseChalk records={records} offline />)
+  expect(off).toContain('Offline')
+  expect(off).not.toContain('429')
+  const none = renderToStaticMarkup(<HouseChalk records={[]} />)
+  expect(none).toContain('Opening week')
+  // Offline wins over Opening week: a page reloaded from the saved copy with no connection never claims the week is opening.
+  expect(renderToStaticMarkup(<HouseChalk records={[]} offline />)).not.toContain('Opening week')
 })

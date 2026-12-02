@@ -4,7 +4,9 @@ import { gameCountWord, type Level } from '@duelwise/core/src/product'
 import { personaFor } from '../personas'
 import { LEVEL_LABEL } from '../lib/level-info'
 import type { OpponentRecord } from '../server/board'
-import { chalkState, DOOR_PORTRAIT, DOOR_WIDE, ROOM_PORTRAIT, ROOM_WIDE, ROOM_ORDER, SPOT_PORTRAIT, SPOT_WIDE, helloLine } from './data'
+import { useOnline } from '../components/OfflineChip'
+import { HouseChalk } from './Chalk'
+import { DOOR_PORTRAIT, DOOR_WIDE, ROOM_PORTRAIT, ROOM_WIDE, ROOM_ORDER, SPOT_PORTRAIT, SPOT_WIDE, beatenLabel, helloLine } from './data'
 
 const n = (v: number) => v.toLocaleString('en-US')
 
@@ -30,6 +32,17 @@ function Count({ end, phase }: { end: number; phase: Phase }) {
     }
   }, [phase, end])
   return <em>{n(phase === 'ssr' || phase === 'still' ? end : shown)}</em>
+}
+
+/** "Beaten 70 times" with the first word on its own line where the plate is narrow (a phone), one line on a wide screen. */
+function BeatenLines({ text }: { text: string }) {
+  const cut = text.indexOf(' ')
+  return (
+    <>
+      <span>{text.slice(0, cut)} </span>
+      {text.slice(cut + 1)}
+    </>
+  )
 }
 
 /**
@@ -70,12 +83,10 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const recOf = (l: Level) => records.find((r) => r.level === l)
-  const played = (l: Level) => (recOf(l)?.wins ?? 0) + (recOf(l)?.losses ?? 0) > 0
-  const agents = records.reduce((s, r) => s + r.wins, 0)
-  const people = records.reduce((s, r) => s + r.losses, 0)
-  const any = chalkState({ matches: agents + people }, false) === 'counts'
+  // With no connection the page is the copy saved on this device: its numbers are old, so the board says Offline and the plates show names only.
+  const offline = !useOnline()
+  const played = (l: Level) => !offline && (recOf(l)?.wins ?? 0) + (recOf(l)?.losses ?? 0) > 0
   const sable = recOf('champion')
-  const first = personaFor('easy').name
   const pre = phase === 'ssr' || phase === 'pre'
 
   const say = (level: Level) => {
@@ -87,7 +98,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
   return (
     <section className="club-land club-bleed" aria-label="Introduction">
       <noscript>
-        <style>{'.club-pre .club-room,.club-pre .club-chalk,.club-pre .club-ui{visibility:visible!important}.club-pre .club-room{transform:none!important}.club-pre .club-who{opacity:1!important;transform:translate(-50%,0)!important}.club-pre .club-facade{display:none!important}'}</style>
+        <style>{'.club-pre .club-room,.club-pre .club-chalk,.club-pre .club-ui{visibility:visible!important}.club-pre .club-room{transform:none!important}.club-pre .club-who{opacity:1!important;transform:translate(-50%,0)!important}.club-pre .club-facade{display:none!important}.club-pre .club-edge{visibility:visible!important}'}</style>
       </noscript>
       <div ref={scene} className={`club-scene${pre ? ' club-pre' : ''}`} data-testid="club-scene" data-phase={phase}>
         <div className="club-cover">
@@ -105,17 +116,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
             />
           </picture>
           <div className="club-ui">
-            <div className="club-chalk" aria-label={any ? `Wins, last 30 days: agents ${n(agents)}, humans ${n(people)}` : 'Opening week: no matches counted yet'}>
-              {any ? (
-                <>
-                  <span>Wins, last 30 days</span>
-                  <b>Agents <Count end={agents} phase={phase} /></b>
-                  <b>Humans <Count end={people} phase={phase} /></b>
-                </>
-              ) : (
-                <b>Opening week</b>
-              )}
-            </div>
+            <HouseChalk records={records} offline={offline} num={(v) => <Count end={v} phase={phase} />} />
             {ROOM_ORDER.map((level, i) => {
               const p = personaFor(level)
               const r = recOf(level)
@@ -130,15 +131,17 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
                   style={{ '--i': i, '--sx': sp[0], '--sy': sp[1], '--wx': sw[0], '--wy': sw[1] } as React.CSSProperties}
                   data-testid={`fighter-${level}`}
                   onClick={() => say(level)}
-                  aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. Lost ${n(r!.losses)} ${r!.losses === 1 ? 'time' : 'times'} to people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. No matches yet.`}
+                  aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. ${beatenLabel(r!.losses)} by people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. ${offline ? 'Scores are offline.' : 'No matches yet.'}`}
                 >
                   <b>{p.name}</b>
-                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? `${n(r!.losses)} ${r!.losses === 1 ? 'loss' : 'losses'}` : 'No matches yet'}</i>
+                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? <BeatenLines text={beatenLabel(r!.losses)} /> : offline ? 'Scores are offline' : 'No matches yet'}</i>
                 </button>
               )
             })}
           </div>
         </div>
+        <span className="club-edge l" aria-hidden="true" />
+        <span className="club-edge r" aria-hidden="true" />
         <div className="club-bubble" role="status" data-open={bubble ? 'true' : 'false'}>{bubble?.text}</div>
         <div className="club-facade" aria-hidden="true">
           <picture>
@@ -161,7 +164,6 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
           <Link to="/play" className="club-step big" data-testid="step-in">
             Step in
           </Link>
-          <p className="club-fine">Your first opponent is {first}.</p>
         </div>
       </div>
     </section>

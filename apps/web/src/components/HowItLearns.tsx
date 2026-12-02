@@ -16,22 +16,34 @@ const STEPS = [
   },
 ]
 
-export function HowItLearns() {
+/** How the AI learns, as a notice board: three pinned cards for the steps and a fourth, pinned beside them, for the latest version note. */
+export function HowItLearns({ latest }: { latest?: { headline: string; body: string } }) {
   return (
-    <section className="grid gap-4" data-testid="how-it-learns" aria-labelledby="how-learns-h">
-      <h2 id="how-learns-h" className="font-display text-display-md">
+    <section className="club-sec" data-testid="how-it-learns" aria-labelledby="how-learns-h">
+      <h2 id="how-learns-h" className="club-h2">
         How the AI learns
       </h2>
-      <ol className="grid gap-3 md:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.title} className="grid content-start gap-2 rounded-card bg-surface-2 p-5">
-            <span className="font-mono text-sm text-muted">Step {i + 1}</span>
-            <h3 className="text-lg font-semibold">{s.title}</h3>
-            <p className="text-muted">{s.body}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm text-muted">
+      <div className="club-pinboard">
+        <div className="club-pinin">
+          <ol>
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="club-card">
+                <small>Step {i + 1}</small>
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          {latest && latest.headline ? (
+            <aside className="club-card note" data-testid="strip-learning" aria-label="Latest">
+              <small>Latest</small>
+              <h3>{latest.headline}</h3>
+              <p>{latest.body}</p>
+            </aside>
+          ) : null}
+        </div>
+      </div>
+      <p className="club-fineprint">
         {howItLearnsClosing(allRegistries())}
       </p>
     </section>
