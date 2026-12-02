@@ -80,7 +80,7 @@ export function LevelPicker({ value, onChange, levels = {}, disabled = false, st
   return (
     <div className={cn('grid gap-4', game && (beside ? 'max-lg:contents' : 'max-lg:contents lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start'))} data-testid="setup-picker">
     <div className="grid min-w-0 gap-4">
-    {game && stageSlot ? createPortal(<SetupStage game={game} level={value} />, stageSlot) : null}
+    {game && stageSlot ? createPortal(<SetupStage game={game} level={value} layout={besideProp ? 'banner' : 'side'} />, stageSlot) : null}
     {game && !ownResignNotice ? <ResignedNotice game={game} /> : null}
     {game ? <PathCard game={game} state={state} practice={practice} practiceMode={practiceMode} /> : null}
     {/* With a game the page has a 340 px side column, so the cards get about 740 px at 1440: two columns left the text a 120 px sliver, one column gives it the whole row. */}

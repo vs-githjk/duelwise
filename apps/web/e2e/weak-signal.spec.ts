@@ -25,7 +25,7 @@ for (const mode of ['hang', 'abort'] as const) {
     await page.getByTestId('step-in').tap()
     await expect(page.getByRole('heading', { name: 'Pick a game' })).toBeVisible({ timeout: 5000 })
     // A hang is a slow link the browser still calls online; a refused connection is offline.
-    await expect(page.getByTestId('dash-offline-note')).toContainText(mode === 'hang' ? 'Slow connection. Practice still works.' : 'Offline: Practice still works.')
+    await expect(page.getByTestId('dash-offline-note')).toContainText(mode === 'hang' ? 'Slow connection. Practice still works.' : "You're offline. Practice games still work.")
     await expect(page.getByTestId('offline-state')).toHaveCount(0)
     await expect(page.getByTestId('game-card-four')).toBeVisible()
   })

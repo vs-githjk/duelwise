@@ -35,7 +35,7 @@ export interface LoadedDashboard {
 /** The line above the game list when the dashboard is missing: Offline, or Slow connection when the browser says it is online. Null when there is nothing to say. */
 export function dashboardNote(r: { offline: boolean; slow: boolean }): string | null {
   if (!r.offline) return null
-  return r.slow ? 'Slow connection. Practice still works.' : 'Offline: Practice still works.'
+  return r.slow ? 'Slow connection. Practice still works.' : "You're offline. Practice games still work."
 }
 
 /**

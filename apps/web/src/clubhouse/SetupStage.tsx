@@ -33,13 +33,13 @@ function useSableLosses(): number | null {
 }
 
 /** The opponent sits across the table with the game on it; their line is in a bubble on a solid plate. */
-export function SetupStage({ game, level }: { game: GameId; level: Level }) {
+export function SetupStage({ game, level, layout = 'side' }: { game: GameId; level: Level; layout?: 'side' | 'banner' }) {
   const p = personaFor(level)
   const cfg = PRODUCT.games[game]
   const losses = useSableLosses()
   const seat = SEATS[level]
   return (
-    <div className="club-setup" data-testid="setup-stage" data-level={level}>
+    <div className="club-setup" data-testid="setup-stage" data-level={level} data-layout={layout}>
       <div className="club-scene">
         <img className="club-seatpic" src={seat.src} srcSet={seat.srcSet} sizes="(min-width: 900px) 440px, 100vw" alt={`${p.name} sitting across the table from you`} />
         <div className="club-opp">

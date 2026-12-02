@@ -179,13 +179,18 @@
 .club-opp b { font: 700 14px/1.15 var(--font-display); }
 .club-opp i { font: 500 11px/1.2 var(--font-sans); font-style: normal; color: var(--muted); }
 @media (min-width: 900px) {
-  .club-split:has(.club-setup-slot > *) { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 32px; }
-  .club-split:has(.club-setup-slot > *) > * { grid-column: 2; min-width: 0; }
-  .club-split:has(.club-setup-slot > *) > header { grid-column: 1 / -1; }
-  .club-split:has(.club-setup-slot > *) > .club-setup-slot { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 16px; align-self: start; }
-  .club-setup .club-scene { aspect-ratio: 440 / 580; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
-  .club-setup .club-bubble { right: 16px; left: auto; top: 18px; max-width: 250px; font-size: 18px; }
-  .club-setup .club-ontable { width: 62%; margin-left: -31%; bottom: calc(var(--tb, 17%) + 4%); }
+  .club-split:has(.club-setup[data-layout='side']) { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 32px; }
+  .club-split:has(.club-setup[data-layout='side']) > * { grid-column: 2; min-width: 0; }
+  .club-split:has(.club-setup[data-layout='side']) > header { grid-column: 1 / -1; }
+  .club-split:has(.club-setup[data-layout='side']) > .club-setup-slot { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 16px; align-self: start; }
+  .club-setup[data-layout='banner'] .club-scene { aspect-ratio: 1100 / 340; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
+  .club-setup[data-layout='banner'] .club-seatpic { object-position: 50% 28%; }
+  .club-setup[data-layout='banner'] .club-ontable { width: 22%; margin-left: -11%; bottom: 3%; }
+  .club-setup[data-layout='banner'] .club-bubble { right: auto; left: calc(50% + 200px); top: 28px; max-width: 280px; }
+  .club-setup[data-layout='side'] .club-scene { aspect-ratio: 440 / 580; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
+  .club-setup .club-bubble { font-size: 18px; }
+  .club-setup[data-layout='side'] .club-bubble { right: 16px; left: auto; top: 18px; max-width: 250px; }
+  .club-setup[data-layout='side'] .club-ontable { width: 62%; margin-left: -31%; bottom: calc(var(--tb, 17%) + 4%); }
   .club-setup .club-opp { left: 20px; bottom: 20px; }
   .club-opp b { font-size: 18px; }
   .club-opp i { font-size: 14px; }
@@ -194,6 +199,9 @@
 .club-setup-slot { min-width: 0; }
 @media (max-width: 899.98px) {
   .club-setup-slot .club-setup { margin-inline: -1rem; }
+}
+@media (min-width: 768px) and (max-width: 899.98px) {
+  .club-setup-slot .club-setup { margin-inline: -2.5rem; }
 }
 
 /* the path as wooden steps */

@@ -72,7 +72,7 @@ describe('a dashboard that answers after the limit on a working link', () => {
 
   test('the note says Slow connection when slow, Offline when offline, nothing otherwise', () => {
     expect(dashboardNote({ offline: true, slow: true })).toBe('Slow connection. Practice still works.')
-    expect(dashboardNote({ offline: true, slow: false })).toBe('Offline: Practice still works.')
+    expect(dashboardNote({ offline: true, slow: false })).toBe("You're offline. Practice games still work.")
     expect(dashboardNote({ offline: false, slow: false })).toBeNull()
   })
 })
