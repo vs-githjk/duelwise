@@ -4,40 +4,20 @@ import { personaFor } from '../personas'
 import { LEVEL_LABEL } from '../lib/level-info'
 import { GameTile } from '../components/GameTile'
 import { SEATS, TABLE_BOTTOM, sayLine } from './data'
+import { makeLossReader } from './sable-losses'
 
 /** The element at the top of the game page where the setup stage is drawn (set by GameShell, read by the shared level picker). */
 export const SetupSlotContext = createContext<HTMLElement | null>(null)
 
-let sableLosses: number | null = null
-let askedAt = 0
-let inflight: Promise<number | null> | null = null
-const FRESH_MS = 60_000
-/** One shared read: every setup page that opens while it runs waits for the same answer, and a later one reuses it for a minute. */
-function readSableLosses(): Promise<number | null> {
-  if (inflight) return inflight
-  if (Date.now() - askedAt < FRESH_MS) return Promise.resolve(sableLosses)
-  inflight = import('../server/landing-fns')
-    .then(({ getOpponentRecordsView }) => getOpponentRecordsView())
-    .then((rows) => {
-      askedAt = Date.now()
-      const r = rows.find((x) => x.level === 'champion')
-      if (r && r.wins + r.losses > 0) sableLosses = r.losses
-      return sableLosses
-    })
-    .catch(() => sableLosses)
-    .finally(() => {
-      inflight = null
-    })
-  return inflight
-}
+const sable = makeLossReader(() => import('../server/landing-fns').then(({ getOpponentRecordsView }) => getOpponentRecordsView()))
 
-/** Sable's losses to people over 30 days, from the same cached numbers the landing shows; null until it arrives or when it cannot. */
+/** Sable's losses to people over 30 days, from the same cached numbers the landing shows; null until it arrives, when it cannot, or after a month with no counted match. */
 function useSableLosses(): number | null {
-  const [v, setV] = useState<number | null>(sableLosses)
+  const [v, setV] = useState<number | null>(sable.peek())
   useEffect(() => {
     let alive = true
-    void readSableLosses().then((n) => {
-      if (alive && n !== null) setV(n)
+    void sable.read().then((n) => {
+      if (alive) setV(n)
     })
     return () => {
       alive = false
