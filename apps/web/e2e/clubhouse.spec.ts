@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PRODUCT } from '@duelwise/core/src/product.ts'
+
+const WIDTHS = [390, 800, 1024, 1100, 1280, 1440, 1920]
+const HEIGHT = (w: number) => (w < 600 ? 844 : w < 1200 ? 800 : 900)
+
+async function noSideScroll(page: Page) {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+  expect(m.sw, 'the page scrolls sideways').toBe(m.cw)
+}
+
+test.describe('the Clubhouse', () => {
+  test('landing: the server sends the doors shut with the H1, Step in and every opponent plate; the entrance then opens the room', async ({ page, request }) => {
+    const html = await (await request.get('/')).text()
+    expect(html).toContain('club-scene club-pre')
+    expect(html).toContain('Can you beat')
+    expect(html).toContain('data-testid="step-in"')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 15_000 })
+    await expect(page.getByTestId('club-scene')).not.toHaveClass(/club-pre/)
+  })
+
+  test('landing with reduced motion: no doors, the finished room at once', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
+    const page = await ctx.newPage()
+    await page.goto('/')
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'still')
+    await expect(page.locator('.club-facade')).toBeHidden()
+    await expect(page.locator('.club-room')).toBeVisible()
+    await ctx.close()
+  })
+
+  test('landing, a5: on a wide screen Step in sits right next to the headline, one line of cue under it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const h1 = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const step = await page.getByTestId('step-in').boundingBox()
+    expect(step!.x - (h1!.x + h1!.width), 'gap between the headline and Step in').toBeLessThan(120)
+    expect(step!.y < h1!.y + h1!.height && step!.y + step!.height > h1!.y, 'same row').toBe(true)
+    const cue = await page.locator('.club-fine').boundingBox()
+    expect(cue!.height).toBeLessThan(26)
+  })
+
+  for (const w of WIDTHS) {
+    test(`picker, a1 and a4 at ${w}: no sideways scroll, no plate hides another, the featured picture and its Play card are one link`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: HEIGHT(w) })
+      await page.goto('/play')
+      await expect(page.getByTestId('game-card-chess')).toBeVisible()
+      await noSideScroll(page)
+      const tags = await page.locator('.club-tag').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }))
+      expect(tags.length).toBe(Object.keys(PRODUCT.games).length - 1)
+      for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
+        const a = tags[i]!, b = tags[j]!
+        const overlap = a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1
+        expect(overlap, `plates ${i} and ${j} overlap`).toBe(false)
+      }
+      // The centre of every plate is that plate (nothing sits on top of it).
+      const covered = await page.locator('.club-tag').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !top || !e.contains(top) }).length)
+      expect(covered, 'plates with something on top').toBe(0)
+      const featured = page.getByTestId('table-featured')
+      await expect(featured.locator('.club-seatpic')).toBeVisible()
+      await expect(featured.locator('.club-play')).toBeVisible()
+      const pic = await featured.locator('.club-seatcard').boundingBox()
+      const plate = await featured.locator('.club-heroplate').boundingBox()
+      expect(Math.abs(plate!.y - (pic!.y + pic!.height)), 'the Play card touches the picture').toBeLessThan(80)
+    })
+  }
+
+  for (const w of [800, 1440]) {
+    test(`setup, a2, a3 and a6 at ${w}: the title is below the header, the room sits behind the opponent, the bubble has no one-word last line`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: HEIGHT(w) })
+      await page.goto('/play/twelve-yards')
+      await expect(page.getByTestId('setup-stage')).toBeVisible()
+      await noSideScroll(page)
+      const header = await page.locator('body > div > header').boundingBox()
+      const h1 = await page.getByRole('heading', { level: 1 }).boundingBox()
+      expect(h1!.y, 'the title starts below the site header').toBeGreaterThanOrEqual(header!.y + header!.height)
+      const img = page.locator('.club-setup .club-seatpic')
+      await expect(img).toHaveAttribute('src', /seat-pip/)
+      expect(await img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(600)
+      const box = await page.locator('.club-setup .club-scene').boundingBox()
+      expect(box!.height).toBeGreaterThan(w >= 900 ? 400 : 200)
+      const lines = await page.getByTestId('setup-bubble').evaluate((el) => {
+        const text = el.firstChild as Text
+        const words = text.data.split(' ')
+        let pos = 0
+        const tops: number[] = []
+        for (const word of words) {
+          const r = document.createRange()
+          r.setStart(text, pos)
+          r.setEnd(text, pos + word.length)
+          tops.push(Math.round(r.getBoundingClientRect().top))
+          pos += word.length + 1
+        }
+        const last = tops[tops.length - 1]!
+        return { total: words.length, onLast: tops.filter((t) => t === last).length, lines: new Set(tops).size }
+      })
+      expect(lines.onLast, 'words on the last bubble line').toBeGreaterThanOrEqual(lines.lines > 1 ? 2 : 1)
+      // Every control is still there.
+      await expect(page.getByRole('button', { name: 'Start match vs Pip' })).toBeVisible()
+      await expect(page.getByTestId('opponent-tabs')).toBeVisible()
+      await expect(page.getByTestId('play-mode')).toBeVisible()
+      await expect(page.getByTestId('path-card')).toBeVisible()
+    })
+  }
+
+  test('setup: the opponent and the game art follow the level that is picked', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/play/twelve-yards?any=1')
+    await expect(page.getByTestId('setup-stage')).toHaveAttribute('data-level', 'easy')
+    await page.getByTestId('level-picker').locator('label[data-persona="hard"]').click()
+    await expect(page.getByTestId('setup-stage')).toHaveAttribute('data-level', 'hard')
+    await expect(page.locator('.club-setup .club-seatpic')).toHaveAttribute('src', /seat-vesper/)
+    await expect(page.getByTestId('setup-bubble')).toHaveText("I'm patient. Are you?")
+    await expect(page.locator('.club-setup [data-testid="tile-art-penalty"]')).toBeAttached()
+  })
+})

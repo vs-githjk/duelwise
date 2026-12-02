@@ -183,8 +183,9 @@
   .club-split:has(.club-setup[data-layout='side']) > * { grid-column: 2; min-width: 0; }
   .club-split:has(.club-setup[data-layout='side']) > header { grid-column: 1 / -1; }
   .club-split:has(.club-setup[data-layout='side']) > .club-setup-slot { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 16px; align-self: start; }
-  .club-setup[data-layout='banner'] .club-scene { aspect-ratio: 1100 / 340; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
+  .club-setup[data-layout='banner'] .club-scene { aspect-ratio: auto; height: clamp(170px, calc(100svh - 548px), 340px); border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
   .club-setup[data-layout='banner'] .club-seatpic { object-position: 50% 28%; }
+  @container (max-height: 230px) { .club-setup[data-layout='banner'] .club-ontable { display: none; } }
   .club-setup[data-layout='banner'] .club-ontable { width: 22%; margin-left: -11%; bottom: 3%; }
   .club-setup[data-layout='banner'] .club-bubble { right: auto; left: calc(50% + 200px); top: 28px; max-width: 280px; }
   .club-setup[data-layout='side'] .club-scene { aspect-ratio: 440 / 580; border-radius: 22px; box-shadow: 0 18px 40px -20px rgba(60, 30, 10, 0.45); }
