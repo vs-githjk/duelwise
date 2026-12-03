@@ -250,6 +250,8 @@ test.describe('the Clubhouse', () => {
       await expect(page.getByTestId('medal-row-chess')).toBeVisible()
       const cut = await page.locator('[data-testid^="medal-row-"] > b').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))
       expect(cut, `names cut at ${w}`).toEqual([])
+      const link = (await page.getByTestId('medal-row-chess').getByRole('link').boundingBox())!
+      expect(link.height, `game link is a 44 px target at ${w}`).toBeGreaterThanOrEqual(44)
     }
   })
 
