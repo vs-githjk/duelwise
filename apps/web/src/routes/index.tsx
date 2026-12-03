@@ -11,10 +11,14 @@ import { pageHead } from '../lib/site-meta'
 import { PAGE_SEO } from '../lib/seo-pages'
 import { homeJsonLd, jsonLdScript } from '../lib/structured-data'
 import { getLandingData } from '../server/landing-fns'
+import { readKeepingLast, type LastGood } from '../lib/last-good'
 import type { OpponentRecord } from '../server/board'
 
+/** The last landing data this browser tab read, so a refresh on a flapping link (OfflineChip invalidates on reconnect) keeps the page instead of showing the offline error screen. */
+const lastLanding: LastGood<Awaited<ReturnType<typeof getLandingData>>> = { value: undefined }
+
 export const Route = createFileRoute('/')({
-  loader: () => getLandingData(),
+  loader: () => readKeepingLast(() => getLandingData(), lastLanding),
   head: () => ({ ...pageHead({ path: '/', ...PAGE_SEO.home }), scripts: homeJsonLd().map(jsonLdScript) }),
   component: Landing,
 })
