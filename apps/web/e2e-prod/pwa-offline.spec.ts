@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * The installable offline app, against the production build (the service worker is registered only there).
@@ -151,6 +153,86 @@ test('installs, plays Four in a Row offline from the cache, unrated, and nothing
   await page.waitForTimeout(5000)
   expect(sent, 'match start, finish or ticket calls for Four in a Row').toEqual([])
   await boardCount(page)
+})
+
+/** Server function POSTs that read a page's data. The viewer probe and ticket calls carry a game in their body; a page loader read carries none. */
+function trackPageReads(page: Page): string[] {
+  const reads: string[] = []
+  page.on('request', (r) => {
+    if (!r.url().includes('/_serverFn')) return
+    let data: { game?: unknown } | null = null
+    try {
+      const body = JSON.parse(r.postData() ?? '') as { data?: { game?: unknown } } | null
+      data = body?.data ?? (body as { game?: unknown } | null)
+    } catch { /* no JSON body: a plain read */ }
+    if (data && data.game !== undefined) return
+    if (r.headers()['content-type']?.includes('multipart/form-data')) return
+    reads.push(r.url())
+  })
+  return reads
+}
+
+test('pages reloaded offline from the saved copy say Offline, /play still starts a Four in a Row match, and both pages read their score and record again when the connection returns', async ({ page, context }) => {
+  test.setTimeout(240_000)
+  await context.addInitScript(() => {
+    localStorage.setItem('duelwise.welcomed', '1')
+    for (const g of ['chess', 'four', 'holdem', 'word', 'fighter', 'arena', 'fleet', 'slack', 'penalty', 'puck']) localStorage.setItem(`duelwise.how-to-play.${g}`, 'seen')
+  })
+  await boardCount(page)
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 60_000 }).toBe(true)
+  expect(await page.evaluate(async () => !!(await caches.match('/play')))).toBe(true)
+  await page.goto(FOUR)
+  await expect(page.getByTestId('four-setup')).toBeVisible()
+  await page.waitForTimeout(3000)
+
+  await context.setOffline(true)
+  const reads = trackPageReads(page)
+  for (const path of ['/', '/play']) {
+    await page.goto(path)
+    await page.reload()
+    const chalk = page.getByTestId('house-chalk').first()
+    await expect(chalk).toHaveAttribute('data-state', 'offline', { timeout: 30_000 })
+    await expect(chalk).toContainText('Offline')
+    if (path === '/play') {
+      // /play opens offline and a Four in a Row match starts from it.
+      await expect(page.getByTestId('error-fallback')).toHaveCount(0)
+      await page.getByRole('link', { name: /Four in a Row/ }).first().click()
+      await expect(page.getByTestId('four-setup')).toBeVisible()
+      await page.getByRole('radio', { name: /Easy/ }).check()
+      await page.getByRole('button', { name: 'Start match' }).click()
+      await expect(page.getByTestId('four-board')).toBeVisible()
+      await page.goto('/play')
+      await expect(page.getByTestId('house-chalk').first()).toHaveAttribute('data-state', 'offline', { timeout: 30_000 })
+    }
+    // Back online without leaving the page: the loader reads again and the chalk leaves Offline.
+    const before = reads.length
+    // The page has seen the connection go (its chip shows) before it comes back, so the reconnect is a real offline to online change.
+    await expect(page.getByTestId('offline-chip')).toBeVisible({ timeout: 30_000 })
+    await context.setOffline(false)
+    await expect.poll(() => reads.length, { timeout: 40_000, message: `${path} read its data again on reconnect` }).toBeGreaterThan(before)
+    await expect(page.getByTestId('house-chalk').first()).not.toHaveAttribute('data-state', 'offline', { timeout: 40_000 })
+    await expect(page.getByTestId('house-chalk').first()).toHaveAttribute('data-state', /counts|opening/)
+    await context.setOffline(true)
+  }
+  await context.setOffline(false)
+})
+
+test('the built client names agent versions from the registry, not the v1 fallback', async ({ page }) => {
+  const registry = (game: string) => JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'agents', 'registry', `${game}.json`), 'utf8')) as { champion?: string; levels: Record<string, { version?: string }> }
+  const four = registry('four')
+  // The check only means something for a game whose champion differs from the fallback.
+  expect(four.champion).toBeTruthy()
+  expect(four.champion).not.toBe('v1')
+  const scripts: string[] = []
+  page.on('response', (r) => { if (r.request().resourceType() === 'script' && r.url().includes('/assets/')) scripts.push(r.url()) })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const bodies = await Promise.all(scripts.map(async (u) => (await page.request.get(u)).text()))
+  const entry = bodies.find((b) => b.includes('registry/four.json'))
+  expect(entry, 'a shipped script carries the registry champion map').toBeTruthy()
+  // bundle-version.ts: named-import reads of `champion` and `levels` from every registry file, keyed by path.
+  expect(entry).toContain(`registry/four.json":\`${four.champion}\``)
+  expect(entry).toMatch(new RegExp(`easy:\\{version:\`${four.levels.easy!.version}\``))
 })
 
 test('Glasscut installs for offline and a whole Practice match plays from the cache: valid record, nothing rated, nothing queued, nothing sent', async ({ page, context }) => {
