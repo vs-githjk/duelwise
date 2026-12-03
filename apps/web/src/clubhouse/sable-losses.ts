@@ -25,7 +25,11 @@ export function makeLossReader(fetchRows: () => Promise<OpponentRecord[]>, now: 
           losses = r && r.wins + r.losses > 0 ? r.losses : null
           return losses
         })
-        .catch(() => losses)
+        .catch(() => {
+          // A failed read must not quote an old count: clear to the neutral wording, and try again on the next ask.
+          losses = null
+          return null
+        })
         .finally(() => {
           inflight = null
         })
