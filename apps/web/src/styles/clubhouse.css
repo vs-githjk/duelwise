@@ -169,10 +169,6 @@ a.club-tbl:hover .club-tag { box-shadow: var(--club-plate), 0 0 0 2px var(--acti
 .club-extras { display: grid; gap: 8px; justify-items: center; }
 /* one quiet row of links to the pages about the AI in each game, on a strip of wood */
 .club-meetrow { position: relative; z-index: 2; background: linear-gradient(180deg, rgba(120, 72, 30, 0.28) 0 1px, rgba(255, 244, 214, 0.5) 1px 2px, transparent 2px), var(--club-wood); padding: 12px 14px 14px; display: grid; }
-.club-meet { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; padding: 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--club-plate); font: 500 13px/1.2 var(--font-sans); color: var(--muted); }
-.club-meet span { flex: none; padding: 0 6px; }
-.club-meet a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--club-action-deep); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-.club-meet a:hover { color: var(--action); }
 
 /* the featured table: the opponent seated, the game on the table, a plate with Play */
 .club-seatcard { position: relative; display: block; width: 100%; aspect-ratio: 390 / 196; max-height: 460px; overflow: hidden; background: var(--club-wall); }
@@ -324,7 +320,6 @@ a.club-tbl:hover .club-tag { box-shadow: var(--club-plate), 0 0 0 2px var(--acti
   .club-tag i { font-size: 13px; }
   .club-place { font-size: 13px; left: 4px; top: -10px; padding: 3px 10px 3px 3px; gap: 6px; }
   .club-place img { width: 26px; height: 26px; }
-  .club-meet { font-size: 14px; justify-self: center; }
   .club-notice.club-narrowonly { display: none; }
 }
 @media (min-width: 1100px) {

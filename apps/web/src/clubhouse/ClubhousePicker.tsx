@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
-import { PRODUCT, type GameId, type Level } from '@duelwise/core/src/product'
+import { type GameId, type Level } from '@duelwise/core/src/product'
 import type { CardData } from '../server/landing-fns'
 import type { MyRecord } from '../server/landing'
 import type { OpponentRecord } from '../server/board'
@@ -134,16 +133,6 @@ export function ClubhousePicker({ cards, records, mine = null, signedIn = false,
           </ul>
           {extras ? <div className="club-extras">{extras}</div> : null}
         </div>
-      </div>
-      <div className="club-meetrow">
-        <nav className="club-meet" aria-label="Meet the AI behind each game" data-testid="meet-the-ai">
-          <span>Meet the AI behind each game</span>
-          {cards.map((c) => (
-            <Link key={c.game} to="/agents/$game" params={{ game: PRODUCT.games[c.game].slug }} data-testid={`ai-link-${c.game}`}>
-              {PRODUCT.games[c.game].displayName}
-            </Link>
-          ))}
-        </nav>
       </div>
     </div>
   )
