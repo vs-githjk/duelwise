@@ -2,6 +2,7 @@ import { expect, mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardData } from '../server/landing-fns'
 import { HouseChalk } from './Chalk'
+import { BigChalk } from '../routes/index'
 
 // A plain anchor stands in for the router's Link.
 mock.module('@tanstack/react-router', () => ({
@@ -124,4 +125,21 @@ test('the landing "How the AI learns" closing line comes in as data, so the page
   const { HowItLearns } = await import('../components/HowItLearns')
   const html = renderToStaticMarkup(<HowItLearns closing="Closing line from the server." />)
   expect(html).toContain('Closing line from the server.')
+})
+
+const visible = (html: string) => html.replace(/aria-label="[^"]*"/g, '')
+
+test('R5: a draws-only window says "No wins counted yet" in visible text on the house chalk, not zeros', () => {
+  const html = visible(renderToStaticMarkup(<HouseChalk records={[{ wins: 0, losses: 0, draws: 2 }]} />))
+  expect(html).toContain('No wins counted yet')
+  expect(html).not.toContain('Agents')
+  const decisive = visible(renderToStaticMarkup(<HouseChalk records={[{ wins: 1, losses: 0, draws: 0 }]} />))
+  expect(decisive).not.toContain('No wins counted yet')
+})
+
+test('R5: a draws-only window says "No wins counted yet" in visible text on the landing chalk', () => {
+  const html = visible(renderToStaticMarkup(<BigChalk records={[{ level: 'easy', wins: 0, losses: 0, draws: 3 }]} scoresOk />))
+  expect(html).toContain('No wins counted yet')
+  const decisive = visible(renderToStaticMarkup(<BigChalk records={[{ level: 'easy', wins: 2, losses: 1, draws: 0 }]} scoresOk />))
+  expect(decisive).not.toContain('No wins counted yet')
 })

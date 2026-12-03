@@ -26,8 +26,14 @@ export function HouseChalk({ records, offline = false, unavailable = false, num 
       ) : state === 'counts' ? (
         <>
           <span>{SCORE_TITLE}</span>
-          <b>Agents {show(score.agents)}</b>
-          <b>Humans {show(score.humans)}</b>
+          {none ? (
+            <b>No wins counted yet</b>
+          ) : (
+            <>
+              <b>Agents {show(score.agents)}</b>
+              <b>Humans {show(score.humans)}</b>
+            </>
+          )}
         </>
       ) : (
         <b>Opening week</b>

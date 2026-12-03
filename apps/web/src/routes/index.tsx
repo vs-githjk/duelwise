@@ -27,7 +27,7 @@ function Face({ level }: { level: (typeof LEVELS)[number] }) {
 }
 
 /** The house chalkboard, per opponent: how often people beat each one over the 30 days, and the same two totals as the hall's board. */
-function BigChalk({ records, scoresOk }: { records: OpponentRecord[]; scoresOk: boolean }) {
+export function BigChalk({ records, scoresOk }: { records: OpponentRecord[]; scoresOk: boolean }) {
   const offline = !useOnline()
   const score = houseScore(records)
   const state = chalkState(score, offline, !scoresOk)
@@ -55,14 +55,20 @@ function BigChalk({ records, scoresOk }: { records: OpponentRecord[]; scoresOk: 
           )
         })}
       </ul>
-      <div className="club-totals">
-        <span>
-          Humans <em data-testid="chalk-count">{n(score.humans)}</em>
-        </span>
-        <span>
-          Agents <em data-testid="chalk-count">{n(score.agents)}</em>
-        </span>
-      </div>
+      {score.agents + score.humans === 0 ? (
+        <div className="club-totals">
+          <span data-testid="chalk-none">No wins counted yet</span>
+        </div>
+      ) : (
+        <div className="club-totals">
+          <span>
+            Humans <em data-testid="chalk-count">{n(score.humans)}</em>
+          </span>
+          <span>
+            Agents <em data-testid="chalk-count">{n(score.agents)}</em>
+          </span>
+        </div>
+      )}
     </div>
   )
 }
