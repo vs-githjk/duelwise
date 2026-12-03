@@ -11,7 +11,7 @@ import { pageHead } from '../lib/site-meta'
 import { PAGE_SEO } from '../lib/seo-pages'
 import { homeJsonLd, jsonLdScript } from '../lib/structured-data'
 import { getLandingData } from '../server/landing-fns'
-import { readKeepingLast, type LastGood } from '../lib/last-good'
+import { readKeepingLast, seedLastGood, type LastGood } from '../lib/last-good'
 import type { OpponentRecord } from '../server/board'
 
 /** The last landing data this browser tab read, so a refresh on a flapping link (OfflineChip invalidates on reconnect) keeps the page instead of showing the offline error screen. */
@@ -79,6 +79,8 @@ export function BigChalk({ records, scoresOk }: { records: OpponentRecord[]; sco
 
 function Landing() {
   const data = Route.useLoaderData()
+  // A direct load hydrates from the server's loader data and the browser loader never runs, so keep that as the last good answer (browser only).
+  seedLastGood(lastLanding, data)
   return (
     <div className="club-bleed club-home">
       <ClubhouseHero records={data.records} scoresOk={data.scoresOk} />

@@ -217,6 +217,22 @@ test.describe('landing', () => {
     const size = await record.locator('.club-medal').first().boundingBox()
     expect(size!.width).toBeGreaterThanOrEqual(32)
   })
+
+  test('a landing opened directly keeps its page when the refresh on reconnect fails (a flapping link), never the offline error screen', async ({ page, context }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByTestId('landing-chalk')).toBeVisible()
+    await context.setOffline(true)
+    await expect(page.getByTestId('offline-chip')).toBeVisible({ timeout: 30_000 })
+    // The link comes back, but the server reads the reconnect makes still fail.
+    let aborted = 0
+    await page.route('**/_serverFn/**', (route) => { aborted++; return route.abort('internetdisconnected') })
+    await context.setOffline(false)
+    await expect.poll(() => aborted, { timeout: 40_000 }).toBeGreaterThan(0)
+    await page.waitForTimeout(1500)
+    await expect(page.getByTestId('offline-state')).toHaveCount(0)
+    await expect(page.getByTestId('landing-chalk')).toBeVisible()
+  })
 })
 
 test.describe('welcome: the name is asked once, at the first Step in', () => {
