@@ -120,10 +120,10 @@ export function ClubhouseHero({ records, scoresOk = true }: { records: OpponentR
                   style={{ '--i': i, '--sx': sp[0], '--sy': sp[1], '--wx': sw[0], '--wy': sw[1] } as React.CSSProperties}
                   data-testid={`fighter-${level}`}
                   onClick={() => say(level)}
-                  aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. ${beatenLabel(r!.losses)} by people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. ${offline ? 'Scores are offline.' : 'No matches yet.'}`}
+                  aria-label={has ? `${p.name}, ${LEVEL_LABEL[level]}. ${beatenLabel(r!.losses)} by people in 30 days.` : `${p.name}, ${LEVEL_LABEL[level]}. ${offline ? 'Scores are offline.' : scoresOk ? 'No matches yet.' : ''}`.trim()}
                 >
                   <b>{p.name}</b>
-                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? beatenLabel(r!.losses).replace(' ', '\n') : offline ? 'Scores are offline' : 'No matches yet'}</i>
+                  <i data-testid={`fighter-record-${level}`} className={has ? undefined : 'sr-only'}>{has ? beatenLabel(r!.losses).replace(' ', '\n') : offline ? 'Scores are offline' : scoresOk ? 'No matches yet' : ''}</i>
                 </button>
               )
             })}

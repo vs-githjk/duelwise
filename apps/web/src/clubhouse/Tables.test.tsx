@@ -111,3 +111,11 @@ test('game names are real h3 headings on the landing tables and the picker table
   expect(featured).toMatch(/<h3[^>]*>[^<]+<\/h3>/)
   expect(featured).not.toContain('role="heading"')
 })
+
+test('a failed score read leaves the plates as plain names: no "No matches yet", no count', () => {
+  const html = renderToStaticMarkup(<ClubhouseHero records={[]} scoresOk={false} />)
+  expect(html).not.toContain('No matches yet')
+  expect(html).toContain('Marlow, ')
+  const ok = renderToStaticMarkup(<ClubhouseHero records={[]} />)
+  expect(ok).toContain('No matches yet')
+})
