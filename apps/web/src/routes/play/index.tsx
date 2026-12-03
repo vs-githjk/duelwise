@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, createFileRoute, getRouteApi, useRouter } from '@tanstack/react-router'
 import type { GameId } from '@duelwise/core/src/product'
 import { ClubhousePicker } from '../../clubhouse/ClubhousePicker'
 import { PendingBar } from '../../components/PendingBar'
@@ -56,6 +56,13 @@ function PlayIndex() {
   const viewer = root.useLoaderData()
   // The connection as the browser sees it now: a page reloaded from the saved copy with no connection shows Offline, never an old or empty score.
   const online = useOnline()
+  // A page opened with no connection keeps its empty dashboard; when the connection comes back, read the dashboard again so the score and the player's record replace the fallback.
+  const router = useRouter()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online && !wasOnline.current && firstOffline && !slow) void router.invalidate()
+    wasOnline.current = online
+  }, [online, firstOffline, slow, router])
   const [gate, setGate] = useWelcomeGate()
   // While the browser is still being read ('checking') the picker renders as it will for a returning player, so the server's HTML carries the H1 and a real link to every game for crawlers.
   // A first-time visitor gets the welcome as a cover over the picker, not instead of it: the server's picker never visibly swaps for another page, and its links stay for crawlers.

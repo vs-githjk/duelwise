@@ -215,6 +215,26 @@ test.describe('the Clubhouse', () => {
     await expect(chalk).not.toHaveAttribute('data-state', 'offline', { timeout: 40_000 })
   })
 
+  test('/play reached by client navigation while offline: the board leaves Offline when the connection returns without leaving the page', async ({ page, context }) => {
+    await page.setViewportSize({ width: 1366, height: 657 })
+    // Open /play online (its code is loaded), tap to the landing by the header link, then lose the connection and go Back:
+    // that is a client navigation to /play with no connection, so its dashboard read fails and the page opens in the offline state.
+    await page.goto('/play')
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('banner').getByRole('link', { name: 'Duelwise' }).first().click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByTestId('club-scene')).toHaveAttribute('data-phase', 'open', { timeout: 15_000 })
+    await page.waitForLoadState('networkidle')
+    await context.setOffline(true)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/play$/)
+    const chalk = page.getByTestId('clubhouse-picker').getByTestId('house-chalk')
+    await expect(chalk).toHaveAttribute('data-state', 'offline', { timeout: 30_000 })
+    await context.setOffline(false)
+    await expect(chalk).not.toHaveAttribute('data-state', 'offline', { timeout: 40_000 })
+    await expect(page.getByTestId('dash-offline-note')).toHaveCount(0, { timeout: 40_000 })
+  })
+
   test('/play is one room at 1366 x 657: no sticky side room, the next table, the record and the first row of tables are all on the first screen', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 657 })
     await page.goto('/play')
