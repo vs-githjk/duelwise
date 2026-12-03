@@ -5,6 +5,7 @@ import { HouseChalk } from './Chalk'
 
 // A plain anchor stands in for the router's Link.
 mock.module('@tanstack/react-router', () => ({
+  useRouterState: () => '/',
   Link: ({ to, params, children, ...rest }: { to: string; params?: Record<string, string>; children: unknown } & Record<string, unknown>) => (
     <a href={params ? to.replace('$game', params.game!) : to} {...(rest as object)}>
       {children as never}
@@ -15,6 +16,7 @@ mock.module('@tanstack/react-router', () => ({
 mock.module('./published', () => ({ publishedLevels: () => new Set(['easy', 'medium', 'hard', 'champion']) }))
 const { Featured, Table } = await import('./Tables')
 const { ClubRecord } = await import('./ClubRecord')
+const { ClubhouseHero } = await import('./ClubhouseHero')
 const { InfoTable } = await import('./InfoTable')
 
 const card = (measured: number): CardData => ({ game: 'chess', version: null, measured, promotedAt: null, parent: null, championPublished: false, note: '', learnsFromHumans: false })
@@ -88,4 +90,13 @@ test('C4: a signed-in player whose record failed to load sees Record unavailable
   expect(html).not.toContain('guest')
   const guest = renderToStaticMarkup(<ClubRecord mine={null} games={['chess', 'four']} />)
   expect(guest).toContain('Sign in')
+})
+
+test('C9: with a decisive result the plate reads "Beaten once" on two lines and its spoken name has one space', () => {
+  const html = renderToStaticMarkup(<ClubhouseHero records={[{ level: 'easy', wins: 4, losses: 1, draws: 0 }, { level: 'champion', wins: 2, losses: 11, draws: 0 }]} />)
+  expect(html).toMatch(/data-testid="fighter-record-easy"[^>]*>Beaten\nonce</)
+  expect(html).toContain('Beaten once by people in 30 days.')
+  expect(html).toMatch(/data-testid="fighter-record-champion"[^>]*>Beaten\n11 times</)
+  // The e2e's one-line wording matches either the two-line plate or a one-line name.
+  expect('Beaten\nonce').toMatch(/^(No matches yet|Not beaten yet|Beaten\s+once|Beaten\s+[\d,]+\s+times)$/)
 })

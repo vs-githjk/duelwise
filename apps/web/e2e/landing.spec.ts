@@ -56,7 +56,7 @@ test.describe('landing', () => {
       // A record shows only once people have played that opponent; an empty store says so instead of showing zeros.
       // The name plates in the club room show how often each opponent lost to people (the stylesheet hides nothing; a plate is a real button).
       // One wording for an opponent's count everywhere: beaten N times.
-      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|Not beaten yet|Beaten once|Beaten [\d,]+ times)$/)
+      await expect(page.getByTestId(`fighter-record-${level}`)).toHaveText(/^(No matches yet|Not beaten yet|Beaten\s+once|Beaten\s+[\d,]+\s+times)$/)
     }
     // "Step in" opens the pick-your-game grid, never one game.
     const stepIn = page.getByTestId('step-in')
