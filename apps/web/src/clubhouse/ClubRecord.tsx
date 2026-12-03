@@ -7,7 +7,7 @@ import { dayLabel, localDays, type LocalDay } from '../lib/local-days'
 import { personaFor } from '../personas'
 import { Medals } from './Medals'
 import { publishedLevels } from './published'
-import { guestLine, medalCount, medalStates, memberSummary, pathBeaten, recordKind, resultChip, type RecordKind } from './record'
+import { beatenIn, guestLine, medalCount, medalStates, memberSummary, pathBeaten, recordKind, resultChip, type RecordKind } from './record'
 
 const OUTCOME = { human: 'Win', ai: 'Loss', draw: 'Draw' } as const
 const OUTCOME_CHIP = { human: 'w', ai: 'l', draw: 'd' } as const
@@ -58,7 +58,7 @@ function MedalBoard({ games, beaten, kind }: { games: readonly GameId[]; beaten:
   )
 }
 
-function MemberRow({ game, mine }: { game: GameId; mine: MyRecord }) {
+function MemberRow({ game, mine, browser }: { game: GameId; mine: MyRecord; browser: Record<string, Level[]> }) {
   const r = mine.ratings.find((x) => x.game === game)
   const g: MyGameStats | undefined = mine.perGame.find((x) => x.game === game)
   const chip = g ? resultChip(g) : null
@@ -67,7 +67,7 @@ function MemberRow({ game, mine }: { game: GameId; mine: MyRecord }) {
       <b>
         <GameLink game={game} />
       </b>
-      <Medals states={medalStates(g?.beaten ?? [], publishedLevels(game))} />
+      <Medals states={medalStates(beatenIn(game, mine, browser), publishedLevels(game))} />
       <span className="club-stat">
         {r ? (
           <span className="club-elo" aria-label={`Elo ${r.elo}`}>
@@ -118,7 +118,7 @@ function Days({ activity }: { activity: string[] }) {
 }
 
 function MemberBody({ mine, games, browser }: { mine: MyRecord; games: readonly GameId[]; browser: Record<string, Level[]> }) {
-  const played = Array.from(new Set([...mine.ratings.map((r) => r.game), ...mine.perGame.map((g) => g.game)]))
+  const played = Array.from(new Set([...mine.ratings.map((r) => r.game), ...mine.perGame.map((g) => g.game), ...games.filter((g) => (browser[g]?.length ?? 0) > 0)]))
   return (
     <div className="club-recbody member" data-testid="my-record">
       <div className="club-recfold">
@@ -131,7 +131,7 @@ function MemberBody({ mine, games, browser }: { mine: MyRecord; games: readonly 
           <>
             <ul className="club-rows">
               {played.slice(0, SHOWN).map((g) => (
-                <MemberRow key={g} game={g} mine={mine} />
+                <MemberRow key={g} game={g} mine={mine} browser={browser} />
               ))}
             </ul>
             {played.length > SHOWN ? (
@@ -139,7 +139,7 @@ function MemberBody({ mine, games, browser }: { mine: MyRecord; games: readonly 
                 <summary>All games</summary>
                 <ul className="club-rows">
                   {played.slice(SHOWN).map((g) => (
-                    <MemberRow key={g} game={g} mine={mine} />
+                    <MemberRow key={g} game={g} mine={mine} browser={browser} />
                   ))}
                 </ul>
               </details>
@@ -177,13 +177,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count.toLoca
  * A guest: the medals this browser remembers, with one quiet line about signing in. A new guest: the same board, empty, saying where to start.
  * On a phone it is one brass-plated strip that opens.
  */
-export function ClubRecord({ mine, games }: { mine: MyRecord | null; games: readonly GameId[] }) {
+export function ClubRecord({ mine, games, signedIn = false }: { mine: MyRecord | null; games: readonly GameId[]; signedIn?: boolean }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const browser = useBrowserMedals(games)
-  const medals = mine ? memberSummary(mine).medals : medalCount(Object.values(browser))
-  const kind = recordKind(Boolean(mine), medals)
-  const sum = mine ? memberSummary(mine) : null
+  const medals = mine ? memberSummary(mine, browser).medals : medalCount(Object.values(browser))
+  // A signed-in player whose record could not be read is neither a guest nor new: the board says so and offers no sign-in.
+  const broken = signedIn && !mine
+  const kind = recordKind(Boolean(mine) || signedIn, medals)
+  const sum = mine ? memberSummary(mine, browser) : null
   return (
     <section className="club-rec" aria-label="Your record" data-testid="club-record" data-kind={kind} data-open={open ? 'true' : 'false'}>
       <div className="club-recin">
@@ -195,6 +197,8 @@ export function ClubRecord({ mine, games }: { mine: MyRecord | null; games: read
                 <b>{plural(sum.medals, 'medal')}</b> · {sum.windowed ? `last ${sum.windowed} matches` : plural(sum.matches, 'match', 'matches')}
                 {sum.best ? <span className="club-wideonly"> · {sum.best}</span> : null}
               </>
+            ) : broken ? (
+              <span>Record unavailable right now</span>
             ) : kind === 'guest' ? (
               <>
                 <b>{plural(medals, 'medal')}</b> · <span className="club-wideonly">saved in this browser</span>
@@ -214,6 +218,10 @@ export function ClubRecord({ mine, games }: { mine: MyRecord | null; games: read
         <div id={id} className="club-recdrop">
           {mine ? (
             <MemberBody mine={mine} games={games} browser={browser} />
+          ) : broken ? (
+            <div className="club-recfold">
+              <p className="club-empty" data-testid="record-unavailable">Record unavailable. Your matches are safe; try again in a moment.</p>
+            </div>
           ) : (
             <div className="club-recfold">
               <MedalBoard games={games} beaten={browser} kind={kind} />

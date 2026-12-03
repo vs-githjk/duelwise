@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import type { GameId } from '@duelwise/core/src/product'
 import { ClubhousePicker } from '../../clubhouse/ClubhousePicker'
 import { PendingBar } from '../../components/PendingBar'
@@ -12,6 +12,8 @@ import { dashboardNote, loadDashboard } from '../../lib/dashboard-fallback'
 import { registryFor } from '../../lib/registries'
 import { pageHead } from '../../lib/site-meta'
 import { PAGE_SEO } from '../../lib/seo-pages'
+
+const root = getRouteApi('__root__')
 
 export const Route = createFileRoute('/play/')({
   loader: async () => {
@@ -51,6 +53,7 @@ function PlayIndex() {
   const offline = got ? false : firstOffline
   const note = dashboardNote({ offline, slow: Boolean(slow) })
   const mine = dash.mine
+  const viewer = root.useLoaderData()
   // The connection as the browser sees it now: a page reloaded from the saved copy with no connection shows Offline, never an old or empty score.
   const online = useOnline()
   const [gate, setGate] = useWelcomeGate()
@@ -71,6 +74,7 @@ function PlayIndex() {
       cards={dash.cards}
       records={dash.records}
       mine={mine}
+      signedIn={Boolean(viewer.user)}
       offline={offline || !online}
       unavailable={!dash.scoresOk}
       note={note ?? (online ? null : dashboardNote({ offline: true, slow: false }))}

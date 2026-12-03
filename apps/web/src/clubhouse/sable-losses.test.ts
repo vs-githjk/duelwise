@@ -3,8 +3,8 @@ import type { OpponentRecord } from '../server/board'
 import { makeLossReader } from './sable-losses'
 
 const rows = (wins: number, losses: number): OpponentRecord[] => [
-  { level: 'easy', wins: 9, losses: 9 },
-  { level: 'champion', wins, losses },
+  { level: 'easy', wins: 9, losses: 9, draws: 0 },
+  { level: 'champion', wins, losses, draws: 0 },
 ]
 
 test('Sable: a quiet month clears the cached loss count instead of repeating last month\'s number', async () => {

@@ -3,13 +3,14 @@ import type { MyGameStats, MyRecord } from '../server/landing'
 import { personaFor } from '../personas'
 import { LEVELS_ORDER } from './data'
 
-/** One medal per opponent per game: won, the next one to win, not yet, or in training (no measured strength, so nothing to win yet). */
+/** One medal per opponent per game: won, the next one to win, not yet, or in training (no measured strength, so nothing to win yet, unless it was already beaten). */
 export type MedalState = 'won' | 'next' | 'open' | 'shut'
 
 /** The four medals of one game, Pip to Sable. `published` holds the levels with a measured strength. */
 export function medalStates(beaten: readonly Level[], published: ReadonlySet<Level>): MedalState[] {
   const next = LEVELS_ORDER.find((l) => published.has(l) && !beaten.includes(l))
-  return LEVELS_ORDER.map((l) => (!published.has(l) ? 'shut' : beaten.includes(l) ? 'won' : l === next ? 'next' : 'open'))
+  // A clear stays earned even while its level is back in training; only an unbeaten level without a measured strength is shut.
+  return LEVELS_ORDER.map((l) => (beaten.includes(l) ? 'won' : !published.has(l) ? 'shut' : l === next ? 'next' : 'open'))
 }
 
 /** The stops this browser has cleared, in level order. */
@@ -45,6 +46,17 @@ export function bestBeat(perGame: ReadonlyArray<Pick<MyGameStats, 'game' | 'best
   return top
 }
 
+/**
+ * The levels a game's medals show as won: what the member's recent matches cleared plus this browser's lifetime path
+ * (the picker merges the server's whole history into it), so a clear older than the newest-200 window stays earned and a
+ * new account on a browser with medals counts them. Level order.
+ */
+export function beatenIn(game: GameId, mine: MyRecord | null, browser: Readonly<Record<string, readonly Level[]>>): Level[] {
+  const server = mine?.perGame.find((g) => g.game === game)?.beaten ?? []
+  const local = browser[game] ?? []
+  return LEVELS_ORDER.filter((l) => server.includes(l) || local.includes(l))
+}
+
 export interface MemberSummary {
   medals: number
   matches: number
@@ -53,10 +65,11 @@ export interface MemberSummary {
   /** Set when the totals cover only the newest N matches. */
   windowed: number | null
 }
-export function memberSummary(mine: MyRecord): MemberSummary {
+export function memberSummary(mine: MyRecord, browser: Readonly<Record<string, readonly Level[]>> = {}): MemberSummary {
   const best = bestBeat(mine.perGame)
+  const games = new Set<GameId>([...mine.perGame.map((g) => g.game), ...(Object.keys(browser) as GameId[])])
   return {
-    medals: medalCount(mine.perGame.map((g) => g.beaten)),
+    medals: medalCount([...games].map((g) => beatenIn(g, mine, browser))),
     matches: mine.perGame.reduce((n, g) => n + g.total, 0),
     best: best ? `best: beat ${personaFor(best.level).name} at ${PRODUCT.games[best.game].displayName}` : null,
     windowed: mine.window,

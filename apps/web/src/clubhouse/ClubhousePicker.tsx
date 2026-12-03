@@ -15,9 +15,9 @@ import { floorCols, seatOrder } from './floor'
 import { publishedLevels } from './published'
 
 /** The opponent each table shows: the one the player faces next (from the path in this browser), else the first level with a measured strength. `fresh` is true once the browser is read and no stop is cleared anywhere. */
-function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: boolean } {
+function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: boolean; ready: boolean } {
   const initial = Object.fromEntries(games.map((g) => [g, LEVELS_LIST.find((l) => publishedLevels(g).has(l)) ?? 'easy'])) as Record<string, Level>
-  const [state, setState] = useState<{ waiting: Record<string, Level>; fresh: boolean }>({ waiting: initial, fresh: false })
+  const [state, setState] = useState<{ waiting: Record<string, Level>; fresh: boolean; ready: boolean }>({ waiting: initial, fresh: false, ready: false })
   useEffect(() => {
     const read = () => {
       let any = false
@@ -30,7 +30,7 @@ function useWaiting(games: GameId[]): { waiting: Record<string, Level>; fresh: b
           return [g, up ?? first]
         }),
       ) as Record<string, Level>
-      setState({ waiting, fresh: !any })
+      setState({ waiting, fresh: !any, ready: true })
     }
     read()
     window.addEventListener(PROGRESS_EVENT, read)
@@ -68,6 +68,8 @@ export interface ClubhousePickerProps {
   cards: CardData[]
   /** Each opponent's wins and losses against people over 30 days: the same records the landing's chalkboard shows. */
   records: OpponentRecord[]
+  /** True for a signed-in player, even when `mine` could not be read. */
+  signedIn?: boolean
   /** The signed-in player's record; null for a guest, whose record is read from this browser. */
   mine?: MyRecord | null
   /** The scores could not be read (no connection, or the dashboard did not answer), so the chalkboard says Offline instead of Opening week. */
@@ -85,11 +87,11 @@ export interface ClubhousePickerProps {
  * The floor: every other table on the rug in balanced rows, each with a place card for who is waiting. Every table is a real link to its game page,
  * so crawlers and keyboards get them with no script.
  */
-export function ClubhousePicker({ cards, records, mine = null, offline = false, unavailable = false, extras, note }: ClubhousePickerProps) {
-  const { waiting, fresh } = useWaiting(cards.map((c) => c.game))
+export function ClubhousePicker({ cards, records, mine = null, signedIn = false, offline = false, unavailable = false, extras, note }: ClubhousePickerProps) {
+  const { waiting, fresh, ready } = useWaiting(cards.map((c) => c.game))
   const next = mine?.nextChallenge ?? null
   const hero = cards.find((c) => c.game === next?.game) ?? cards.find((c) => c.game === 'four') ?? cards[0]
-  const heroLevel: Level = hero ? (next && next.game === hero.game ? next.level : (waiting[hero.game] ?? 'easy')) : 'easy'
+  const heroLevel: Level = hero ? (next && next.game === hero.game && !ready ? next.level : (waiting[hero.game] ?? 'easy')) : 'easy'
   const rest = seatOrder(cards.filter((c) => c !== hero).map((card) => ({ card, level: waiting[card.game] ?? ('easy' as Level) })))
   return (
     <div className="club-bleed club-pick" data-testid="clubhouse-picker">
@@ -105,7 +107,7 @@ export function ClubhousePicker({ cards, records, mine = null, offline = false, 
             </div>
           ) : null}
           <div className="club-recslot">
-            <ClubRecord mine={mine} games={cards.map((c) => c.game)} />
+            <ClubRecord mine={mine} signedIn={signedIn || Boolean(mine)} games={cards.map((c) => c.game)} />
           </div>
         </div>
       </div>

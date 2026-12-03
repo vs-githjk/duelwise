@@ -123,8 +123,8 @@ describe('opponent records', () => {
     await put({ who: a, level: 'easy', win: false })
     await put({ who: a, level: 'champion', when: days(45) })
     const rec = await getOpponentRecords(db, NOW)
-    expect(rec.find((r) => r.level === 'easy')).toEqual({ level: 'easy', wins: 2, losses: 1 })
-    expect(rec.find((r) => r.level === 'champion')).toEqual({ level: 'champion', wins: 0, losses: 0 })
+    expect(rec.find((r) => r.level === 'easy')).toEqual({ level: 'easy', wins: 2, losses: 1, draws: 0 })
+    expect(rec.find((r) => r.level === 'champion')).toEqual({ level: 'champion', wins: 0, losses: 0, draws: 0 })
   })
 })
 

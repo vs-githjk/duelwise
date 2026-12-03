@@ -11,7 +11,10 @@ mock.module('@tanstack/react-router', () => ({
     </a>
   ),
 }))
+// The bundled registry reads its files with a Vite-only glob; the record test only needs every level measured.
+mock.module('./published', () => ({ publishedLevels: () => new Set(['easy', 'medium', 'hard', 'champion']) }))
 const { Featured, Table } = await import('./Tables')
+const { ClubRecord } = await import('./ClubRecord')
 const { InfoTable } = await import('./InfoTable')
 
 const card = (measured: number): CardData => ({ game: 'chess', version: null, measured, promotedAt: null, parent: null, championPublished: false, note: '', learnsFromHumans: false })
@@ -68,12 +71,21 @@ test('C1: the house chalk says Scores unavailable for a failed read, Opening wee
   const failed = renderToStaticMarkup(<HouseChalk records={[]} unavailable />)
   expect(failed).toContain('Scores unavailable')
   expect(failed).not.toContain('Opening week')
-  const empty = renderToStaticMarkup(<HouseChalk records={[{ level: 'easy', wins: 0, losses: 0, draws: 0 }]} />)
+  const empty = renderToStaticMarkup(<HouseChalk records={[{ wins: 0, losses: 0, draws: 0 }]} />)
   expect(empty).toContain('Opening week')
 })
 
 test('R5: a draws-only window shows the counts board, not Opening week', () => {
-  const html = renderToStaticMarkup(<HouseChalk records={[{ level: 'easy', wins: 0, losses: 0, draws: 2 }]} />)
+  const html = renderToStaticMarkup(<HouseChalk records={[{ wins: 0, losses: 0, draws: 2 }]} />)
   expect(html).not.toContain('Opening week')
   expect(html).toContain('No wins counted yet')
+})
+
+test('C4: a signed-in player whose record failed to load sees Record unavailable, never a guest board or a Sign in link', () => {
+  const html = renderToStaticMarkup(<ClubRecord mine={null} signedIn games={['chess', 'four']} />)
+  expect(html).toContain('Record unavailable')
+  expect(html).not.toContain('Sign in')
+  expect(html).not.toContain('guest')
+  const guest = renderToStaticMarkup(<ClubRecord mine={null} games={['chess', 'four']} />)
+  expect(guest).toContain('Sign in')
 })

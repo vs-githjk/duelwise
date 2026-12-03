@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Level } from '@duelwise/core/src/product'
 import type { MyRecord } from '../server/landing'
-import { bestBeat, guestLine, medalCount, medalStates, memberSummary, pathBeaten, recordKind, resultChip } from './record'
+import { beatenIn, bestBeat, guestLine, medalCount, medalStates, memberSummary, pathBeaten, recordKind, resultChip } from './record'
 
 const ALL = new Set<Level>(['easy', 'medium', 'hard', 'champion'])
 
@@ -60,4 +60,23 @@ test('the chip on a game row: a streak of two or more, else the last result', ()
   expect(resultChip({ streak: 0, lastOutcome: 'ai' })).toEqual({ kind: 'l', text: 'Last: loss' })
   expect(resultChip({ streak: 0, lastOutcome: 'draw' })).toEqual({ kind: 'd', text: 'Last: draw' })
   expect(resultChip({ streak: 0, lastOutcome: null })).toBeNull()
+})
+
+test('R3: a beaten level stays a won medal even while its level is in training, so rows and the count agree', () => {
+  expect(medalStates(['easy'], new Set<Level>(['hard']))).toEqual(['won', 'shut', 'next', 'shut'])
+  expect(medalStates(['easy', 'champion'], new Set<Level>())).toEqual(['won', 'shut', 'shut', 'won'])
+})
+
+test('C6 R4: medals are the member\'s server clears and this browser\'s lifetime path together, in level order', () => {
+  const g = game('four', ['hard'], 3)
+  expect(beatenIn('four', mine({ perGame: [g] }), { four: ['easy'] })).toEqual(['easy', 'hard'])
+  expect(beatenIn('chess', mine({ perGame: [g] }), {})).toEqual([])
+  expect(beatenIn('chess', null, { chess: ['medium'] })).toEqual(['medium'])
+  // An old Pip clear outside the newest 200 matches stays earned when the browser's path (merged from the server) has it.
+  expect(medalStates(beatenIn('four', mine({ perGame: [g] }), { four: ['easy', 'medium'] }), ALL)).toEqual(['won', 'won', 'won', 'next'])
+})
+
+test('R4: a new account on a browser with medals counts them in the summary', () => {
+  expect(memberSummary(mine(), { four: ['easy', 'medium'], chess: ['easy'] }).medals).toBe(3)
+  expect(memberSummary(mine({ perGame: [game('four', ['hard'], 3)] }), { four: ['easy'] }).medals).toBe(2)
 })
