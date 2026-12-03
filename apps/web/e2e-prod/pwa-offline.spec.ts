@@ -232,10 +232,12 @@ test('the built client names agent versions from the registry, not the v1 fallba
   expect(entry, 'a shipped script carries the registry champion map').toBeTruthy()
   // bundle-version.ts: named-import reads of `champion` and `levels` from every registry file, keyed by path.
   expect(entry).toContain(`registry/four.json":\`${four.champion}\``)
-  // The levels map entry for registry/four.json (an object, where the champion entry is a template string), up to the next registry path.
-  const levelsEntry = entry!.split('registry/four.json":{')[1]?.split('registry/')[0]
-  expect(levelsEntry, 'the levels map has an entry keyed by registry/four.json').toBeTruthy()
-  expect(levelsEntry).toMatch(new RegExp(`easy:\\{version:\`${four.levels.easy!.version}\``))
+  // The levels map entry for registry/four.json: the build keys it by path to a minified name (the champion entry is a template string), and that name's
+  // definition, an object whose first level is easy, must carry the registry's easy version.
+  const levelsName = /registry\/four\.json":([A-Za-z_$][\w$]*)[,}]/.exec(entry!)?.[1]
+  expect(levelsName, 'the levels map has an entry keyed by registry/four.json').toBeTruthy()
+  const escaped = levelsName!.replace(/\$/g, '\\$')
+  expect(entry).toMatch(new RegExp(`[,;\\s]${escaped}=\\{easy:\\{version:\`${four.levels.easy!.version}\``))
 })
 
 test('Glasscut installs for offline and a whole Practice match plays from the cache: valid record, nothing rated, nothing queued, nothing sent', async ({ page, context }) => {
