@@ -9,7 +9,6 @@ import { useOnline } from '../../components/OfflineChip'
 import { discoveredGames, extraFolders } from '../../games/registry'
 import { getDashboardData, type DashboardData } from '../../server/landing-fns'
 import { dashboardNote, loadDashboard } from '../../lib/dashboard-fallback'
-import { registryFor } from '../../lib/registries'
 import { pageHead } from '../../lib/site-meta'
 import { PAGE_SEO } from '../../lib/seo-pages'
 
@@ -26,6 +25,8 @@ export const Route = createFileRoute('/play/')({
     // In the browser the dashboard gets about 3.5 s: on a weak or missing connection the game list shows without it (Practice works offline).
     // On the server (the first load) it is awaited as before, so crawlers and a good link get the full page.
     if (typeof window === 'undefined') return { extras, dash: await getDashboardData(), offline: false, slow: false, late: undefined }
+    // The registries are large; they load with /play, not with the entry chunk every page shares.
+    const { registryFor } = await import('../../lib/registries')
     const measuredOf = (g: GameId) => (['easy', 'medium', 'hard', 'champion'] as const).filter((l) => registryFor(g)?.levels[l] && registryFor(g)?.measured[l]).length
     return { extras, ...(await loadDashboard(() => getDashboardData(), undefined, undefined, measuredOf)) }
   },

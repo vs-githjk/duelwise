@@ -4,10 +4,7 @@ import { getSessionUser } from './caller'
 import { getServerDb } from './server-db'
 import { getMyRecord, type Board, type MyRecord } from './landing'
 import { databaseParts } from './landing-data'
-import { gameRecordsTrainable, registryFor } from './stats-fns'
-import { summariseRegistry } from './stats'
 import type { OpponentRecord } from './board'
-import { howItLearnsClosing } from '../lib/honest-copy'
 import { learningStrip, tileNote, type LearningFacts } from '../lib/tile-copy'
 
 export interface CardData {
@@ -41,7 +38,16 @@ export interface LandingData {
   closing: string
 }
 
-function cards(): CardData[] {
+// The registries are loaded inside the handlers, not at the top of this file: the browser imports this file for the server-function stubs, and a static
+// import of stats-fns would put every registry file into the entry chunk of every page.
+async function registryTools() {
+  const [{ gameRecordsTrainable, registryFor }, { summariseRegistry }, { howItLearnsClosing }] = await Promise.all([import('./stats-fns'), import('./stats'), import('../lib/honest-copy')])
+  return { gameRecordsTrainable, registryFor, summariseRegistry, howItLearnsClosing }
+}
+type Tools = Awaited<ReturnType<typeof registryTools>>
+
+function cards(t: Tools): CardData[] {
+  const { registryFor, summariseRegistry, gameRecordsTrainable } = t
   return (Object.keys(PRODUCT.games) as GameId[]).map((game) => {
     const s = summariseRegistry(registryFor(game))
     const champion = s.history.find((h) => h.version === s.version)
@@ -49,11 +55,13 @@ function cards(): CardData[] {
   })
 }
 
-function closingLine(): string {
+function closingLine(t: Tools): string {
+  const { registryFor, howItLearnsClosing } = t
   return howItLearnsClosing(Object.fromEntries((Object.keys(PRODUCT.games) as GameId[]).map((g) => [g, registryFor(g)])) as Parameters<typeof howItLearnsClosing>[0])
 }
 
-function learning(cs: CardData[]): { headline: string; body: string } {
+function learning(t: Tools, cs: CardData[]): { headline: string; body: string } {
+  const { registryFor, summariseRegistry } = t
   const facts: LearningFacts[] = cs.map((c) => {
     const s = summariseRegistry(registryFor(c.game))
     const row = s.history.find((h) => h.version === s.version)
@@ -64,8 +72,9 @@ function learning(cs: CardData[]): { headline: string; body: string } {
 
 /** Everything the landing and the dashboard show: registry facts and the database's 7-day board. */
 export const getLandingData = createServerFn({ method: 'GET' }).handler(async (): Promise<LandingData> => {
-  const cs = cards()
-  return { cards: cs, ...(await databaseParts(getServerDb)), learning: learning(cs), closing: closingLine() }
+  const t = await registryTools()
+  const cs = cards(t)
+  return { cards: cs, ...(await databaseParts(getServerDb)), learning: learning(t, cs), closing: closingLine(t) }
 })
 
 export interface DashboardData extends LandingData {
@@ -74,16 +83,17 @@ export interface DashboardData extends LandingData {
 }
 
 export const getDashboardData = createServerFn({ method: 'GET' }).handler(async (): Promise<DashboardData> => {
-  const cs = cards()
+  const t = await registryTools()
+  const cs = cards(t)
   const parts = await databaseParts(getServerDb)
   let mine: MyRecord | null = null
   try {
     const user = await getSessionUser()
-    if (user) mine = await getMyRecord((await getServerDb()).db, user.id, 5, new Date(), (g) => gameRecordsTrainable(g))
+    if (user) mine = await getMyRecord((await getServerDb()).db, user.id, 5, new Date(), (g) => t.gameRecordsTrainable(g))
   } catch (e) {
     console.error('dashboard record unavailable', e)
   }
-  return { cards: cs, ...parts, learning: learning(cs), closing: closingLine(), mine }
+  return { cards: cs, ...parts, learning: learning(t, cs), closing: closingLine(t), mine }
 })
 
 /** The opponents' wins and losses against people over the window (the same cached numbers the fight card shows), for the line after a loss. */

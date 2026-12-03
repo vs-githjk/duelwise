@@ -29,6 +29,15 @@ describe('the browser copy of a registry keeps what a level card needs (A9)', ()
     const people = (JSON.parse(out) as { measured: Record<string, { people: object }> }).measured.easy!.people
     expect(Object.keys(people).sort()).toEqual(['band', 'calibrated', 'verdict'])
   })
+  test('the browser copy also blanks the model file hashes and the build commit, which only the server and the tests read, and still validates', () => {
+    for (const f of files) {
+      const full = readFileSync(join(DIR, f), 'utf8')
+      const out = JSON.parse(trimRegistryPeople(full)) as { versions: Array<{ sha256: Record<string, string> }>; measured: Record<string, { commit: string }> }
+      for (const v of out.versions) for (const h of Object.values(v.sha256)) expect(h, f).toBe('')
+      for (const m of Object.values(out.measured)) expect(m.commit, f).toBe('-')
+      expect(validateRegistry(out).ok, f).toBe(true)
+    }
+  })
   test('a registry with no people block comes through unchanged', () => {
     const reg = { game: 'x', measured: { easy: { value: 1 } } }
     expect(JSON.parse(trimRegistryPeople(JSON.stringify(reg)))).toEqual(reg)
