@@ -52,7 +52,7 @@ async function tickets(page: Page, game: string, level: string): Promise<number>
 
 async function boardCount(page: Page): Promise<number> {
   await page.goto('/')
-  // The landing chalkboard shows the 30-day human wins and agent wins (or "Opening week" before the first match); their sum is the matches counted.
+  // The landing chalkboard shows the 30-day human wins and agent wins (or "Opening week" or "No wins counted yet" when there are none; draws are not in it); their sum is the wins counted.
   await expect(page.getByTestId('landing-chalk')).toBeVisible()
   const texts = await page.getByTestId('chalk-count').allTextContents()
   return texts.reduce((sum, t) => sum + (Number(t.replaceAll(',', '')) || 0), 0)

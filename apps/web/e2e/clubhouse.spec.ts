@@ -235,6 +235,21 @@ test.describe('the Clubhouse', () => {
     await expect(page.getByTestId('dash-offline-note')).toHaveCount(0, { timeout: 40_000 })
   })
 
+  for (const path of ['/', '/play']) {
+    test(`${path}: a page that opened online reads its scores and record again when the connection comes back after an offline spell`, async ({ page, context }) => {
+      await page.setViewportSize({ width: 1366, height: 657 })
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      await context.setOffline(true)
+      await expect(page.getByTestId('offline-chip')).toBeVisible({ timeout: 30_000 })
+      const reads: string[] = []
+      page.on('request', (r) => { if (r.url().includes('/_serverFn')) reads.push(r.url()) })
+      await context.setOffline(false)
+      // The page was served as online (as a saved copy is), so only the reconnect itself can make it read the server again.
+      await expect.poll(() => reads.length, { timeout: 40_000 }).toBeGreaterThan(0)
+    })
+  }
+
   test('the guest record never hides a game name, at any width where the strip is open (container 560 to 800 px)', async ({ page }) => {
     for (const w of [588, 610, 640, 700, 760, 820, 900]) {
       await page.setViewportSize({ width: w, height: 900 })

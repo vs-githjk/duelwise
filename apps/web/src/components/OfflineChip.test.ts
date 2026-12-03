@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { chipText, drawsOwnOfflinePill } from './OfflineChip'
+import { chipText, drawsOwnOfflinePill, refreshesOnReconnect } from './OfflineChip'
 import { isRatedLive, setRatedLive, subscribeRatedLive } from '../lib/match-active'
 
 test('the chip says what is true: Stormglass setup is Practice only, a live rated Stormglass match is reconnecting, every other page says new matches are not rated', () => {
@@ -28,4 +28,11 @@ test('Stormglass and Crosscurrent draw their own pill in the page; every other p
   expect(drawsOwnOfflinePill('/play/crosscurrent')).toBe(true)
   expect(drawsOwnOfflinePill('/play/crosscurrent/')).toBe(true)
   for (const p of ['/play/chess', '/play/four-in-a-row', '/play/word-duel', '/play', '/', '/dev/fleet']) expect(drawsOwnOfflinePill(p)).toBe(false)
+})
+
+test('only the landing and the game list read the server again on reconnect', () => {
+  expect(refreshesOnReconnect('/')).toBe(true)
+  expect(refreshesOnReconnect('/play')).toBe(true)
+  expect(refreshesOnReconnect('/play/four-in-a-row')).toBe(false)
+  expect(refreshesOnReconnect('/leaderboard/chess')).toBe(false)
 })

@@ -101,7 +101,7 @@ test.describe('landing', () => {
     await page.goto('/')
     const chalk = page.getByTestId('landing-chalk')
     await expect(chalk).toBeVisible()
-    await expect(chalk.getByTestId('chalk-count').first()).toHaveText(/^(Opening week|[\d,]+)$/)
+    await expect(chalk.getByTestId('chalk-count').or(chalk.getByTestId('chalk-none')).first()).toHaveText(/^(Opening week|No wins counted yet|[\d,]+)$/)
     await expect(page.getByTestId('strip-learning')).toContainText('self-play')
     // The two weekly tiles are gone: one score, one window, on the whole page.
     await expect(page.getByTestId('landing-strip')).toHaveCount(0)

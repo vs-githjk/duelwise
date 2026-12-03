@@ -1,5 +1,5 @@
-import { useRouterState } from '@tanstack/react-router'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useRouter, useRouterState } from '@tanstack/react-router'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { PRODUCT } from '@duelwise/core/src/product'
 import { isOffline, probe, subscribeConnection } from '../lib/connection'
 import { isRatedLive, subscribeRatedLive } from '../lib/match-active'
@@ -14,6 +14,9 @@ export function chipText(onStormglass: boolean, ratedLive: boolean): string {
   if (!onStormglass) return 'Offline: new matches are not rated'
   return ratedLive ? 'Offline: reconnecting' : 'Offline: Practice only'
 }
+
+/** The pages whose scores and record come from a server read that a saved copy cannot have: the landing and the game list. */
+export const refreshesOnReconnect = (pathname: string): boolean => pathname === '/' || pathname === '/play' || pathname === '/play/'
 
 /** The pill itself, for a page that shows it in its own flow (Stormglass, Crosscurrent) so it can never cover the header, the opponent or a button. */
 export function OfflinePill({ text }: { text: string }) {
@@ -37,6 +40,14 @@ export function OfflineChip() {
   const online = useOnline()
   const ratedLive = useSyncExternalStore(subscribeRatedLive, isRatedLive, () => false)
   const ownPill = useRouterState({ select: (s) => drawsOwnOfflinePill(s.location.pathname) })
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // A page served from the saved copy carries install-time scores and a guest record (its loader data says online). When the connection comes back, read the page again.
+  const router = useRouter()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online && !wasOnline.current && refreshesOnReconnect(pathname)) void router.invalidate()
+    wasOnline.current = online
+  }, [online, pathname, router])
   // Check once on load, then often while offline (to notice the way back quickly) and rarely while online.
   useEffect(() => {
     let timer = 0
