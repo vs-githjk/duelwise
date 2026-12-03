@@ -4,6 +4,23 @@ import { PRODUCT } from '@duelwise/core/src/product.ts'
 const WIDTHS = [390, 800, 860, 880, 1024, 1100, 1280, 1440, 1920]
 const HEIGHT = (w: number) => (w < 600 ? 844 : w < 1200 ? 800 : 900)
 
+/** Server function POSTs that read a page's data (same filter as e2e-prod/pwa-offline.spec.ts). The viewer probe and ticket calls carry a game in their body; a page loader read carries none. */
+function trackPageReads(page: Page): string[] {
+  const reads: string[] = []
+  page.on('request', (r) => {
+    if (!r.url().includes('/_serverFn')) return
+    let data: { game?: unknown } | null = null
+    try {
+      const body = JSON.parse(r.postData() ?? '') as { data?: { game?: unknown } } | null
+      data = body?.data ?? (body as { game?: unknown } | null)
+    } catch { /* no JSON body: a plain read */ }
+    if (data && data.game !== undefined) return
+    if (r.headers()['content-type']?.includes('multipart/form-data')) return
+    reads.push(r.url())
+  })
+  return reads
+}
+
 async function noSideScroll(page: Page) {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
   expect(m.sw, 'the page scrolls sideways').toBe(m.cw)
@@ -242,8 +259,7 @@ test.describe('the Clubhouse', () => {
       await page.waitForLoadState('networkidle')
       await context.setOffline(true)
       await expect(page.getByTestId('offline-chip')).toBeVisible({ timeout: 30_000 })
-      const reads: string[] = []
-      page.on('request', (r) => { if (r.url().includes('/_serverFn')) reads.push(r.url()) })
+      const reads = trackPageReads(page)
       await context.setOffline(false)
       // The page was served as online (as a saved copy is), so only the reconnect itself can make it read the server again.
       await expect.poll(() => reads.length, { timeout: 40_000 }).toBeGreaterThan(0)
