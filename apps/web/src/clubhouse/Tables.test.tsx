@@ -100,3 +100,14 @@ test('C9: with a decisive result the plate reads "Beaten once" on two lines and 
   // The e2e's one-line wording matches either the two-line plate or a one-line name.
   expect('Beaten\nonce').toMatch(/^(No matches yet|Not beaten yet|Beaten\s+once|Beaten\s+[\d,]+\s+times)$/)
 })
+
+test('game names are real h3 headings on the landing tables and the picker tables', () => {
+  const info = renderToStaticMarkup(<InfoTable card={card(2)} />)
+  expect(info).toMatch(/<h3[^>]*>[^<]+<\/h3>/)
+  expect(info).not.toContain('role="heading"')
+  const table = renderToStaticMarkup(<Table card={card(2)} level="easy" playable />)
+  expect(table).toMatch(/<h3[^>]*>[^<]+<\/h3>/)
+  const featured = renderToStaticMarkup(<Featured card={card(2)} level="easy" playable />)
+  expect(featured).toMatch(/<h3[^>]*>[^<]+<\/h3>/)
+  expect(featured).not.toContain('role="heading"')
+})

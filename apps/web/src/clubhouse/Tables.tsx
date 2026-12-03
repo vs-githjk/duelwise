@@ -27,14 +27,14 @@ export function Table({ card, level, playable = true }: { card: CardData; level:
         <GameTile game={card.game} className="size-full" />
       </span>
       <span className="club-legs" />
-      <span className="club-tag">
-        <b role="heading" aria-level={3}>{cfg.displayName}</b>
+      <div className="club-tag">
+        <h3>{cfg.displayName}</h3>
         <i>{playable ? KIND[card.game] : 'In development'}</i>
         {card.measured === 0 ? <PreviewBadge label="In training" className="club-badge" /> : null}
-      </span>
+      </div>
     </>
   )
-  if (!playable) return <span className="club-tbl" data-testid={`table-${card.game}`} aria-label={`${cfg.displayName}. In development.`}>{inner}</span>
+  if (!playable) return <div className="club-tbl" data-testid={`table-${card.game}`} aria-label={`${cfg.displayName}. In development.`}>{inner}</div>
   return (
     <Link to="/play/$game" params={{ game: cfg.slug }} className="club-tbl" aria-label={`Play ${cfg.displayName}. ${KIND[card.game]}. ${p.name} is waiting.`} data-testid={`table-${card.game}`}>
       {inner}
@@ -56,15 +56,15 @@ export function Featured({ card, level, playable = true, next = false }: { card:
           </span>
         </span>
       </span>
-      <span className="club-heroplate">
+      <div className="club-heroplate">
         {next ? <small data-testid="next-challenge">Your next challenge</small> : null}
-        <b role="heading" aria-level={3}>{cfg.displayName}</b>
+        <h3>{cfg.displayName}</h3>
         <i>
           {playable ? `${KIND[card.game]}. ${p.name} is waiting.` : 'In development.'}
         </i>
         {card.measured === 0 ? <PreviewBadge label="In training" className="club-badge" /> : null}
         {playable ? <span className="club-play">Play</span> : null}
-      </span>
+      </div>
     </>
   )
   if (!playable) return <div className="club-herotap" data-testid="table-featured">{body}</div>

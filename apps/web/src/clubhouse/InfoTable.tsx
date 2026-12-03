@@ -13,11 +13,11 @@ export function InfoTable({ card }: { card: CardData }) {
         <GameTile game={card.game} className="size-full" />
       </span>
       <span className="club-legs" />
-      <span className="club-tag">
-        <b role="heading" aria-level={3}>{PRODUCT.games[card.game].displayName}</b>
+      <div className="club-tag">
+        <h3>{PRODUCT.games[card.game].displayName}</h3>
         <i data-testid={`info-note-${card.game}`}>{card.note}</i>
         {card.learnsFromHumans ? <span className="club-badge good" data-testid={`info-learns-chip-${card.game}`}>Learns from you</span> : null}
-      </span>
+      </div>
     </div>
   )
 }

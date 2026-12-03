@@ -35,7 +35,7 @@ export function FriendsList() {
           Loading your friends
         </p>
       ) : state.status === 'error' ? (
-        <p className="rounded-control border border-line bg-surface px-4 py-3 text-muted" role="status" data-testid="friends-error">
+        <p className="club-notice justify-self-start text-muted" role="status" data-testid="friends-error">
           Your friends cannot be loaded right now. Games still work. Try again in a little while.
         </p>
       ) : state.friends.length === 0 ? (
