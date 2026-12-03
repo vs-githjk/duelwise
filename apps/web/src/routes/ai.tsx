@@ -1,6 +1,6 @@
 import { ScrollCue } from '../components/ScrollCue'
 import { SEATS } from '../clubhouse/floor'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { PRODUCT, type GameId } from '@duelwise/core/src/product'
 import { validateRegistry, type Registry } from '@duelwise/agents/src/registry'
 import { LEVELS, LEVEL_LABEL } from '../lib/level-info'
@@ -11,6 +11,7 @@ import { EloExplainer } from '../components/SiteElo'
 import { visibleRegistry, verifiedStrength } from '../lib/strength-gates'
 import { pageHead } from '../lib/site-meta'
 import { PAGE_SEO } from '../lib/seo-pages'
+import { baseNote } from '../lib/tile-copy'
 
 // Registry JSON ships inside the bundle, the same way the stats page reads it.
 const FILES = import.meta.glob('../../../../packages/agents/registry/*.json', { eager: true, import: 'default' }) as Record<string, unknown>
@@ -93,6 +94,19 @@ function TheAI() {
           )
         })}
       </ul>
+      <section className="grid gap-3" aria-labelledby="cast-games-title" data-testid="ai-game-links">
+        <h2 id="cast-games-title" className="club-h2">The AI behind each game</h2>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {games.map((g) => (
+            <li key={g}>
+              <Link to="/agents/$game" params={{ game: PRODUCT.games[g].slug }} className="club-panel grid min-h-11 content-center gap-0.5 no-underline" data-testid={`ai-link-${g}`}>
+                <span className="font-semibold text-action underline underline-offset-4">{PRODUCT.games[g].displayName}</span>
+                <span className="text-sm text-muted">{baseNote(g)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="grid gap-3" aria-labelledby="cast-table-title">
         <h2 id="cast-table-title" className="club-h2">How strong, measured</h2>
         <p className="max-w-prose text-sm text-muted">These numbers come from tests of each opponent. A level that has not passed its checks says so instead of showing a guess.</p>

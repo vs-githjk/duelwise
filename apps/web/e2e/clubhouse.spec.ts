@@ -151,18 +151,28 @@ test.describe('the Clubhouse', () => {
     await expect(page.locator('.club-bubble')).toContainText("Pip")
   })
 
-  test('the picker links to the AI page of every game, in one quiet row', async ({ page }) => {
+  test('the AI page is the hub: it links the AI page of every game, 44 px tall, and /play no longer repeats the game names in a Meet the AI row', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/play')
-    const row = page.getByTestId('meet-the-ai')
-    await expect(row).toContainText('Meet the AI behind each game')
-    for (const g of Object.values(PRODUCT.games)) {
-      const link = page.locator(`a[href="/agents/${g.slug}"]`).first()
-      await expect(link).toBeAttached()
-      await link.scrollIntoViewIfNeeded()
-      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+    await expect(page.getByTestId('club-floor')).toBeVisible()
+    await expect(page.getByTestId('meet-the-ai')).toHaveCount(0)
+    for (const [w, h] of [[390, 844], [1440, 900]] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.goto('/ai')
+      const hub = page.getByTestId('ai-game-links')
+      await expect(hub).toBeVisible()
+      const hrefs = new Set<string>()
+      for (const g of Object.values(PRODUCT.games)) {
+        const link = hub.locator(`a[href="/agents/${g.slug}"]`)
+        await expect(link).toHaveCount(1)
+        await link.scrollIntoViewIfNeeded()
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+        hrefs.add((await link.getAttribute('href'))!)
+      }
+      expect(hrefs.size).toBe(Object.keys(PRODUCT.games).length)
+      expect(await page.locator('[data-testid^="ai-link-"]').count()).toBe(Object.keys(PRODUCT.games).length)
+      await noSideScroll(page)
     }
-    expect(await page.locator('[data-testid^="ai-link-"]').count()).toBe(Object.keys(PRODUCT.games).length)
   })
 
   test('Stormglass at 1366 x 657: Start match is in the viewport (the banner gives way on a short laptop)', async ({ page }) => {
