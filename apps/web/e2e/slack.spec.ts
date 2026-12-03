@@ -236,7 +236,9 @@ test.describe('the lifted notice stays off the header and the aside card', () =>
   test('1024 by 768, Practice and Sable: the header wraps, and its "?", sound and Leaderboard controls are still the topmost thing at their centres', async ({ page }) => {
     test.setTimeout(90_000)
     await startAt(page, 1024, 768, { level: /Sable/, practice: true })
-    // the wrapped header makes the page a little taller than the screen at this size, so look from the top, where a covered control would show
+    // the wrapped header makes the page a little taller than the screen at this size, so look from the top, where a covered control would show.
+    // The match scrolls the Place bar into view a few frames after Start (slack/index.tsx), so wait those frames out first or that scroll lands after ours.
+    await page.evaluate(() => new Promise<void>((done) => { let n = 8; const tick = () => (--n > 0 ? requestAnimationFrame(tick) : done()); requestAnimationFrame(tick) }))
     await page.evaluate(() => window.scrollTo(0, 0))
     const notice = (await page.getByTestId('training-notice').boundingBox())!
     const header = (await page.getByTestId('game-shell').locator('header').boundingBox())!
