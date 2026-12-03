@@ -228,6 +228,7 @@ export function CreateChallenge({ game, initial, renderGame }: { game?: GameId; 
                 <label
                   key={g}
                   data-game-option={g}
+                  data-selected={pick === g}
                   className={cn(
                     'flex min-h-12 cursor-pointer items-center rounded-control border border-line bg-surface px-3 text-base font-semibold text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action',
                     pick === g && 'border-action shadow-[inset_0_0_0_1px_var(--action)]',

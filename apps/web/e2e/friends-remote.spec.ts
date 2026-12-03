@@ -178,6 +178,22 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByTestId('challenge-create')).toBeVisible()
     })
 
+    test(`Which game? shows the picked game with the ring, and moves it when another is picked (${vp.name})`, async ({ page }) => {
+      await page.goto('/f')
+      const ring = (g: string) => page.locator(`[data-game-option="${g}"]`).evaluate((el) => getComputedStyle(el).boxShadow)
+      const chess = page.locator('[data-game-option="chess"]')
+      await expect(chess).toBeVisible()
+      await chess.click()
+      await expect(chess).toHaveAttribute('data-selected', 'true')
+      const picked = await ring('chess')
+      expect(picked, 'the picked game is ringed').toContain('2px')
+      expect(await ring('four')).not.toBe(picked)
+      await page.locator('[data-game-option="four"]').click()
+      await expect(page.locator('[data-game-option="four"]')).toHaveAttribute('data-selected', 'true')
+      await expect(chess).not.toHaveAttribute('data-selected', 'true')
+      expect(await ring('chess')).not.toBe(picked)
+    })
+
     test(`Chess to checkmate, with a drop and a rematch (${vp.name})`, async ({ browser }) => {
       const room = await startRoom(browser, 'chess', vp, touch())
       const { first: w, second: b } = room
