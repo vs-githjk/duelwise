@@ -330,21 +330,48 @@ test.describe('Tinderbox with a friend on a computer', () => {
     await page.waitForFunction(() => window.__friendFighter!.phase === 1 && window.__friendFighter!.frame > 60)
     const before = await readFighter(page)
     expect(before.phase).toBe(1)
-    await page.keyboard.down('KeyD')
-    await page.keyboard.down('ArrowLeft')
-    await page.waitForFunction((f) => window.__friendFighter!.frame > f + 12, before.frame)
-    const mid = await readFighter(page)
-    await page.keyboard.up('ArrowLeft')
-    await page.waitForFunction((f) => window.__friendFighter!.frame > f + 12, mid.frame)
-    const after = await readFighter(page)
+    // A tab that stalls under load catches up many sim steps at once, so reading the state "12 frames later" can land hundreds of frames later,
+    // after player one has walked in and pushed player two past their start. So record every sim step in the page, and judge only the first 12 steps
+    // after both keys went down: that window is the same whatever the machine speed.
+    await page.evaluate(() => {
+      const d = window.__friendFighter!
+      const hist: { frame: number; x: [number, number]; input: [number, number] }[] = []
+      let input = d.input
+      Object.defineProperty(d, 'input', {
+        enumerable: true,
+        configurable: true,
+        get: () => input,
+        // The sim sets frame and x, then input, once per step, so this is one record per step.
+        set: (v: [number, number]) => { input = v; hist.push({ frame: d.frame, x: [d.x[0], d.x[1]], input: [v[0], v[1]] }) },
+      })
+      ;(window as unknown as { __ffHist: typeof hist }).__ffHist = hist
+    })
+    type Step = { frame: number; x: [number, number]; input: [number, number] }
+    const steps = () => page.evaluate(() => [...(window as unknown as { __ffHist: Step[] }).__ffHist])
+    await expect.poll(async () => (await steps()).length).toBeGreaterThan(0)
+    // Both keys go down in one page task, so no sim step can run between them. Two separate Playwright key presses are two round trips, and on a loaded
+    // machine hundreds of steps can pass in between: player one would walk into player two before player two's key arrived, and neither could move.
+    // The page listens on window keydown by key code, so this goes through the same keymap path as a real press.
+    await page.evaluate(() => {
+      for (const code of ['KeyD', 'ArrowLeft']) window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }))
+    })
+    // The first step with both keys down, and 12 steps after it.
+    const firstDown = (h: Step[]) => h.findIndex((st) => st.input[0] !== 0 && st.input[1] !== 0)
+    await expect.poll(async () => { const h = await steps(); const i = firstDown(h); return i < 0 ? -1 : h.length - i }).toBeGreaterThan(12)
+    const hist = await steps()
+    const i0 = firstDown(hist)
+    expect(i0, 'a step ran before the keys went down, to read the start from').toBeGreaterThan(0)
+    const start = hist[i0 - 1]!
+    const mid = hist[i0 + 12]!
     // Both keys were held: the fighters close in (player one's x grew, player two's x shrank), and each seat got its own input word.
     expect(mid.input[0]).not.toBe(0)
     expect(mid.input[1]).not.toBe(0)
     expect(mid.input[0]).not.toBe(mid.input[1])
-    expect(mid.x[0]).toBeGreaterThan(before.x[0])
-    expect(mid.x[1]).toBeLessThan(before.x[1])
-    // Player two let go: their fighter stops walking left (player one's walk may still push them).
-    expect(after.input[1]).toBe(0)
+    expect(mid.x[0]).toBeGreaterThan(start.x[0])
+    expect(mid.x[1]).toBeLessThan(start.x[1])
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowLeft', key: 'ArrowLeft', bubbles: true, cancelable: true })))
+    // Player two let go: from the first step after that, their input is 0 (player one's walk may still push them).
+    await expect.poll(async () => (await steps()).some((st, i) => i > i0 + 12 && st.input[1] === 0)).toBe(true)
     await shot(page, 'tinderbox-friend-play-1440')
     // Player one keeps walking and pressing light (F); player two stands still. Player one takes the rounds.
     const deadline = Date.now() + 100_000
