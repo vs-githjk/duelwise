@@ -143,6 +143,12 @@ test.describe('landing', () => {
   }
 
   test('with all four cleared, the card names the same opponent the game page opens on (Sable), not Pip', async ({ page }) => {
+    // The path comes from the server for a real player, and the server's answer wins over the browser's copy a beat after first paint.
+    // A guest with no recorded wins gets an empty path, which would wipe the seeded one and make this test pass or fail on timing alone.
+    // So the server's answer is held back (same as sunroom.spec.ts) and the seeded all-cleared path is what the page has to show.
+    const isPathCall = (url: string) => /"getMyPaths?_/.test(Buffer.from(url.split('/_serverFn/')[1]?.split('?')[0] ?? '', 'base64url').toString())
+    let held = 0
+    await page.route('**/_serverFn/**', (route) => (isPathCall(route.request().url()) ? (held++, route.abort()) : route.continue()))
     await page.addInitScript(() => {
       localStorage.setItem('duelwise.path', JSON.stringify({ penalty: { easy: true, medium: true, hard: true, champion: true } }))
     })
@@ -152,6 +158,10 @@ test.describe('landing', () => {
     await expect(table).toHaveAttribute('data-waiting', 'champion')
     await expect(table.locator('.club-place')).toHaveText('Sable')
     await expect(page.getByTestId('club-floor').locator('> li').first()).toHaveAttribute('data-testid', 'game-card-penalty')
+    // The held server call has been tried (and refused), so the assertions above ran after the point where it would have overwritten the path.
+    await expect.poll(() => held).toBeGreaterThan(0)
+    await page.waitForTimeout(500)
+    await expect(table).toHaveAttribute('data-waiting', 'champion')
     await page.goto('/play/twelve-yards')
     await expect(page.getByRole('button', { name: 'Start match vs Sable' })).toBeVisible()
   })
