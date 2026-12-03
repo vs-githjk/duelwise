@@ -65,6 +65,7 @@ main:has(> .club-pick) + .club-foot, main:has(.club-plain) + .club-foot { displa
 .club-check input[type='checkbox'], input[type='checkbox']:is(.club-box, .accent-action) { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; flex: none; border-radius: 6px; background: var(--club-paper); box-shadow: inset 0 2px 3px rgba(60, 30, 10, 0.2), inset 0 0 0 1px rgba(59, 42, 31, 0.45); position: relative; cursor: pointer; }
 .club-check input[type='checkbox']:checked, input[type='checkbox']:is(.club-box, .accent-action):checked { background: var(--action); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(20, 50, 140, 0.4); }
 .club-check input[type='checkbox']:checked::after, input[type='checkbox']:is(.club-box, .accent-action):checked::after { content: ''; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border-right: 2.5px solid var(--action-ink); border-bottom: 2.5px solid var(--action-ink); transform: rotate(45deg); }
+@media (forced-colors: active) { .club-check input[type='checkbox'], input[type='checkbox']:is(.club-box, .accent-action) { appearance: auto; -webkit-appearance: auto; box-shadow: none; } .club-check input[type='checkbox']:checked::after, input[type='checkbox']:is(.club-box, .accent-action):checked::after { display: none; } }
 .club-check input[type='checkbox']:focus-visible, input[type='checkbox']:is(.club-box, .accent-action):focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 
 /* dialog: a paper sheet with a wood top rail and a brass title plate */
