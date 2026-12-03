@@ -66,10 +66,12 @@ export interface MemberSummary {
   windowed: number | null
 }
 export function memberSummary(mine: MyRecord, browser: Readonly<Record<string, readonly Level[]>> = {}): MemberSummary {
-  const best = bestBeat(mine.perGame)
   const games = new Set<GameId>([...mine.perGame.map((g) => g.game), ...(Object.keys(browser) as GameId[])])
+  const merged = [...games].map((g) => ({ game: g, beaten: beatenIn(g, mine, browser) }))
+  // Best comes from the same merged levels as the medals, so the line never names a weaker opponent than a medal shows.
+  const best = bestBeat(merged.map((m) => ({ game: m.game, best: m.beaten.at(-1) ?? null })))
   return {
-    medals: medalCount([...games].map((g) => beatenIn(g, mine, browser))),
+    medals: medalCount(merged.map((m) => m.beaten)),
     matches: mine.perGame.reduce((n, g) => n + g.total, 0),
     best: best ? `best: beat ${personaFor(best.level).name} at ${PRODUCT.games[best.game].displayName}` : null,
     windowed: mine.window,

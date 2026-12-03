@@ -80,3 +80,9 @@ test('R4: a new account on a browser with medals counts them in the summary', ()
   expect(memberSummary(mine(), { four: ['easy', 'medium'], chess: ['easy'] }).medals).toBe(3)
   expect(memberSummary(mine({ perGame: [game('four', ['hard'], 3)] }), { four: ['easy'] }).medals).toBe(2)
 })
+
+test('the best line uses the same merged levels as the medals: a lifetime Sable clear beats a recent window with only Pip', () => {
+  const s = memberSummary(mine({ perGame: [game('four', ['easy'], 3)], window: 200 }), { chess: ['easy', 'medium', 'hard', 'champion'] })
+  expect(s.medals).toBe(5)
+  expect(s.best).toBe('best: beat Sable at Chess')
+})
