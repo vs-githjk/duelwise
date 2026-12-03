@@ -20,7 +20,7 @@ export function offlineDashboard(measuredOf: (game: GameId) => number = () => 0)
       learnsFromHumans: false,
     }
   })
-  return { cards, board: { matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] }, records: [], scoresOk: false, learning: { headline: '', body: '' }, mine: null }
+  return { cards, board: { matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] }, records: [], scoresOk: false, learning: { headline: '', body: '' }, closing: '', mine: null }
 }
 
 export interface LoadedDashboard {

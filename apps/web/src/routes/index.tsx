@@ -128,7 +128,7 @@ function Landing() {
           </div>
         </section>
 
-        <HowItLearns latest={data.learning} />
+        <HowItLearns latest={data.learning} closing={data.closing} />
       </div>
     </div>
   )

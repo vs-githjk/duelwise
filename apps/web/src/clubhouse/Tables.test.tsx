@@ -119,3 +119,9 @@ test('a failed score read leaves the plates as plain names: no "No matches yet",
   const ok = renderToStaticMarkup(<ClubhouseHero records={[]} />)
   expect(ok).toContain('No matches yet')
 })
+
+test('the landing "How the AI learns" closing line comes in as data, so the page ships no registry files', async () => {
+  const { HowItLearns } = await import('../components/HowItLearns')
+  const html = renderToStaticMarkup(<HowItLearns closing="Closing line from the server." />)
+  expect(html).toContain('Closing line from the server.')
+})

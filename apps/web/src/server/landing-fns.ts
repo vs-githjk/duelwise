@@ -7,6 +7,7 @@ import { databaseParts } from './landing-data'
 import { gameRecordsTrainable, registryFor } from './stats-fns'
 import { summariseRegistry } from './stats'
 import type { OpponentRecord } from './board'
+import { howItLearnsClosing } from '../lib/honest-copy'
 import { learningStrip, tileNote, type LearningFacts } from '../lib/tile-copy'
 
 export interface CardData {
@@ -36,6 +37,8 @@ export interface LandingData {
   scoresOk: boolean
   /** The landing strip's third stat. */
   learning: { headline: string; body: string }
+  /** The closing line of How the AI learns, from the registries. */
+  closing: string
 }
 
 function cards(): CardData[] {
@@ -44,6 +47,10 @@ function cards(): CardData[] {
     const champion = s.history.find((h) => h.version === s.version)
     return { game, version: s.version, measured: s.publishedCount, promotedAt: s.promotedAt ?? null, parent: champion?.parent ?? null, championPublished: s.levels.some((l) => l.level === 'champion' && l.state === 'measured'), note: tileNote(game, s), learnsFromHumans: gameRecordsTrainable(game) }
   })
+}
+
+function closingLine(): string {
+  return howItLearnsClosing(Object.fromEntries((Object.keys(PRODUCT.games) as GameId[]).map((g) => [g, registryFor(g)])) as Parameters<typeof howItLearnsClosing>[0])
 }
 
 function learning(cs: CardData[]): { headline: string; body: string } {
@@ -58,7 +65,7 @@ function learning(cs: CardData[]): { headline: string; body: string } {
 /** Everything the landing and the dashboard show: registry facts and the database's 7-day board. */
 export const getLandingData = createServerFn({ method: 'GET' }).handler(async (): Promise<LandingData> => {
   const cs = cards()
-  return { cards: cs, ...(await databaseParts(getServerDb)), learning: learning(cs) }
+  return { cards: cs, ...(await databaseParts(getServerDb)), learning: learning(cs), closing: closingLine() }
 })
 
 export interface DashboardData extends LandingData {
@@ -76,7 +83,7 @@ export const getDashboardData = createServerFn({ method: 'GET' }).handler(async 
   } catch (e) {
     console.error('dashboard record unavailable', e)
   }
-  return { cards: cs, ...parts, learning: learning(cs), mine }
+  return { cards: cs, ...parts, learning: learning(cs), closing: closingLine(), mine }
 })
 
 /** The opponents' wins and losses against people over the window (the same cached numbers the fight card shows), for the line after a loss. */

@@ -1,5 +1,3 @@
-import { howItLearnsClosing } from '../lib/honest-copy'
-import { allRegistries } from '../lib/registries'
 
 const STEPS = [
   {
@@ -17,7 +15,8 @@ const STEPS = [
 ]
 
 /** How the AI learns, as a notice board: three pinned cards for the steps and a fourth, pinned beside them, for the latest version note. */
-export function HowItLearns({ latest }: { latest?: { headline: string; body: string } }) {
+/** `closing` is built on the server from the registries (which games train on matches), so the landing does not ship the registry files. */
+export function HowItLearns({ latest, closing }: { latest?: { headline: string; body: string }; closing: string }) {
   return (
     <section className="club-sec" data-testid="how-it-learns" aria-labelledby="how-learns-h">
       <h2 id="how-learns-h" className="club-h2">
@@ -44,7 +43,7 @@ export function HowItLearns({ latest }: { latest?: { headline: string; body: str
         </div>
       </div>
       <p className="club-fineprint">
-        {howItLearnsClosing(allRegistries())}
+        {closing}
       </p>
     </section>
   )
