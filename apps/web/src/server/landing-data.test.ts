@@ -12,6 +12,7 @@ test('landing database parts fall back to empty when every query throws', async 
     const parts = await databaseParts(async () => ({ db: downDb }) as never)
     expect(parts.board).toEqual({ matches: 0, humanWins: 0, aiWins: 0, perGame: [], latest: [] })
     expect(parts.records).toEqual([])
+    expect(parts.scoresOk).toBe(false)
   } finally {
     console.error = quiet
   }
@@ -24,6 +25,7 @@ test('landing database parts fall back to empty when the database cannot even be
     const parts = await databaseParts(async () => { throw quota() })
     expect(parts.board.matches).toBe(0)
     expect(parts.records).toEqual([])
+    expect(parts.scoresOk).toBe(false)
   } finally {
     console.error = quiet
   }

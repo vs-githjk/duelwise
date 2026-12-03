@@ -72,6 +72,7 @@ function PlayIndex() {
       records={dash.records}
       mine={mine}
       offline={offline || !online}
+      unavailable={!dash.scoresOk}
       note={note ?? (online ? null : dashboardNote({ offline: true, slow: false }))}
       extras={extras.length ? extras.map((x) => (
         <div key={x.folder} data-testid={`game-card-${x.folder}`}>

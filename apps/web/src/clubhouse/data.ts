@@ -61,10 +61,11 @@ export const DOOR_PORTRAIT = pic('door34', 448)
 export const DOOR_WIDE = pic('door43', 600)
 
 /** The one house score, from the opponents' 30-day records: what the agents won, what people won, and how many matches that is. */
-export function houseScore(records: ReadonlyArray<{ wins: number; losses: number }>): { agents: number; humans: number; matches: number } {
+export function houseScore(records: ReadonlyArray<{ wins: number; losses: number; draws?: number }>): { agents: number; humans: number; matches: number } {
   const agents = records.reduce((s, r) => s + r.wins, 0)
   const humans = records.reduce((s, r) => s + r.losses, 0)
-  return { agents, humans, matches: agents + humans }
+  // Matches played: draws count here so a window of only draws is not an opening week, but never in the win totals.
+  return { agents, humans, matches: agents + humans + records.reduce((s, r) => s + (r.draws ?? 0), 0) }
 }
 
 /** The one wording for an opponent's count of losses to people. */
@@ -73,8 +74,9 @@ export function beatenLabel(losses: number): string {
   return losses === 1 ? 'Beaten once' : `Beaten ${losses.toLocaleString('en-US')} times`
 }
 
-/** What the chalkboard shows: Offline when the scores cannot be read, Opening week while no match is counted, else the two tallies. */
-export function chalkState(board: { matches: number }, offline: boolean): 'offline' | 'opening' | 'counts' {
+/** What the chalkboard shows: Offline with no connection, Scores unavailable when the read failed, Opening week while no match is counted, else the two tallies. */
+export function chalkState(board: { matches: number }, offline: boolean, unavailable = false): 'offline' | 'unavailable' | 'opening' | 'counts' {
   if (offline) return 'offline'
+  if (unavailable) return 'unavailable'
   return board.matches > 0 ? 'counts' : 'opening'
 }

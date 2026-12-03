@@ -27,15 +27,15 @@ function Face({ level }: { level: (typeof LEVELS)[number] }) {
 }
 
 /** The house chalkboard, per opponent: how often people beat each one over the 30 days, and the same two totals as the hall's board. */
-function BigChalk({ records }: { records: OpponentRecord[] }) {
+function BigChalk({ records, scoresOk }: { records: OpponentRecord[]; scoresOk: boolean }) {
   const offline = !useOnline()
   const score = houseScore(records)
-  const state = chalkState(score, offline)
+  const state = chalkState(score, offline, !scoresOk)
   if (state !== 'counts') {
     return (
       <div className="club-bigchalk" data-testid="landing-chalk" data-state={state}>
-        <b data-testid="chalk-count">{offline ? 'Offline' : 'Opening week'}</b>
-        <span>{offline ? 'The scores come back with the connection.' : 'The first matches land here, with who won them.'}</span>
+        <b data-testid="chalk-count">{offline ? 'Offline' : state === 'unavailable' ? 'Scores unavailable' : 'Opening week'}</b>
+        <span>{offline ? 'The scores come back with the connection.' : state === 'unavailable' ? 'The scores could not be read just now. Try again soon.' : 'The first matches land here, with who won them.'}</span>
       </div>
     )
   }
@@ -71,7 +71,7 @@ function Landing() {
   const data = Route.useLoaderData()
   return (
     <div className="club-bleed club-home">
-      <ClubhouseHero records={data.records} />
+      <ClubhouseHero records={data.records} scoresOk={data.scoresOk} />
       <section className="club-hall club-games" aria-labelledby="six-games-h" data-testid="landing-games">
         <img className="club-plate tall" src={FLOOR.src} srcSet={FLOOR.srcSet} sizes="100vw" alt="" loading="lazy" />
         <img className="club-plate wide" src={FLOOR_WIDE.src} srcSet={FLOOR_WIDE.srcSet} sizes="100vw" alt="" loading="lazy" />
@@ -116,7 +116,7 @@ function Landing() {
         </section>
 
         <section className="club-sec club-duo" aria-labelledby="board-h" data-testid="landing-board">
-          <BigChalk records={data.records} />
+          <BigChalk records={data.records} scoresOk={data.scoresOk} />
           <div className="club-lbcopy">
             <h2 id="board-h" className="club-h2">
               The leaderboard

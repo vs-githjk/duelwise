@@ -102,14 +102,16 @@ export interface OpponentRecord {
   wins: number
   /** Matches people won against it. */
   losses: number
+  /** Finished rated matches that ended level. They count as played but never as a win for either side. */
+  draws: number
 }
 
-/** The fight card's records: each persona's wins and losses against people over the window, across every game. Draws are not counted. */
+/** The fight card's records: each persona's wins and losses against people over the window, across every game. Draws are kept apart: never a win for either side, but they make the window a played one. */
 export async function getOpponentRecords(db: Db, now: Date = new Date(), results?: FinishedResult[]): Promise<OpponentRecord[]> {
   const rows = results ?? (await finishedOutcomes(db, { since: new Date(now.getTime() - WINDOW_DAYS * DAY_MS) }))
   return LEVELS.map((level) => {
     const here = rows.filter((r) => r.level === level)
-    return { level, wins: here.filter((r) => r.outcome === 'ai').length, losses: here.filter((r) => r.outcome === 'human').length }
+    return { level, wins: here.filter((r) => r.outcome === 'ai').length, losses: here.filter((r) => r.outcome === 'human').length, draws: here.filter((r) => r.outcome === 'draw').length }
   })
 }
 

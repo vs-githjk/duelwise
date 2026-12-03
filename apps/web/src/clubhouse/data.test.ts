@@ -87,3 +87,16 @@ test('one wording for an opponent\'s count: beaten N times', () => {
   expect(beatenLabel(0)).toBe('Not beaten yet')
   expect(beatenLabel(1234)).toBe('Beaten 1,234 times')
 })
+
+test('R5: a window with only draws is not an opening week; the win totals still leave draws out', () => {
+  const draws = houseScore([{ wins: 0, losses: 0, draws: 3 }])
+  expect(draws).toEqual({ agents: 0, humans: 0, matches: 3 })
+  expect(chalkState(draws, false)).toBe('counts')
+  expect(chalkState(houseScore([{ wins: 0, losses: 0, draws: 0 }]), false)).toBe('opening')
+})
+
+test('C1: a failed read is its own chalk state; offline still wins over it', () => {
+  expect(chalkState(houseScore([]), false, true)).toBe('unavailable')
+  expect(chalkState(houseScore([{ wins: 3, losses: 1 }]), false, true)).toBe('unavailable')
+  expect(chalkState(houseScore([]), true, true)).toBe('offline')
+})

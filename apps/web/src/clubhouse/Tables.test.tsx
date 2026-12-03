@@ -63,3 +63,17 @@ test('the house chalkboard: one title and one source on every page; Offline and 
   // Offline wins over Opening week: a page reloaded from the saved copy with no connection never claims the week is opening.
   expect(renderToStaticMarkup(<HouseChalk records={[]} offline />)).not.toContain('Opening week')
 })
+
+test('C1: the house chalk says Scores unavailable for a failed read, Opening week only for a healthy empty window', () => {
+  const failed = renderToStaticMarkup(<HouseChalk records={[]} unavailable />)
+  expect(failed).toContain('Scores unavailable')
+  expect(failed).not.toContain('Opening week')
+  const empty = renderToStaticMarkup(<HouseChalk records={[{ level: 'easy', wins: 0, losses: 0, draws: 0 }]} />)
+  expect(empty).toContain('Opening week')
+})
+
+test('R5: a draws-only window shows the counts board, not Opening week', () => {
+  const html = renderToStaticMarkup(<HouseChalk records={[{ level: 'easy', wins: 0, losses: 0, draws: 2 }]} />)
+  expect(html).not.toContain('Opening week')
+  expect(html).toContain('No wins counted yet')
+})

@@ -32,6 +32,8 @@ export interface LandingData {
   board: Board
   /** Each opponent's wins and losses against people, last 30 days, all games. */
   records: OpponentRecord[]
+  /** False when the opponent records could not be read: the chalkboard says Scores unavailable instead of Opening week. */
+  scoresOk: boolean
   /** The landing strip's third stat. */
   learning: { headline: string; body: string }
 }

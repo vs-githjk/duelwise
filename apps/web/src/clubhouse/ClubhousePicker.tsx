@@ -72,6 +72,8 @@ export interface ClubhousePickerProps {
   mine?: MyRecord | null
   /** The scores could not be read (no connection, or the dashboard did not answer), so the chalkboard says Offline instead of Opening week. */
   offline?: boolean
+  /** The opponent records failed to read: the chalkboard says Scores unavailable, not Opening week. */
+  unavailable?: boolean
   /** Pages in the code folder that are not in the game list yet. */
   extras?: ReactNode
   /** The offline or slow line, when there is one. */
@@ -83,7 +85,7 @@ export interface ClubhousePickerProps {
  * The floor: every other table on the rug in balanced rows, each with a place card for who is waiting. Every table is a real link to its game page,
  * so crawlers and keyboards get them with no script.
  */
-export function ClubhousePicker({ cards, records, mine = null, offline = false, extras, note }: ClubhousePickerProps) {
+export function ClubhousePicker({ cards, records, mine = null, offline = false, unavailable = false, extras, note }: ClubhousePickerProps) {
   const { waiting, fresh } = useWaiting(cards.map((c) => c.game))
   const next = mine?.nextChallenge ?? null
   const hero = cards.find((c) => c.game === next?.game) ?? cards.find((c) => c.game === 'four') ?? cards[0]
@@ -95,7 +97,7 @@ export function ClubhousePicker({ cards, records, mine = null, offline = false, 
         <div className="club-wallin">
           <div className="club-wallhead">
             <h1>Pick a game</h1>
-            <HouseChalk records={records} offline={offline} />
+            <HouseChalk records={records} offline={offline} unavailable={unavailable} />
           </div>
           {hero ? (
             <div className="club-next" data-testid={`game-card-${hero.game}`}>

@@ -39,7 +39,7 @@ function Count({ end, phase }: { end: number; phase: Phase }) {
  * The server renders the doors shut (class club-pre) so the finished room never flashes first; the stylesheet ignores that state when the
  * visitor asks for reduced motion, and a noscript rule shows the room when scripting is off.
  */
-export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
+export function ClubhouseHero({ records, scoresOk = true }: { records: OpponentRecord[]; scoresOk?: boolean }) {
   const [phase, setPhase] = useState<Phase>('ssr')
   const [bubble, setBubble] = useState<{ level: Level; text: string } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -74,7 +74,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
   const recOf = (l: Level) => records.find((r) => r.level === l)
   // With no connection the page is the copy saved on this device: its numbers are old, so the board says Offline and the plates show names only.
   const offline = !useOnline()
-  const played = (l: Level) => !offline && (recOf(l)?.wins ?? 0) + (recOf(l)?.losses ?? 0) > 0
+  const played = (l: Level) => !offline && (recOf(l)?.wins ?? 0) + (recOf(l)?.losses ?? 0) + (recOf(l)?.draws ?? 0) > 0
   const sable = recOf('champion')
   const pre = phase === 'ssr' || phase === 'pre'
 
@@ -105,7 +105,7 @@ export function ClubhouseHero({ records }: { records: OpponentRecord[] }) {
             />
           </picture>
           <div className="club-ui">
-            <HouseChalk records={records} offline={offline} num={(v) => <Count end={v} phase={phase} />} />
+            <HouseChalk records={records} offline={offline} unavailable={!scoresOk} num={(v) => <Count end={v} phase={phase} />} />
             {ROOM_ORDER.map((level, i) => {
               const p = personaFor(level)
               const r = recOf(level)
