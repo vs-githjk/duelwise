@@ -339,7 +339,9 @@ test.describe(`${GAMES.length} games, end to end`, () => {
     test.skip(!level, `fighter has no published level: ${missingReason('fighter')}`)
     const seen = watchRequests(page)
     const errors = watchConsole(page)
-    await page.goto(`/play/${slug('fighter')}?seed=13&speed=12&level=${level}`)
+    // The debug renderer (boxes, as the arena test uses) and the top speed take the software-GL drawing out of the match: it ran 140 s at speed 12 with the 3D stage, so a loaded Mac missed the wait.
+    // The same sim, replay check and record run; the 3D stage itself is covered by fighter-render.spec.ts.
+    await page.goto(`/play/${slug('fighter')}?seed=13&speed=30&renderer=debug&level=${level}`)
     await page.getByRole('button', { name: 'Choose your fighter' }).click()
     await page.getByRole('button', { name: 'Start match' }).click()
     const stage = page.getByTestId('fighter-stage')
