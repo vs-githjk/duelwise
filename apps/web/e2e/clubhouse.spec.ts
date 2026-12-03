@@ -235,6 +235,24 @@ test.describe('the Clubhouse', () => {
     await expect(page.getByTestId('dash-offline-note')).toHaveCount(0, { timeout: 40_000 })
   })
 
+  test('the guest record never hides a game name, at any width where the strip is open (container 560 to 800 px)', async ({ page }) => {
+    for (const w of [588, 610, 640, 700, 760, 820, 900]) {
+      await page.setViewportSize({ width: w, height: 900 })
+      await page.goto('/play')
+      await expect(page.getByTestId('medal-row-chess')).toBeAttached()
+      const toggle = page.getByTestId('record-toggle')
+      if (await toggle.isVisible()) {
+        await expect(async () => {
+          if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+          await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 1500 })
+        }).toPass({ timeout: 20_000 })
+      }
+      await expect(page.getByTestId('medal-row-chess')).toBeVisible()
+      const cut = await page.locator('[data-testid^="medal-row-"] > b').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))
+      expect(cut, `names cut at ${w}`).toEqual([])
+    }
+  })
+
   test('/play is one room at 1366 x 657: no sticky side room, the next table, the record and the first row of tables are all on the first screen', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 657 })
     await page.goto('/play')

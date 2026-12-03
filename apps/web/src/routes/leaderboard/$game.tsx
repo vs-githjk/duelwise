@@ -81,8 +81,12 @@ function Leaderboard() {
       </Link>
       <LevelColumns board={board} id={id} />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6">
-      <section className="club-panel grid content-start gap-4" aria-labelledby="ratings-h" data-testid="ratings-section">
-      <h2 id="ratings-h">Ratings</h2>
+      <section className="club-framed" aria-labelledby="ratings-h" data-testid="ratings-section">
+      <div className="in">
+      <header className="club-colhead">
+        <h2 id="ratings-h">Ratings</h2>
+      </header>
+      <div className="club-ledgerbody">
       {!ranked ? (
         <p className="club-slipnote max-w-xl" data-testid="leaderboard-unranked">
           {PRODUCT.games[id].displayName} matches do not change a rating yet, so this game has no leaderboard. Real-time matches count once the server can check the opponent's play the way it does for turn-based games.
@@ -135,6 +139,8 @@ function Leaderboard() {
           </tbody>
         </table>
       )}
+      </div>
+      </div>
       </section>
       <AiReference game={id} />
       </div>
@@ -234,9 +240,12 @@ function Column({ c, game, lines }: { c: BoardColumn; game: GameId; lines: numbe
 function AiReference({ game }: { game: GameId }) {
   const row = buildCast({ [game]: registryFor(game) }).find((r) => r.game === game)!
   return (
-    <section className="club-panel grid content-start gap-2" data-testid="leaderboard-ai" aria-labelledby="lb-ai-title">
-      <h2 id="lb-ai-title">The AI opponents, for reference</h2>
-      <ul className="club-ruledlist grid text-sm">
+    <section className="club-framed" data-testid="leaderboard-ai" aria-labelledby="lb-ai-title">
+     <div className="in">
+      <header className="club-colhead">
+        <h2 id="lb-ai-title">The AI opponents, for reference</h2>
+      </header>
+      <ul className="club-ruledlist club-ledgerbody grid text-sm">
         {LEVELS.map((l) => {
           const c = row.cells[l]
           return (
@@ -247,6 +256,7 @@ function AiReference({ game }: { game: GameId }) {
           )
         })}
       </ul>
+     </div>
     </section>
   )
 }

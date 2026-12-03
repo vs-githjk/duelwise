@@ -209,6 +209,9 @@ label.rounded-control.border.border-line.bg-surface[data-selected='true'] { back
 /* fields: paper with an inset edge */
 :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea).border.border-line:not(.club-plain *) { border-color: transparent; background-color: var(--club-paper); box-shadow: inset 0 2px 4px rgba(60, 30, 10, 0.18), inset 0 0 0 1px rgba(59, 42, 31, 0.4); }
 
+/* the body of a ledger panel (Ratings, The AI opponents): paper under a head plate, in the same wood frame as the opponent boards */
+.club-ledgerbody { display: grid; gap: 12px; align-content: start; padding: 12px 14px 14px; margin: 0; list-style: none; }
+.club-ledgerbody.club-ruledlist { gap: 0; padding-block: 4px 8px; }
 /* a list ruled like paper: a hairline between rows, none above the first */
 .club-ruledlist > * + * { box-shadow: 0 -1px 0 var(--club-paper-line); }
 .club-medal.club-medal-sm { width: 22px; height: 22px; }
