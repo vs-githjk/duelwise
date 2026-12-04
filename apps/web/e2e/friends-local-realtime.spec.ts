@@ -29,6 +29,25 @@ function watchServer(page: Page): string[] {
   return hits
 }
 
+/**
+ * Like watchServer, for a match that must send nothing of its own. The page keeps the offline ticket pool topped up in the background from the moment it loads
+ * (issueTickets, abandonTickets: a game, a level and a count, never anything about this match), and on a slow machine that top-up can land after the match began.
+ * Those two calls are told apart by name and allowed only when their body names no player; every other server call or /api request is a hit.
+ */
+function watchMatchTraffic(page: Page, players: string[]): string[] {
+  const hits: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (!/^\/(_serverFn\/|api\/)/.test(u.pathname) || u.pathname === '/api/ping') return
+    const id = u.pathname.startsWith('/_serverFn/') ? Buffer.from(u.pathname.slice('/_serverFn/'.length).split('?')[0]!, 'base64url').toString() : ''
+    const pool = /"(issueTickets|abandonTickets)_/.test(id)
+    const body = `${r.postData() ?? ''}${u.search}`
+    if (pool && !players.some((n) => body.includes(n))) return
+    hits.push(`${r.method()} ${u.pathname}`)
+  })
+  return hits
+}
+
 async function shot(page: Page, name: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
@@ -319,7 +338,7 @@ test.describe('Tinderbox with a friend on a computer', () => {
     await expect(page.getByTestId('friend-device-note')).toContainText('W A S D')
     await expect(page.getByTestId('friend-device-note')).toContainText('Arrow keys')
     await shot(page, 'tinderbox-friend-setup-1440')
-    const server = watchServer(page)
+    const server = watchMatchTraffic(page, ['Alex', 'Sam'])
     await page.getByTestId('friend-start').click()
     await page.waitForFunction(() => window.__friendFighter?.ready === true)
     await expect(page.getByTestId('hp-you')).toContainText('Alex')
@@ -374,10 +393,13 @@ test.describe('Tinderbox with a friend on a computer', () => {
     await expect.poll(async () => (await steps()).some((st, i) => i > i0 + 12 && st.input[1] === 0)).toBe(true)
     await shot(page, 'tinderbox-friend-play-1440')
     // Player one keeps walking and pressing light (F); player two stands still. Player one takes the rounds.
-    const deadline = Date.now() + 100_000
-    while (Date.now() < deadline) {
+    // The bound is the sim's own frames, not the clock: a slow machine makes the same match take longer, not fail. A match that never ends still fails here.
+    // Measured Dec 4: the KO lands after 6,355 to 6,462 sim frames on an idle machine and 6,686 to 6,845 with every core busy, so 30,000 is about 4x headroom.
+    const KO_FRAME_BUDGET = 30_000
+    const koStart = (await readFighter(page)).frame
+    for (;;) {
       const d = await readFighter(page)
-      if (d.over) break
+      if (d.over || d.frame - koStart > KO_FRAME_BUDGET) break
       await page.keyboard.press('KeyF')
       await page.waitForTimeout(60)
     }
@@ -390,8 +412,14 @@ test.describe('Tinderbox with a friend on a computer', () => {
     await shot(page, 'tinderbox-friend-result-1440')
     expect(server).toEqual([])
     // The rematch swaps sides: Sam starts on the left.
+    // Each match makes a new window.__friendFighter, so the rematch is told apart by identity and a clean score, not by "frame < 30":
+    // a loaded tab can run past frame 30 before the next read, and then that wait never ends.
+    await page.evaluate(() => { (window as unknown as { __ffPrev: unknown }).__ffPrev = window.__friendFighter })
     await page.getByTestId('friend-rematch').click()
-    await page.waitForFunction(() => window.__friendFighter?.ready === true && window.__friendFighter.frame < 30)
+    await page.waitForFunction(() => {
+      const d = window.__friendFighter
+      return !!d && d !== (window as unknown as { __ffPrev: unknown }).__ffPrev && d.ready && !d.over && d.wins[0] + d.wins[1] === 0
+    })
     await expect(page.getByTestId('hp-you')).toContainText('Sam')
     await expect(page.getByTestId('hp-ai')).toContainText('Alex')
     expect(server).toEqual([])
