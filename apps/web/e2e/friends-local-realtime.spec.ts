@@ -31,8 +31,9 @@ function watchServer(page: Page): string[] {
 
 /**
  * Like watchServer, for a match that must send nothing of its own. The page keeps the offline ticket pool topped up in the background from the moment it loads
- * (issueTickets, abandonTickets: a game, a level and a count, never anything about this match), and on a slow machine that top-up can land after the match began.
- * Those two calls are told apart by name and allowed only when their body names no player; every other server call or /api request is a hit.
+ * (issueTickets: a game, a level and a count, never anything about this match), and on a slow machine that top-up can land after the match began.
+ * Only that call is allowed, and only when its body names no player. abandonTickets is not: it settles tickets as losses, and a fresh browser has none
+ * to report (lib/tickets.ts reportUnfinished reads an empty ledger), so any abandon here is a hit. Every other server call or /api request is a hit.
  */
 function watchMatchTraffic(page: Page, players: string[]): string[] {
   const hits: string[] = []
@@ -40,7 +41,7 @@ function watchMatchTraffic(page: Page, players: string[]): string[] {
     const u = new URL(r.url())
     if (!/^\/(_serverFn\/|api\/)/.test(u.pathname) || u.pathname === '/api/ping') return
     const id = u.pathname.startsWith('/_serverFn/') ? Buffer.from(u.pathname.slice('/_serverFn/'.length).split('?')[0]!, 'base64url').toString() : ''
-    const pool = /"(issueTickets|abandonTickets)_/.test(id)
+    const pool = /"issueTickets_/.test(id)
     const body = `${r.postData() ?? ''}${u.search}`
     if (pool && !players.some((n) => body.includes(n))) return
     hits.push(`${r.method()} ${u.pathname}`)
@@ -370,16 +371,20 @@ test.describe('Tinderbox with a friend on a computer', () => {
     await expect.poll(async () => (await steps()).length).toBeGreaterThan(0)
     // Both keys go down in one page task, so no sim step can run between them. Two separate Playwright key presses are two round trips, and on a loaded
     // machine hundreds of steps can pass in between: player one would walk into player two before player two's key arrived, and neither could move.
-    // The page listens on window keydown by key code, so this goes through the same keymap path as a real press.
-    await page.evaluate(() => {
-      for (const code of ['KeyD', 'ArrowLeft']) window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }))
+    // The events start at the focused element and bubble to the page's window listener, as a real press does, so the editable-field check and any
+    // handler that stops propagation on the way still apply. The call answers how many steps had run, so the window below starts at the press itself.
+    const pressedAt = await page.evaluate(() => {
+      const target = document.activeElement ?? document.body
+      for (const [code, key] of [['KeyD', 'd'], ['ArrowLeft', 'ArrowLeft']]) target.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true }))
+      return (window as unknown as { __ffHist: unknown[] }).__ffHist.length
     })
-    // The first step with both keys down, and 12 steps after it.
-    const firstDown = (h: Step[]) => h.findIndex((st) => st.input[0] !== 0 && st.input[1] !== 0)
-    await expect.poll(async () => { const h = await steps(); const i = firstDown(h); return i < 0 ? -1 : h.length - i }).toBeGreaterThan(12)
+    await expect.poll(async () => (await steps()).length - pressedAt).toBeGreaterThan(12)
     const hist = await steps()
-    const i0 = firstDown(hist)
+    const i0 = pressedAt
     expect(i0, 'a step ran before the keys went down, to read the start from').toBeGreaterThan(0)
+    // The very first step after the press reads both keys: a seat that needs extra steps to see its key fails here.
+    expect(hist[i0]!.input[0], 'player one\'s key reached the first step after the press').not.toBe(0)
+    expect(hist[i0]!.input[1], 'player two\'s key reached the first step after the press').not.toBe(0)
     const start = hist[i0 - 1]!
     const mid = hist[i0 + 12]!
     // Both keys were held: the fighters close in (player one's x grew, player two's x shrank), and each seat got its own input word.
@@ -388,9 +393,15 @@ test.describe('Tinderbox with a friend on a computer', () => {
     expect(mid.input[0]).not.toBe(mid.input[1])
     expect(mid.x[0]).toBeGreaterThan(start.x[0])
     expect(mid.x[1]).toBeLessThan(start.x[1])
-    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowLeft', key: 'ArrowLeft', bubbles: true, cancelable: true })))
-    // Player two let go: from the first step after that, their input is 0 (player one's walk may still push them).
-    await expect.poll(async () => (await steps()).some((st, i) => i > i0 + 12 && st.input[1] === 0)).toBe(true)
+    const releasedAt = await page.evaluate(() => {
+      ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowLeft', key: 'ArrowLeft', bubbles: true, cancelable: true }))
+      return (window as unknown as { __ffHist: unknown[] }).__ffHist.length
+    })
+    // Player two let go: every step from the first one after the release reads 0 for them (player one's walk may still push them), and player one still holds D.
+    await expect.poll(async () => (await steps()).length - releasedAt).toBeGreaterThan(12)
+    const after = (await steps()).slice(releasedAt, releasedAt + 13)
+    expect(after.every((st) => st.input[1] === 0), 'player two\'s input is 0 on every step after the release').toBe(true)
+    expect(after.every((st) => st.input[0] !== 0), 'player one still holds D').toBe(true)
     await shot(page, 'tinderbox-friend-play-1440')
     // Player one keeps walking and pressing light (F); player two stands still. Player one takes the rounds.
     // The bound is the sim's own frames, not the clock: a slow machine makes the same match take longer, not fail. A match that never ends still fails here.
