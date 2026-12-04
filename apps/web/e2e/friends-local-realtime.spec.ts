@@ -382,6 +382,8 @@ test.describe('Tinderbox with a friend on a computer', () => {
     const hist = await steps()
     const i0 = pressedAt
     expect(i0, 'a step ran before the keys went down, to read the start from').toBeGreaterThan(0)
+    // Before the press nobody was moving: the step just before it reads no input on either seat.
+    expect(hist[i0 - 1]!.input, 'no key was held on the step before the press').toEqual([0, 0])
     // The very first step after the press reads both keys: a seat that needs extra steps to see its key fails here.
     expect(hist[i0]!.input[0], 'player one\'s key reached the first step after the press').not.toBe(0)
     expect(hist[i0]!.input[1], 'player two\'s key reached the first step after the press').not.toBe(0)
